@@ -1,8 +1,10 @@
-# Cloudflow
+<p align="center"><img src="docs/imagenes/logo.svg" alt="Cloudflow logo: a chrome neural network" width="150" height="150"></p>
 
-**English** · [Español](README.es.md) · [Português](README.pt.md)
+<h1 align="center">Cloudflow</h1>
 
-A brain of notes for each project, which is also Claude's memory.
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a></p>
+
+<p align="center">A brain of notes for each project, which is also Claude's memory.</p>
 
 ![The brains of a plant shop, a thesis, a trip and a podcast, each with its own color](docs/imagenes/en-cerebros.jpg)
 
@@ -52,7 +54,7 @@ The code, its comments and the docs are in Spanish. Issues and changes are welco
 | `app/` | The app: HTML, CSS and JavaScript, with no dependencies. It is exactly what each copy gets |
 | `motor/` | The program Claude uses to read, search and save (Python, no dependencies) and its tests |
 | `pruebas/` | Tests of the app in a real browser, with made-up data |
-| `herramientas/` | Translations, versions and the calculation of the 3D brains |
+| `herramientas/` | Translations, versions, the logo and the calculation of the 3D brains |
 | `docs/` | [How it is made](docs/como-esta-hecha.md), [how to translate it](docs/traducir.md) and [how a version comes out](docs/publicar.md) |
 
 To see it on your computer: `python3 -m http.server -d app 8000` and open `http://localhost:8000`. Outside Claude it shows the made-up brains.

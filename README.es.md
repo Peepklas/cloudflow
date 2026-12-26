@@ -1,8 +1,10 @@
-# Cloudflow
+<p align="center"><img src="docs/imagenes/logo.svg" alt="Logo de Cloudflow: una red neuronal cromada" width="150" height="150"></p>
 
-[English](README.md) · **Español** · [Português](README.pt.md)
+<h1 align="center">Cloudflow</h1>
 
-Un cerebro de notas para cada proyecto, que también es la memoria de Claude.
+<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="README.pt.md">Português</a></p>
+
+<p align="center">Un cerebro de notas para cada proyecto, que también es la memoria de Claude.</p>
 
 ![Los cerebros de una tienda de plantas, una tesis, un viaje y un pódcast, cada uno con su color](docs/imagenes/es-cerebros.jpg)
 
@@ -50,7 +52,7 @@ No pongas notas tuyas ni datos personales en GitHub: ahí lo ve todo el mundo.
 | `app/` | La app: HTML, CSS y JavaScript, sin dependencias. Es justo lo que recibe cada copia |
 | `motor/` | El programa con que Claude lee, busca y guarda (Python, sin dependencias) y sus pruebas |
 | `pruebas/` | Pruebas de la app en un navegador de verdad, con datos inventados |
-| `herramientas/` | Traducciones, versiones y el cálculo de los cerebros en 3D |
+| `herramientas/` | Traducciones, versiones, el logo y el cálculo de los cerebros en 3D |
 | `docs/` | [Cómo está hecha](docs/como-esta-hecha.md), [cómo traducirla](docs/traducir.md) y [cómo sale una versión](docs/publicar.md) |
 
 Para verla en tu computador: `python3 -m http.server -d app 8000` y abre `http://localhost:8000`. Fuera de Claude muestra los cerebros inventados.
