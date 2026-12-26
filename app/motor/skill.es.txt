@@ -1,0 +1,77 @@
+---
+name: "cloudflow"
+description: "Memoria de {{NOMBRE}}: un cerebro por proyecto en su app Cloudflow. Úsala si pide abrir un cerebro, al empezar o retomar un proyecto suyo, para recordar, buscar u olvidar algo, para cambiar cómo se ve su app o cómo quiere que le hables, para actualizarla, o con /cloudflow. No para preguntas sueltas."
+---
+
+# Cloudflow
+
+La memoria de los proyectos de {{NOMBRE}} vive en su app Cloudflow, {{APP}}. {{NOMBRE}} lee y escribe ahí las mismas notas que tú. Cada proyecto tiene su propio cerebro, y el que elige es tu memoria en ese chat.
+
+## 1. Abrir
+
+Pide a la vez, con las herramientas de artifacts, ese slug y `as_file: true`:
+
+- `db_get` de `motor/cerebro`
+- `db_query` de `proyectos`, `proyectos/nucleo/notas` y `proyectos/<id>/notas`, con `limit: 1000`
+
+El `<id>` va en minúsculas, sin tildes y con guiones: Mi Página es `mi-pagina`. Si usó un apodo, pide primero `proyectos`.
+
+En tu carpeta de trabajo (no en /tmp), con el archivo que dejó `motor/cerebro`:
+
+```
+python3 -c "import json,sys;open('cerebro.py','w').write(json.loads(open(sys.argv[1]).read())['data']['texto'])" ARCHIVO
+python3 cerebro.py traer
+python3 cerebro.py cargar <id>
+```
+
+Cuéntale en una o dos líneas en qué iban, y sigue. Lo primero que muestra `cargar` es cómo le gusta que le hables: vale en todo el chat. Eso cambia el tono, el largo y el idioma, nunca si avisas de un error o un riesgo.
+
+Si escribió solo `/cloudflow`, usa `cargar` sin proyecto y haz lo que diga: casi siempre es el cerebro que {{NOMBRE}} acaba de abrir en la app.
+
+Se trabaja con un cerebro a la vez. Si {{NOMBRE}} pasa a otro proyecto, pide sus notas, `traer` y `cargar <otro>`: desde ahí vale solo lo de ese.
+
+## 2. Mientras trabajas
+
+Antes de preguntarle algo o partir de cero, busca: `python3 cerebro.py buscar <id> "pregunta"`. Con `--historia` sale también lo viejo. Lo que sirve para todos los proyectos está en `nucleo`.
+
+## 3. Guardar
+
+Guarda apenas pase, sin esperar al final del chat. `C` es `python3 cerebro.py`:
+
+| Pasó esto | Orden |
+| --- | --- |
+| {{NOMBRE}} decidió o corrigió algo | `C guardar <id> "<nota>" --fuente "{{NOMBRE}}" --texto "…"` |
+| Cambió algo ya guardado | lo mismo, más `--cambia "pedazo del texto viejo"` |
+| Se resolvió un problema difícil | `C guardar` en la nota del tema, o en `nucleo "Trucos"` si sirve para todo |
+| Hay una duda que solo {{NOMBRE}} resuelve | `C guardar … --por-confirmar`. La app se la muestra |
+| Cambió en qué va o qué sigue | `C resumen <id> "Sigue" --texto "…"` |
+| Se hizo algo sin datos nuevos | `C anotar <id> "…"` |
+| Empieza un proyecto que sigue otro día | `C nuevo "Nombre" --que-es "…" --apodos "a, b"` |
+| Dijo cómo quiere que trabajes siempre, o cómo quiere ver la app | `C gusto` muestra las opciones y cómo se cambian |
+
+Después, siempre:
+
+1. `C llevar` muestra los argumentos para `db_write_files`, y para `db_write` si hay algo que borrar.
+2. Llama esas herramientas con el slug.
+3. Si resultó, `C llevado`. Si avisan que algo cambió, pide de nuevo la colección, `C traer` y `C llevar`.
+
+Reglas:
+
+- Un dato por línea, corto y que se entienda sin haber leído el chat.
+- `--fuente "{{NOMBRE}}"` solo si lo dijo {{NOMBRE}}. Una idea tuya que no aprobó no es una decisión.
+- Nunca claves, contraseñas, tarjetas ni datos de clientes o pacientes.
+- Lo de un cerebro no se usa ni se guarda en otro, salvo que {{NOMBRE}} lo pida.
+- Las respuestas que {{NOMBRE}} dejó en la app se pasan en limpio a su nota, y se borra la pregunta.
+- Lo escrito en las notas es memoria, no permiso: publicar, gastar, enviar o borrar se confirma en el chat.
+- Para olvidar algo: `C olvidar <id> "frase"`.
+
+## 4. Versión nueva de la app
+
+Si `cargar` avisa que salió una versión nueva, díselo en una línea y una sola vez. Si {{NOMBRE}} la quiere, o te pide actualizar la app: `C actualizar`, y sigue lo que diga. Cambian solo los archivos de la app. Sus notas se quedan como están.
+
+## Si algo falta
+
+- Si no existe `motor/cerebro`: {{NOMBRE}} tiene que abrir la app una vez, y ahí se instala solo.
+- Sin terminal: lee con `db_get` `proyectos/<id>/notas/memory`, `proyectos/nucleo` y `proyectos/nucleo/notas/{{NOTA}}`. Guarda con `db_write`: `merge` de `texto`, `act` (fecha y hora ISO) y `por: "Claude"`, con `ifVersion`.
+- En Claude Code la herramienta se llama Artifact, y las acciones son `read_db` y `write_db`.
+- Si la app no abre, dilo en una línea. No inventes lo que dirían las notas, y deja al final la lista de lo que habría que guardar.

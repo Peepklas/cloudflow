@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Cloudflow. Copyright (C) 2026 Peepklas. SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cloudflow</title>
+<meta name="claude:search" content="Cloudflow es una app de notas parecida a Obsidian, con un cerebro aparte para cada proyecto. Se elige uno en un mosaico de cerebros en 3D, cada uno con su color y su forma, y Claude trabaja solo con la memoria de ese. Adentro se leen, escriben y buscan notas enlazadas en Markdown y se ve el mapa de conexiones. En español, inglés y portugués. También: second brain, segundo cerebro, segundo cérebro, knowledge base, wiki personal.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..800;1,400..700&family=Gabarito:wght@500..800&display=swap">
+<link rel="stylesheet" href="app.css">
+<script src="idioma.js"></script>
+<script src="gusto.js"></script>
+</head>
+<body data-vista="cerebros">
+
+<aside id="lado" data-t-aria-label="Notas de este cerebro" aria-label="Notas de este cerebro">
+  <button id="proyecto" type="button" aria-haspopup="menu"><span id="proyecto-nombre">Cloudflow</span></button>
+  <div id="caja-q"><input id="q" type="search" data-t-placeholder="Buscar" placeholder="Buscar" autocomplete="off" spellcheck="false" data-t-aria-label="Buscar en las notas" aria-label="Buscar en las notas"><kbd>Ctrl K</kbd></div>
+  <nav id="irs" data-t-aria-label="Secciones" aria-label="Secciones"></nav>
+  <div id="arbol"></div>
+  <div id="hallado" hidden></div>
+  <div id="pie"><button id="nueva" type="button">Nueva nota</button><button id="mas" type="button" aria-haspopup="menu" data-t-aria-label="Más opciones" aria-label="Más opciones"></button></div>
+</aside>
+
+<main id="centro">
+  <div id="tirita" role="note" hidden></div>
+  <header id="barra">
+    <button id="cerebros" type="button" data-t-aria-label="Tus cerebros" aria-label="Tus cerebros"><span data-t="Cerebros">Cerebros</span></button>
+    <button id="atras" type="button" data-t-aria-label="Volver" aria-label="Volver" disabled></button>
+    <button id="adelante" type="button" data-t-aria-label="Avanzar" aria-label="Avanzar" disabled></button>
+    <div id="miga"></div>
+    <span id="estado" role="status"></span>
+    <button id="editar" type="button" hidden></button>
+    <button id="opciones" type="button" aria-haspopup="menu" data-t-aria-label="Opciones de la nota" aria-label="Opciones de la nota" hidden></button>
+    <button id="gusto" type="button" data-t-aria-label="Personalizar" aria-label="Personalizar"><span data-t="Personalizar">Personalizar</span></button>
+    <claude-share></claude-share>
+  </header>
+  <div id="vista" tabindex="-1"><p class="espera" data-t="Abriendo tus cerebros…"></p></div>
+</main>
+
+<nav id="tabs" data-t-aria-label="Secciones" aria-label="Secciones"></nav>
+<div id="avisos" aria-live="polite"></div>
+
+<script src="texto.js"></script>
+<script src="md.js"></script>
+<script src="cerebros.js" async></script>
+<script src="formas.js"></script>
+<script src="mapa.js"></script>
+<script src="copias.js"></script>
+<script src="personal.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

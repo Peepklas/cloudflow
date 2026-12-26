@@ -1,0 +1,44 @@
+name: "Proponer una mejora"
+description: "Algo que te gustaría que Cloudflow hiciera, o que hiciera mejor"
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Antes mira [lo que ya pidieron otros](https://github.com/Peepklas/cloudflow/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc). Si está tu idea, vota con 👍: así sabemos qué hacer primero."
+  - type: textarea
+    id: que
+    attributes:
+      label: "¿Qué te gustaría?"
+      description: "Cuéntalo como se lo dirías a un amigo."
+    validations:
+      required: true
+  - type: textarea
+    id: para
+    attributes:
+      label: "¿Para qué te serviría?"
+      description: "Qué haces hoy, y qué sería más fácil."
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: "¿Algo más?"
+      description: "Un ejemplo, un dibujo, otra app que lo hace bien."
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: "Versión de Cloudflow"
+      description: "Sale en «Personalizar» › «Tu app»."
+      placeholder: "1.0.0"
+    validations:
+      required: false
+  - type: checkboxes
+    id: cuidado
+    attributes:
+      label: "Antes de enviar"
+      options:
+        - label: "No puse notas, nombres ni claves de nadie."
+          required: true

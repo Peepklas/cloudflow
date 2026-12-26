@@ -1,0 +1,78 @@
+{
+ "version": "1.0.0",
+ "fecha": "2026-12-26",
+ "formato": 1,
+ "motor": 9,
+ "archivos": {
+  "app.css": "de9598572a48ef91ea1aa75cf9fc0841a6447bd3e8253df1df00356e7bc17312",
+  "app.js": "55a63812ea479024dee9ec438c5b57e45f2d40662d259df60f6185bc1a1f77f2",
+  "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
+  "copias.js": "3fb94da0ff69fb98d0c6360238a0309788ecdf6b4d781f20b5280386c66767d8",
+  "formas.js": "beab9042ae56bbdc5d22ad3c7027fa1ff271a4cc040bd287ad6628f87d63f0eb",
+  "gusto.js": "07452aafba600c6a3d3ccf985bb10c931cb09e036030abf117c519d1e7ff84a5",
+  "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
+  "idiomas/en.js": "13a95a1720ca5f3a0d669e1d77d4566ccacac55a67e24e35550faf74d634a9e6",
+  "idiomas/pt.js": "6446a55e98ae6dfd12a7da40ed298a2caa08727d5965c5ab5f1e7216a3e2efa5",
+  "index.html": "1442e33c1b0b38e1a90c92fe14fd9fce5ae6c9b2d9e7e74ed8f2aa1cc7f337fb",
+  "licencia-freesurfer.txt": "cd0c255599ad24a7a6ea0b125f89e2e52c2a4ab7084a9dc33fee71b9f1f17953",
+  "licencia.txt": "464fb583d3b9f79d806b4c2b16d8e4eb354a03f273629d98ba91c51975d70cc5",
+  "mapa.js": "860dcc2036683fc563f53e479127d350e8c704e8bf510a238aff5ce54e1c45d8",
+  "md.js": "9fa3607c96006c44beee5f24d51b6ef1b0a44fc6de9a5d918c6dd36bda1cba4e",
+  "motor/cerebro.txt": "83e3ca8226c2711f7684316ee4c2ddc3909915f71ff887a6d4fe2ab3565e5955",
+  "motor/skill.en.txt": "05535d1622d27cee8ca35557dbb8d62723fe211b4fce6660c00d6f79b754f6bb",
+  "motor/skill.es.txt": "cbb9b51928f525d674fdd247bcd2100fc7b7cc003cda82d1cbf0c60df60e0054",
+  "motor/skill.pt.txt": "3965a2c2557b7edadee402a5ba65465b1c972a79d6c44e1432a980460eb1484a",
+  "muestra.js": "cce867b152e63bc7964bc72679d65ef4b07ba45a9b5e82117fcd899264643339",
+  "muestras/en.js": "4c37d00788e01205ae7015c60a7438f610ef0781d0ecba318313fe2006579931",
+  "muestras/es.js": "ff133ef495d444d2e739ed5079da7ab82ccfc9b916fdd435c2575940ceca9f55",
+  "muestras/pt.js": "37fd9b4b14ddc34b5aceb4bc7b21cbebef54db3fa452fddab527ef000fe8c469",
+  "personal.js": "48096c0277a0da410f6034cac54179f137614126e8ac0dc9514573215d24ef36",
+  "texto.js": "2a5b5e841a6ffee2e92ad115c3733eb72da67dc1f2d6d2c0125895a31fd4ea46"
+ },
+ "permisos": {
+  "assets": {},
+  "db": {
+   "rules": [
+    {
+     "path": "",
+     "read": "admin",
+     "write": "admin"
+    }
+   ]
+  },
+  "desktop": {},
+  "downloads": {},
+  "sample": {},
+  "ui": {
+   "claims": "all"
+  }
+ },
+ "permisos_desde": "1.0.0",
+ "quitar": [
+  "motor/skill.txt"
+ ],
+ "historial": [
+  {
+   "version": "1.0.0",
+   "fecha": "2026-12-26",
+   "es": [
+    "La app habla español, inglés y portugués. Claude te responde en el que elijas.",
+    "Tu app avisa cuando sale una versión nueva y tú decides si ponerla. Tus notas no se tocan.",
+    "Puedes traer una copia .zip o una bóveda de Obsidian, y se junta con lo que ya tienes.",
+    "Es de código abierto: en GitHub puedes pedir mejoras y avisar de errores."
+   ],
+   "en": [
+    "The app speaks Spanish, English and Portuguese. Claude answers in the one you choose.",
+    "Your app tells you when a new version is out, and you decide whether to install it. Your notes are not touched.",
+    "You can bring in a .zip copy or an Obsidian vault, and it joins what you already have.",
+    "It is open source: on GitHub you can ask for improvements and report errors."
+   ],
+   "pt": [
+    "O app fala espanhol, inglês e português. Claude responde no que você escolher.",
+    "Seu app avisa quando sai uma versão nova, e você decide se quer instalar. Suas notas não são tocadas.",
+    "Você pode trazer uma cópia .zip ou um cofre do Obsidian, e tudo se junta com o que já tem.",
+    "É de código aberto: no GitHub você pode pedir melhorias e avisar de erros."
+   ]
+  }
+ ]
+}

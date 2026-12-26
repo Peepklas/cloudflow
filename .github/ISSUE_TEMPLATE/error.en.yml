@@ -1,0 +1,54 @@
+name: "Report an error"
+description: "Something that fails, looks wrong or isn't clear"
+title: "[Error] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for letting us know. No personal details, please: everyone can see this."
+  - type: textarea
+    id: paso
+    attributes:
+      label: "What happened?"
+      description: "If a message appeared, copy it."
+    validations:
+      required: true
+  - type: textarea
+    id: hiciste
+    attributes:
+      label: "What were you doing?"
+      description: "The steps, one by one, so we can repeat it."
+    validations:
+      required: true
+  - type: textarea
+    id: esperabas
+    attributes:
+      label: "What did you expect to happen?"
+    validations:
+      required: false
+  - type: dropdown
+    id: donde
+    attributes:
+      label: "Where do you use it?"
+      options:
+        - "On my phone (iPhone)"
+        - "On my phone (Android)"
+        - "On my computer, in the browser"
+        - "On my computer, with the app installed"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Cloudflow version"
+      description: "It is in “Personalize” › “Your app”."
+      placeholder: "1.0.0"
+    validations:
+      required: false
+  - type: checkboxes
+    id: cuidado
+    attributes:
+      label: "Before you send it"
+      options:
+        - label: "I didn't include anyone's notes, names or passwords."
+          required: true

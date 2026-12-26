@@ -1,0 +1,43 @@
+# Cuando a main llega una versión nueva (cambió app/version.json), la prueba, le pone su etiqueta y la deja en «Releases».
+# Desde ahí la encuentran las copias de la gente. Si la etiqueta ya existe, no hace nada.
+name: Versión
+on:
+  push:
+    branches: [main]
+    paths: [app/version.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      nueva: ${{ steps.v.outputs.nueva }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: v
+        run: |
+          python3 herramientas/armar.py --revisar
+          v=$(python3 -c "import json;print(json.load(open('app/version.json'))['version'])")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          git rev-parse -q --verify "refs/tags/v$v" >/dev/null && echo "nueva=no" >> "$GITHUB_OUTPUT" || echo "nueva=si" >> "$GITHUB_OUTPUT"
+  pruebas:
+    needs: mirar
+    if: needs.mirar.outputs.nueva == 'si'
+    uses: ./.github/workflows/pruebas.yml
+  salir:
+    needs: [mirar, pruebas]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.mirar.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          (cd app && zip -qr "../cloudflow-$V.zip" .)
+          python3 herramientas/armar.py --notas > notas.md
+          gh release create "v$V" "cloudflow-$V.zip" --target "$GITHUB_SHA" --title "Cloudflow $V" --notes-file notas.md

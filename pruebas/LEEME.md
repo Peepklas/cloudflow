@@ -1,0 +1,12 @@
+# Pruebas
+
+| Archivo | Qué comprueba |
+| --- | --- |
+| `../motor/probar.py` | El programa que usa Claude: buscar, guardar, unir cambios, actualizar |
+| `iguales.js` | Que la app y ese programa usen las mismas palabras, nombres y búsquedas, y que los colores se lean |
+| `segura.js` | Que la app no hable con otros sitios ni meta código de afuera |
+| `probar_app.py` | La app en un navegador: idiomas, persona nueva, notas, copias, versiones y medidas |
+
+`base-falsa.js` imita la base privada que Claude le da a la app. Todos los datos son inventados: salen de `app/muestras/`. No agregues notas reales, tampoco tuyas.
+
+Con `--fotos`, `probar_app.py` deja una foto de cada pantalla en `pruebas/fotos/`.

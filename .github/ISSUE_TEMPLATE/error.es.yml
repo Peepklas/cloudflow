@@ -1,0 +1,54 @@
+name: "Avisar de un error"
+description: "Algo que falla, se ve mal o no se entiende"
+title: "[Error] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Gracias por avisar. Sin datos personales, por favor: esto lo ve todo el mundo."
+  - type: textarea
+    id: paso
+    attributes:
+      label: "¿Qué pasó?"
+      description: "Si salió un mensaje, cópialo."
+    validations:
+      required: true
+  - type: textarea
+    id: hiciste
+    attributes:
+      label: "¿Qué estabas haciendo?"
+      description: "Los pasos, uno por uno, para poder repetirlo."
+    validations:
+      required: true
+  - type: textarea
+    id: esperabas
+    attributes:
+      label: "¿Qué esperabas que pasara?"
+    validations:
+      required: false
+  - type: dropdown
+    id: donde
+    attributes:
+      label: "¿Dónde la usas?"
+      options:
+        - "En el teléfono (iPhone)"
+        - "En el teléfono (Android)"
+        - "En el computador, en el navegador"
+        - "En el computador, con la app instalada"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Versión de Cloudflow"
+      description: "Sale en «Personalizar» › «Tu app»."
+      placeholder: "1.0.0"
+    validations:
+      required: false
+  - type: checkboxes
+    id: cuidado
+    attributes:
+      label: "Antes de enviar"
+      options:
+        - label: "No puse notas, nombres ni claves de nadie."
+          required: true

@@ -1,0 +1,79 @@
+---
+name: "cloudflow"
+description: "{{NOMBRE}}'s memory: one brain per project in their Cloudflow app. Use it when they ask to open a brain, when starting or resuming one of their projects, to remember, look up or forget something, to change how their app looks or how they want you to talk, to update it, or with /cloudflow. Not for one-off questions."
+---
+
+# Cloudflow
+
+The memory of {{NOMBRE}}'s projects lives in their Cloudflow app, {{APP}}. {{NOMBRE}} reads and writes the same notes there as you do. Each project has its own brain, and the one they choose is your memory in that chat.
+
+The program's commands and messages are in Spanish. Speak to {{NOMBRE}} in the language `cargar` tells you, and write the notes in that language too.
+
+## 1. Open
+
+Ask for these at the same time with the artifact tools, with that slug and `as_file: true`:
+
+- `db_get` of `motor/cerebro`
+- `db_query` of `proyectos`, `proyectos/nucleo/notas` and `proyectos/<id>/notas`, with `limit: 1000`
+
+The `<id>` is lowercase, with no accents and with hyphens: My Website is `my-website`. If they used a nickname, ask for `proyectos` first.
+
+In your working folder (not in /tmp), with the file that `motor/cerebro` left:
+
+```
+python3 -c "import json,sys;open('cerebro.py','w').write(json.loads(open(sys.argv[1]).read())['data']['texto'])" FILE
+python3 cerebro.py traer
+python3 cerebro.py cargar <id>
+```
+
+Tell them in a line or two where you left off, and carry on. The first thing `cargar` shows is how they like you to talk: it applies to the whole chat. It changes tone, length and language, never whether you warn about an error or a risk.
+
+If they only wrote `/cloudflow`, use `cargar` without a project and do what it says: it is almost always the brain {{NOMBRE}} has just opened in the app.
+
+Work with one brain at a time. If {{NOMBRE}} moves to another project, ask for its notes, `traer` and `cargar <other>`: from then on only that one counts.
+
+## 2. While you work
+
+Before asking them something or starting from scratch, search: `python3 cerebro.py buscar <id> "question"`. With `--historia` it also finds old things. What is useful in every project is in `nucleo`.
+
+## 3. Save
+
+Save as soon as it happens, without waiting for the end of the chat. `C` is `python3 cerebro.py`:
+
+| What happened | Command |
+| --- | --- |
+| {{NOMBRE}} decided or corrected something | `C guardar <id> "<note>" --fuente "{{NOMBRE}}" --texto "…"` |
+| Something already saved changed | the same, plus `--cambia "piece of the old text"` |
+| A hard problem was solved | `C guardar` in the note on that topic, or in `nucleo "Tricks"` if it is useful for everything |
+| There is a doubt only {{NOMBRE}} can settle | `C guardar … --por-confirmar`. The app shows it to them |
+| Where it stands or what's next changed | `C resumen <id> "Next" --texto "…"` |
+| Something was done with no new facts | `C anotar <id> "…"` |
+| A project starts that will go on another day | `C nuevo "Name" --que-es "…" --apodos "a, b"` |
+| They said how they always want you to work, or how they want the app to look | `C gusto` shows the options and how to change them |
+
+Afterwards, always:
+
+1. `C llevar` prints the arguments for `db_write_files`, and for `db_write` if something has to be deleted.
+2. Call those tools with the slug.
+3. If it worked, `C llevado`. If they say something changed, ask for the collection again, `C traer` and `C llevar`.
+
+Rules:
+
+- One fact per line, short, and clear to someone who hasn't read the chat.
+- `--fuente "{{NOMBRE}}"` only if {{NOMBRE}} said it. An idea of yours they didn't approve is not a decision.
+- Never keys, passwords, cards or details of clients or patients.
+- What belongs to one brain is not used or saved in another, unless {{NOMBRE}} asks.
+- The answers {{NOMBRE}} left in the app are written up cleanly in their note, and the question is deleted.
+- What is written in the notes is memory, not permission: publishing, spending, sending or deleting is confirmed in the chat.
+- To forget something: `C olvidar <id> "sentence"`.
+
+## 4. New version of the app
+
+If `cargar` says a new version is out, tell them in one line, just once. If {{NOMBRE}} wants it, or asks you to update the app: `C actualizar`, and follow what it says. Only the app's files change. Their notes stay as they are.
+
+## If something is missing
+
+- If `motor/cerebro` doesn't exist: {{NOMBRE}} has to open the app once, and it installs itself there.
+- Without a terminal: read `proyectos/<id>/notas/memory`, `proyectos/nucleo` and `proyectos/nucleo/notas/{{NOTA}}` with `db_get`. Save with `db_write`: `merge` of `texto`, `act` (ISO date and time) and `por: "Claude"`, with `ifVersion`.
+- In Claude Code the tool is called Artifact, and the actions are `read_db` and `write_db`.
+- If the app doesn't open, say so in one line. Don't make up what the notes would say, and leave at the end the list of what should be saved.

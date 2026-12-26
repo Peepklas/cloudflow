@@ -1,0 +1,12 @@
+{
+  "permisos": {
+    "assets": {},
+    "db": { "rules": [{ "path": "", "read": "admin", "write": "admin" }] },
+    "desktop": {},
+    "downloads": {},
+    "sample": {},
+    "ui": { "claims": "all" }
+  },
+  "desde": "1.0.0",
+  "quitar": ["motor/skill.txt"]
+}

@@ -1,0 +1,60 @@
+// Cloudflow. Copyright (C) 2026 Peepklas. SPDX-License-Identifier: GPL-3.0-or-later
+// Made-up brains for the sample, in English. Each note is [path, hours ago, who, text].
+// A, C and P sign a fact: Anna, Claude or a trial, that many days ago. dia(n) is the date n days ago.
+(window.Muestras ??= {}).en = ({ A, C, P, dia }) => ({
+persona: 'Anna', yo: 'About me', trucos: 'Tricks',
+cerebros: {
+  'plant-shop': [{ nombre: 'Plant shop', que_es: 'Selling house plants online', color: 'bosque', forma: 'cerebro', orden: 1, lugares: 'The original photos are on the computer, in the “Plants” folder.' }, [
+    ['MEMORY', 3, 'Claude', `# Plant shop\n\nSelling house plants online, with our own shipping.\n\n## Where it stands\n\n- The site is taking orders: 23 went out in November.\n- Succulents sell themselves. Ferns arrive with dry tips.\n\n## Next\n\n- Try the tall box for the ferns: see [[Shipping]].\n- Photograph the new monsteras, as [[Photos that sell]] says.\n- Raise the price of the large succulents in January.\n\n## Rules that always apply\n\n- No plant leaves without a root check.\n- Customer details are not kept here.\n\n## Index\n\n- [[Prices]]: what each plant and the shipping cost\n- [[Shipping]]: boxes, days and areas\n- [[What sells]]: best sellers, month by month`],
+    ['Catalog/Succulents', 70, 'Anna', `# Succulents\n\n- Echeveria and haworthia travel best. ${P(12)}\n- They last a week in the box without trouble.\n- Water every twelve days in summer: [[Watering]].\n- Sold in threes, at a discount: [[Prices]].`],
+    ['Catalog/Monsteras', 5, 'Claude', `# Monsteras\n\n- Eight arrive from the nursery every two weeks. ${A(6)}\n- Sold with a coir pole: it adds to the price, see [[Prices]].\n- They need bright light, never direct sun: [[Light]].`],
+    ['Catalog/Ferns', 26, 'Claude', `# Ferns\n\n- Boston and bird's nest.\n- If the trip takes more than a day, they arrive with dry tips: [[Shipping]]. ${P(4)}\n- They like humidity: mist on arrival, see [[Watering]].`],
+    ['Catalog/Pothos', 190, 'Anna', `# Pothos\n\n- The most popular gift. Sells itself in December: [[What sells]].\n- Grows in almost any corner: [[Light]].`],
+    ['Sales/Prices', 28, 'Anna', `# Prices\n\n| Plant | Price |\n|---|---|\n| Small succulent | $6 |\n| Three succulents | $15 |\n| Pothos | $14 |\n| Fern | $18 |\n| Monstera with pole | $42 |\n\n- Shipping is charged separately: $8. ${A(1)}\n\n## Earlier\n\n- Until ${dia(1)}: shipping was free from $40.`],
+    ['Sales/Shipping', 20, 'Claude', `# Shipping\n\n- Orders go out on Tuesdays and Thursdays, so no plant spends the weekend in a warehouse. ${A(9)}\n- The soil is covered with damp paper. ${P(9)}\n\n## To confirm\n\n- Do the [[Ferns]] go in the tall box or in a sealed pot? The tall box costs $2 more. (Claude, ${dia(1)}, to confirm)`],
+    ['Sales/What sells', 30, 'Claude', `# What sells\n\n- November: 11 [[Succulents]], 7 [[Pothos]], 3 [[Monsteras]] and 2 [[Ferns]]. ${C(2)}\n- Half of the orders come in on Sunday afternoon.\n- People who buy a monstera come back within a month: worth writing to them.`],
+    ['Sales/Customer questions', 120, 'Anna', `# Customer questions\n\n- “What if it arrives damaged?” Send another one or refund.\n- “How often do I water it?” Send [[Watering]].\n- “Is it good for a dark room?” Send [[Light]].`],
+    ['Care/Watering', 150, 'Claude', `# Watering\n\n- [[Succulents]]: every twelve days in summer, once a month in winter.\n- [[Ferns]]: soil always damp, never soggy.\n- [[Monsteras]] and [[Pothos]]: when the top inch is dry.`],
+    ['Care/Light', 210, 'Claude', `# Light\n\n- Direct sun only for the [[Succulents]], and in the morning.\n- [[Pothos]] can handle a dark room.`],
+    ['Care/Pests', 300, 'Anna', `# Pests\n\n- Mealybugs: cotton with rubbing alcohol, three days in a row.\n- Always check before [[Shipping]].`],
+    ['Social/Photos that sell', 50, 'Anna', `# Photos that sell\n\n- A plant in a real home sells twice as much as one on a white background. ${P(7)}\n- First photo: the whole plant. Second: a hand next to it, to show the size.\n- The new [[Monsteras]] are still missing.`],
+    ['Social/Post ideas', 95, 'Claude', `# Post ideas\n\n- [ ] Three plants that never die, with [[Pothos]] and [[Succulents]]\n- [x] How to open the box without breaking anything\n- [ ] What nobody tells you about [[Monsteras]]`],
+    ['Decisions', 27, 'Anna', `# Decisions\n\n- Shipping is charged separately: [[Prices]]. ${A(1)}\n- No flowering plants: they arrive damaged. ${A(20)}\n- The brand is handwritten on the box. ${A(33)}`],
+    ['diario/' + dia(1), 26, 'Claude', `# ${dia(1)}\n\n- **Prices**: shipping is charged separately (before: free from $40)\n- **Ferns**: on trips longer than a day they arrive with dry tips`],
+  ]],
+  thesis: [{ nombre: 'Thesis', que_es: 'The birds of the wetland, season by season', color: 'azul', forma: 'malla', orden: 2, lugares: '' }, [
+    ['MEMORY', 22, 'Claude', `# Thesis\n\nThe birds of the wetland, season by season.\n\n## Where it stands\n\n- Two of four field trips are done and the method chapter is written.\n\n## Next\n\n- Enter the second trip in the [[Spreadsheet]].\n- Ask the professor about [[Doubts]].\n\n## Rules that always apply\n\n- Every fact carries its source.\n\n## Index\n\n- [[Dates]]: deadlines and trips\n- [[Method]]: how birds are counted`],
+    ['Chapters/Introduction', 340, 'Anna', `# Introduction\n\n- Starts with the history of the place and ends with the question.\n- Still has to cite [[Articles to read]].`],
+    ['Chapters/Method', 60, 'Anna', `# Method\n\n- Four trips, one per season, always from the same three points. ${A(40)}\n- Count for ten minutes at each point and write it in the [[Spreadsheet]].`],
+    ['Chapters/Results', 22, 'Claude', `# Results\n\n- Outline ready: one table per season and a chart at the end.\n- It is filled in from the [[Spreadsheet]].`],
+    ['Field/Autumn trip', 700, 'Anna', `# Autumn trip\n\n- 14 species. Very windy: better to arrive before eight. ${A(120)}`],
+    ['Field/Winter trip', 24, 'Anna', `# Winter trip\n\n- 9 species. The third point was flooded: see [[Doubts]]. ${A(1)}`],
+    ['Field/Spreadsheet', 23, 'Claude', `# Spreadsheet\n\n- One row per species, point and trip. The rows for the [[Winter trip]] are missing.\n- The numbers for the [[Autumn trip]] have been checked. ${C(30)}`],
+    ['Reading/Articles to read', 200, 'Claude', `# Articles to read\n\n- [ ] One about point counts, for the [[Method]]\n- [x] The guide to local birds`],
+    ['Dates', 100, 'Anna', `# Dates\n\n- Progress report: first week of March. ${A(15)}\n- Final delivery: June.`],
+    ['Doubts', 21, 'Claude', `# Doubts\n\n## To confirm\n\n- If a point is flooded, do we move it or leave it blank? (Claude, ${dia(1)}, to confirm)`],
+  ]],
+  trip: [{ nombre: 'Trip south', que_es: 'Ten days by car around the island, in February', color: 'naranja', forma: 'capas', orden: 3, lugares: '' }, [
+    ['MEMORY', 75, 'Claude', `# Trip south\n\nTen days by car around the island, in February.\n\n## Where it stands\n\n- The route is ready and one night still needs a place to stay.\n\n## Next\n\n- Book the last night: [[Places to stay]].\n\n## Rules that always apply\n\n- Three hours of driving a day at most.\n\n## Index\n\n- [[Route]]: day by day\n- [[Budget]]: how much is spent and how much is left`],
+    ['Route', 80, 'Anna', `# Route\n\n- Days 1 to 3: the north of the island, from a single base.\n- Days 4 to 7: the center. Stilt houses, market and [[Food]].\n- Days 8 to 10: the coastal park. Bring what is in [[What to pack]].`],
+    ['Places to stay', 76, 'Claude', `# Places to stay\n\n- Two cabins booked. Night nine is missing. ${C(3)}\n- Payment on arrival: see [[Budget]].`],
+    ['Budget', 78, 'Anna', `# Budget\n\n- Limit: $900 for two. ${A(10)}\n- $420 so far in [[Places to stay]].`],
+    ['Food', 260, 'Anna', `# Food\n\n- Seafood stew, potato bread and the Saturday market.`],
+    ['What to pack', 240, 'Claude', `# What to pack\n\n- [x] Raincoats\n- [ ] Phone strap\n- [ ] Boots for the park on the [[Route]]`],
+  ]],
+  podcast: [{ nombre: 'Neighborhood podcast', que_es: 'A short story a week, told by neighbors', color: 'magenta', forma: 'nube', orden: 4, lugares: '' }, [
+    ['MEMORY', 130, 'Claude', `# Neighborhood podcast\n\nA short story a week, told by neighbors.\n\n## Where it stands\n\n- Two episodes out and one being edited.\n\n## Next\n\n- Finish cutting [[The market]].\n\n## Rules that always apply\n\n- Nobody goes on air without hearing their part first.\n\n## Index\n\n- [[Format]]: how long it is and how it starts\n- [[Editing]]: the order that works best`],
+    ['Format', 400, 'Anna', `# Format\n\n- Eight minutes. Starts with the best line, no greeting. ${P(25)}\n- Music only comes in at minute one: [[Editing]].`],
+    ['Editing', 135, 'Claude', `# Editing\n\n- Cut the voice first, then the music, and the volume last. ${P(8)}\n- What we learned with [[The bakery]]: let the silences breathe.`],
+    ['Episodes/The bakery', 600, 'Anna', `# The bakery\n\n- The most played: 212 times in the first week. It follows the short [[Format]].`],
+    ['Episodes/The workshop', 420, 'Anna', `# The workshop\n\n- It came out too long. That is where the eight-minute rule in [[Format]] comes from.`],
+    ['Episodes/The market', 132, 'Claude', `# The market\n\n- Recorded. The noise at the start still has to go: see [[Editing]].`],
+    ['Neighbors', 500, 'Anna', `# Neighbors\n\n- Five want to tell a story. Everyone gets a call on January 1.`],
+  ]],
+},
+nucleo: [
+  ['MEMORY', 400, 'Claude', '# Core\n\nWhat is useful in every project.\n\n## Index\n\n- [[About me]]: how to work with Anna\n- [[Tricks]]: what was hard to learn'],
+  ['About me', 90, 'Anna', `# How to work with Anna\n\n- Explain simply and with examples.\n- Do the whole job and ask few questions.\n- Do not publish or send anything without my permission.`],
+  ['Tricks', 160, 'Claude', `# Tricks\n\nWhat was hard to learn and helps in any project.\n\n- Long audio files are cut into ten-minute parts before transcribing them. ${P(14)}\n- Phone photos are resized before uploading: they load three times faster. ${P(30)}`],
+],
+});

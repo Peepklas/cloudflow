@@ -1,0 +1,47 @@
+name: Pruebas
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  motor:
+    name: Motor y traducciones
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", cache: npm }
+      - run: npm ci
+      - run: node herramientas/textos.js
+      - run: python3 motor/probar.py
+      - run: node pruebas/iguales.js
+      - run: node pruebas/segura.js
+  app:
+    name: La app en un navegador
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [idiomas nueva, notas copias versiones, medidas]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -r pruebas/requirements.txt
+      - name: Navegador
+        run: which google-chrome || which chromium || playwright install --with-deps chromium
+      - run: python3 herramientas/armar.py
+      - run: python3 pruebas/probar_app.py ${{ matrix.parte }} --fotos
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fotos-${{ strategy.job-index }}
+          path: pruebas/fotos

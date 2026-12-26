@@ -1,0 +1,60 @@
+// Cloudflow. Copyright (C) 2026 Peepklas. SPDX-License-Identifier: GPL-3.0-or-later
+// Cérebros inventados para a amostra, em português. Cada nota é [caminho, há quantas horas, quem, texto].
+// A, C e P assinam um dado: Ana, Claude ou um teste, há tantos dias. dia(n) é a data de n dias atrás.
+(window.Muestras ??= {}).pt = ({ A, C, P, dia }) => ({
+persona: 'Ana', yo: 'Sobre mim', trucos: 'Truques',
+cerebros: {
+  'loja-de-plantas': [{ nombre: 'Loja de plantas', que_es: 'Vender plantas de interior pela internet', color: 'bosque', forma: 'cerebro', orden: 1, lugares: 'As fotos originais estão no computador, na pasta «Plantas».' }, [
+    ['MEMORY', 3, 'Claude', `# Loja de plantas\n\nVender plantas de interior pela internet, com envio próprio.\n\n## Como está\n\n- O site já recebe pedidos: em novembro saíram 23.\n- As suculentas se vendem sozinhas. As samambaias chegam com as pontas secas.\n\n## Próximo\n\n- Testar a caixa alta para as samambaias: ver [[Envio]].\n- Fotografar as monsteras novas, como diz [[Fotos que vendem]].\n- Subir o preço das suculentas grandes em janeiro.\n\n## Regras que sempre valem\n\n- Nenhuma planta sai sem revisar as raízes.\n- Os dados dos clientes não ficam aqui.\n\n## Índice\n\n- [[Preços]]: quanto custa cada planta e o frete\n- [[Envio]]: caixas, dias e regiões\n- [[O que vende]]: o que mais sai, mês a mês`],
+    ['Catálogo/Suculentas', 70, 'Ana', `# Suculentas\n\n- Echeveria e haworthia são as que melhor viajam. ${P(12)}\n- Aguentam uma semana na caixa sem problema.\n- Água a cada doze dias no verão: [[Rega]].\n- São vendidas de três em três, com desconto: [[Preços]].`],
+    ['Catálogo/Monsteras', 5, 'Claude', `# Monsteras\n\n- Chegam oito do viveiro a cada duas semanas. ${A(6)}\n- São vendidas com tutor de coco: soma no preço, ver [[Preços]].\n- Precisam de luz clara, nunca sol direto: [[Luz]].`],
+    ['Catálogo/Samambaias', 26, 'Claude', `# Samambaias\n\n- Americana e ninho de passarinho.\n- Se a viagem passa de um dia, chegam com as pontas secas: [[Envio]]. ${P(4)}\n- Gostam de umidade: borrifar ao chegar, ver [[Rega]].`],
+    ['Catálogo/Jiboias', 190, 'Ana', `# Jiboias\n\n- O presente mais pedido. Sai sozinha em dezembro: [[O que vende]].\n- Cresce em quase qualquer canto: [[Luz]].`],
+    ['Venda/Preços', 28, 'Ana', `# Preços\n\n| Planta | Preço |\n|---|---|\n| Suculenta pequena | R$ 18 |\n| Três suculentas | R$ 45 |\n| Jiboia | R$ 39 |\n| Samambaia | R$ 49 |\n| Monstera com tutor | R$ 129 |\n\n- O frete é cobrado à parte: R$ 19. ${A(1)}\n\n## Antes\n\n- Até ${dia(1)}: o frete era grátis a partir de R$ 100.`],
+    ['Venda/Envio', 20, 'Claude', `# Envio\n\n- Os pedidos saem às terças e quintas, assim nenhuma planta passa o fim de semana no depósito. ${A(9)}\n- A terra vai coberta com papel úmido. ${P(9)}\n\n## A confirmar\n\n- As [[Samambaias]] vão na caixa alta ou em vaso fechado? A caixa alta custa R$ 4 a mais. (Claude, ${dia(1)}, a confirmar)`],
+    ['Venda/O que vende', 30, 'Claude', `# O que vende\n\n- Novembro: 11 [[Suculentas]], 7 [[Jiboias]], 3 [[Monsteras]] e 2 [[Samambaias]]. ${C(2)}\n- No domingo à tarde entra metade dos pedidos.\n- Quem compra uma monstera volta em um mês: vale a pena escrever.`],
+    ['Venda/Perguntas de clientes', 120, 'Ana', `# Perguntas de clientes\n\n- «E se chegar estragada?» Mandar outra ou devolver o dinheiro.\n- «De quanto em quanto tempo eu rego?» Mandar [[Rega]].\n- «Serve para um quarto escuro?» Mandar [[Luz]].`],
+    ['Cuidados/Rega', 150, 'Claude', `# Rega\n\n- [[Suculentas]]: a cada doze dias no verão, uma vez por mês no inverno.\n- [[Samambaias]]: terra sempre úmida, sem poça.\n- [[Monsteras]] e [[Jiboias]]: quando os primeiros centímetros secarem.`],
+    ['Cuidados/Luz', 210, 'Claude', `# Luz\n\n- Sol direto só para as [[Suculentas]], e de manhã.\n- As [[Jiboias]] aguentam um quarto escuro.`],
+    ['Cuidados/Pragas', 300, 'Ana', `# Pragas\n\n- Cochonilha: algodão com álcool, três dias seguidos.\n- Revisar sempre antes do [[Envio]].`],
+    ['Redes/Fotos que vendem', 50, 'Ana', `# Fotos que vendem\n\n- A planta em uma casa de verdade vende o dobro que em fundo branco. ${P(7)}\n- Primeira foto: a planta inteira. Segunda: uma mão ao lado, para ver o tamanho.\n- Faltam as [[Monsteras]] novas.`],
+    ['Redes/Ideias de posts', 95, 'Claude', `# Ideias de posts\n\n- [ ] Três plantas que não morrem, com [[Jiboias]] e [[Suculentas]]\n- [x] Como abrir a caixa sem quebrar nada\n- [ ] O que ninguém conta sobre as [[Monsteras]]`],
+    ['Decisões', 27, 'Ana', `# Decisões\n\n- O frete é cobrado à parte: [[Preços]]. ${A(1)}\n- Não vendemos plantas com flor: chegam estragadas. ${A(20)}\n- A marca vai escrita à mão na caixa. ${A(33)}`],
+    ['diario/' + dia(1), 26, 'Claude', `# ${dia(1)}\n\n- **Preços**: o frete é cobrado à parte (antes: grátis a partir de R$ 100)\n- **Samambaias**: em viagens de mais de um dia chegam com as pontas secas`],
+  ]],
+  tese: [{ nombre: 'Tese', que_es: 'As aves do banhado, estação por estação', color: 'azul', forma: 'malla', orden: 2, lugares: '' }, [
+    ['MEMORY', 22, 'Claude', `# Tese\n\nAs aves do banhado, estação por estação.\n\n## Como está\n\n- Foram duas saídas a campo de quatro e o capítulo de método está escrito.\n\n## Próximo\n\n- Passar a segunda saída para a [[Planilha]].\n- Perguntar à professora sobre [[Dúvidas]].\n\n## Regras que sempre valem\n\n- Todo dado leva a sua fonte.\n\n## Índice\n\n- [[Datas]]: entregas e saídas\n- [[Método]]: como se conta`],
+    ['Capítulos/Introdução', 340, 'Ana', `# Introdução\n\n- Começa com a história do lugar e termina com a pergunta.\n- Falta citar [[Artigos para ler]].`],
+    ['Capítulos/Método', 60, 'Ana', `# Método\n\n- Quatro saídas, uma por estação, sempre dos mesmos três pontos. ${A(40)}\n- Conta-se dez minutos em cada ponto e anota-se na [[Planilha]].`],
+    ['Capítulos/Resultados', 22, 'Claude', `# Resultados\n\n- Esqueleto pronto: uma tabela por estação e um gráfico no final.\n- É preenchido a partir da [[Planilha]].`],
+    ['Campo/Saída de outono', 700, 'Ana', `# Saída de outono\n\n- 14 espécies. Muito vento: melhor chegar antes das oito. ${A(120)}`],
+    ['Campo/Saída de inverno', 24, 'Ana', `# Saída de inverno\n\n- 9 espécies. O terceiro ponto estava alagado: ver [[Dúvidas]]. ${A(1)}`],
+    ['Campo/Planilha', 23, 'Claude', `# Planilha\n\n- Uma linha por espécie, ponto e saída. Faltam as linhas da [[Saída de inverno]].\n- Os números da [[Saída de outono]] já foram revisados. ${C(30)}`],
+    ['Leituras/Artigos para ler', 200, 'Claude', `# Artigos para ler\n\n- [ ] Um sobre contagem por pontos, para o [[Método]]\n- [x] O guia de aves da região`],
+    ['Datas', 100, 'Ana', `# Datas\n\n- Relatório parcial: primeira semana de março. ${A(15)}\n- Entrega final: junho.`],
+    ['Dúvidas', 21, 'Claude', `# Dúvidas\n\n## A confirmar\n\n- Se um ponto alaga, mudamos de lugar ou deixamos em branco? (Claude, ${dia(1)}, a confirmar)`],
+  ]],
+  viagem: [{ nombre: 'Viagem ao sul', que_es: 'Dez dias de carro pela ilha, em fevereiro', color: 'naranja', forma: 'capas', orden: 3, lugares: '' }, [
+    ['MEMORY', 75, 'Claude', `# Viagem ao sul\n\nDez dias de carro pela ilha, em fevereiro.\n\n## Como está\n\n- A rota está pronta e falta uma noite de hospedagem.\n\n## Próximo\n\n- Reservar a última noite: [[Hospedagem]].\n\n## Regras que sempre valem\n\n- No máximo três horas de carro por dia.\n\n## Índice\n\n- [[Rota]]: dia por dia\n- [[Orçamento]]: quanto foi e quanto falta`],
+    ['Rota', 80, 'Ana', `# Rota\n\n- Dias 1 a 3: o norte da ilha, com base em um só lugar.\n- Dias 4 a 7: o centro. Palafitas, feira e [[Comidas]].\n- Dias 8 a 10: o parque da costa. Levar o que está em [[O que levar]].`],
+    ['Hospedagem', 76, 'Claude', `# Hospedagem\n\n- Duas cabanas reservadas. Falta a noite nove. ${C(3)}\n- Paga-se na chegada: ver [[Orçamento]].`],
+    ['Orçamento', 78, 'Ana', `# Orçamento\n\n- Limite: R$ 3.000 para dois. ${A(10)}\n- Já foram R$ 1.400 em [[Hospedagem]].`],
+    ['Comidas', 260, 'Ana', `# Comidas\n\n- Ensopado de frutos do mar, pão de batata e a feira de sábado.`],
+    ['O que levar', 240, 'Claude', `# O que levar\n\n- [x] Capas de chuva\n- [ ] Cordão para o celular\n- [ ] Botas para o parque da [[Rota]]`],
+  ]],
+  podcast: [{ nombre: 'Podcast do bairro', que_es: 'Uma história curta por semana, contada por vizinhos', color: 'magenta', forma: 'nube', orden: 4, lugares: '' }, [
+    ['MEMORY', 130, 'Claude', `# Podcast do bairro\n\nUma história curta por semana, contada por vizinhos.\n\n## Como está\n\n- Dois episódios no ar e um em edição.\n\n## Próximo\n\n- Terminar o corte de [[A feira]].\n\n## Regras que sempre valem\n\n- Ninguém vai ao ar sem ter ouvido a sua parte.\n\n## Índice\n\n- [[Formato]]: quanto dura e como começa\n- [[Edição]]: a ordem que melhor funciona`],
+    ['Formato', 400, 'Ana', `# Formato\n\n- Oito minutos. Começa com a melhor frase, sem saudação. ${P(25)}\n- A música só entra no minuto um: [[Edição]].`],
+    ['Edição', 135, 'Claude', `# Edição\n\n- Primeiro se corta a voz, depois vem a música e no fim o volume. ${P(8)}\n- O que aprendemos com [[A padaria]]: deixar os silêncios respirarem.`],
+    ['Episódios/A padaria', 600, 'Ana', `# A padaria\n\n- O mais ouvido: 212 vezes na primeira semana. Segue o [[Formato]] curto.`],
+    ['Episódios/A oficina', 420, 'Ana', `# A oficina\n\n- Ficou longo. Daí saiu a regra dos oito minutos do [[Formato]].`],
+    ['Episódios/A feira', 132, 'Claude', `# A feira\n\n- Gravado. Falta cortar o ruído do começo: ver [[Edição]].`],
+    ['Vizinhos', 500, 'Ana', `# Vizinhos\n\n- Cinco querem contar algo. No dia primeiro de janeiro ligamos para todos.`],
+  ]],
+},
+nucleo: [
+  ['MEMORY', 400, 'Claude', '# Núcleo\n\nO que serve para todos os projetos.\n\n## Índice\n\n- [[Sobre mim]]: como trabalhar com Ana\n- [[Truques]]: o que custou aprender'],
+  ['Sobre mim', 90, 'Ana', `# Como trabalhar com Ana\n\n- Explicar de forma simples e com exemplos.\n- Fazer o trabalho completo e perguntar pouco.\n- Não publicar nem enviar nada sem a minha permissão.`],
+  ['Truques', 160, 'Claude', `# Truques\n\nO que custou aprender e serve para qualquer projeto.\n\n- Áudios longos são cortados em partes de dez minutos antes de virar texto. ${P(14)}\n- As fotos do celular são reduzidas antes de subir: carregam três vezes mais rápido. ${P(30)}`],
+],
+});

@@ -1,0 +1,13 @@
+{
+  "name": "cloudflow",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Herramientas y pruebas de Cloudflow. La app no usa ninguna de estas piezas: en app/ no hay dependencias.",
+  "scripts": {
+    "textos": "node herramientas/textos.js"
+  },
+  "devDependencies": {
+    "acorn": "8.17.0",
+    "acorn-walk": "8.3.4"
+  }
+}
