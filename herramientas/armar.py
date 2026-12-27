@@ -75,7 +75,8 @@ def armado() -> dict[Path, str]:
     sale[RAIZ / "CHANGELOG.md"] = "# Novedades · What's new · Novidades\n\n" + "\n".join(f"## {n['version']} · {n['fecha']}\n\n{en_tres(n)}" for n in nov)
     for l in IDIOMAS:                                 # las insignias de cada README: la de versión cambia sola con cada versión
         for que, valor in (("version", v), ("licencia", "GPL-3.0-or-later"), ("idiomas", " · ".join(x.upper() for x in IDIOMAS))):
-            sale[RAIZ / "docs" / "imagenes" / "insignias" / f"{l}-{que}.svg"] = insignia(INSIGNIAS[que][l], valor)
+            nombre = INSIGNIAS[que].get(l, INSIGNIAS[que]["en"])   # un idioma nuevo sale en inglés hasta que tenga las suyas
+            sale[RAIZ / "docs" / "imagenes" / "insignias" / f"{l}-{que}.svg"] = insignia(nombre, valor)
     return sale
 
 

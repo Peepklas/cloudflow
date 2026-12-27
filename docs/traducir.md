@@ -21,9 +21,9 @@ Con el francés de ejemplo (`fr`):
 4. En `app/gusto.js`, agrega cómo se le pide a Claude que hable francés, y los ejemplos.
 5. Copia `app/muestras/en.js` a `fr.js` y tradúcelo. Las rutas `diario/` se quedan como están.
 6. Copia `app/motor/skill.en.txt` a `skill.fr.txt` y tradúcelo. Los comandos se quedan en español.
-7. Agrega el idioma a `novedades.json`, a `IDIOMAS` en `herramientas/armar.py` y a las listas de `pruebas/`.
+7. Agrega el idioma a `novedades.json`, a `IDIOMAS` y a `INSIGNIAS` en `herramientas/armar.py` y a las listas de `pruebas/`.
 8. Copia los formularios `idea` y `error` de `.github/ISSUE_TEMPLATE/`.
-9. Copia `README.md` a `README.fr.md`, tradúcelo y agrega el enlace en la línea de idiomas de todos. Las fotos de `docs/imagenes/` pueden ser las del inglés mientras no haya propias. El video se sube arrastrándolo al editor de GitHub, que entrega su dirección.
+9. Copia `README.md` a `README.fr.md`, tradúcelo y agrega el enlace en la línea de idiomas de todos. Las fotos de `docs/imagenes/` pueden ser las del inglés mientras no haya propias. El video se sube arrastrándolo al editor de GitHub, que entrega su dirección. Las insignias del principio las dibuja `python3 herramientas/armar.py` en `docs/imagenes/insignias/`: en el README nuevo, cambia `en-` por `fr-` en sus tres direcciones.
 
 Con esto se ve si falta algo:
 

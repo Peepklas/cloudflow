@@ -25,7 +25,7 @@ Son dos partes que leen y escriben las mismas notas:
 | `licencia.txt`, `licencia-freesurfer.txt` | Las licencias. Viajan con cada copia y se ven al final de «Personalizar» |
 | `version.json` | La versión, la huella de cada archivo y las novedades. Se arma solo |
 
-No hay pasos de compilación ni bibliotecas. Los archivos que se arman salen de `python3 herramientas/armar.py`.
+No hay pasos de compilación ni bibliotecas. Los archivos que se arman salen de `python3 herramientas/armar.py`, que también dibuja las insignias de la página de GitHub (`docs/imagenes/insignias/`).
 
 ## Los datos
 
