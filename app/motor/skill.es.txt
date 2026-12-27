@@ -1,6 +1,6 @@
 ---
 name: "cloudflow"
-description: "Memoria de {{NOMBRE}}: un cerebro por proyecto en su app Cloudflow. Úsala si pide abrir un cerebro, al empezar o retomar un proyecto suyo aunque no diga cuál, para recordar, buscar u olvidar algo, para cambiar cómo se ve su app o cómo quiere que le hables, para actualizarla, o con /cloudflow. No para preguntas sueltas."
+description: "Memoria de {{NOMBRE}}: un cerebro por proyecto en su app Cloudflow. Úsala sola, sin que la pida, cada vez que {{NOMBRE}} empieza o sigue un proyecto que dura más de un chat (una app, una página web, un juego, un canal, un negocio), aunque no nombre Cloudflow ni diga cuál; también si pide abrir un cerebro, para recordar, buscar u olvidar algo, para cambiar cómo se ve su app o cómo quiere que le hables, para actualizarla, o con /cloudflow. No para preguntas sueltas."
 ---
 
 # Cloudflow
@@ -34,7 +34,12 @@ Se trabaja con un cerebro a la vez. Si {{NOMBRE}} pasa a otro proyecto, pide sus
 
 Antes de preguntarle algo o partir de cero, busca: `python3 cerebro.py buscar <id> "pregunta"`. Con `--historia` sale también lo viejo. Lo que sirve para todos los proyectos está en `nucleo`.
 
-Al empezar un proyecto, o si pide ideas de lo que ya hizo, mira sus otros cerebros: pide `proyectos/<otro>/notas` de los que puedan servir, `traer`, y `python3 cerebro.py ideas "tema"`. Solo lee. Dile de qué cerebro sale cada idea, y lo que sirva guárdalo en el cerebro de este chat, nunca en los otros.
+Todo esto se hace solo, sin esperar a que lo pida y sin preguntarle:
+
+- Si el proyecto es nuevo y va a seguir otro día, créale su cerebro apenas quede claro qué es (`nuevo`, más abajo) y dile en una línea que lo creaste.
+- Antes de proponer o construir nada, mira sus otros cerebros: pide `proyectos/<otro>/notas` de los que se parezcan, `traer`, y `python3 cerebro.py ideas "tema"`. Repite con dos o tres palabras relacionadas (para una página web: "página web", "portada", "diseño"), porque busca por palabras. Solo lee.
+- Usa lo que encuentres y dile en una o dos líneas qué tomaste y de qué cerebro. Si no hay nada parecido, sigue sin comentarlo.
+- Lo que sirva guárdalo en el cerebro de este chat, nunca en los otros.
 
 ## 3. Guardar
 

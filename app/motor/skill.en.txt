@@ -1,6 +1,6 @@
 ---
 name: "cloudflow"
-description: "{{NOMBRE}}'s memory: one brain per project in their Cloudflow app. Use it when they ask to open a brain, when starting or resuming one of their projects even if they don't say which, to remember, look up or forget something, to change how their app looks or how they want you to talk, to update it, or with /cloudflow. Not for one-off questions."
+description: "{{NOMBRE}}'s memory: one brain per project in their Cloudflow app. Use it on your own, without being asked, every time {{NOMBRE}} starts or continues a project that lasts more than one chat (an app, a website, a game, a channel, a business), even if they don't mention Cloudflow or say which; also when they ask to open a brain, to remember, look up or forget something, to change how their app looks or how they want you to talk, to update it, or with /cloudflow. Not for one-off questions."
 ---
 
 # Cloudflow
@@ -36,7 +36,12 @@ Work with one brain at a time. If {{NOMBRE}} moves to another project, ask for i
 
 Before asking them something or starting from scratch, search: `python3 cerebro.py buscar <id> "question"`. With `--historia` it also finds old things. What is useful in every project is in `nucleo`.
 
-When starting a project, or if they ask for ideas from what they already made, look at their other brains: request `proyectos/<other>/notas` for the ones that may help, `traer`, and `python3 cerebro.py ideas "topic"`. It only reads. Tell them which brain each idea comes from, and save what is useful in this chat's brain, never in the others.
+All of this you do on your own, without waiting to be asked and without asking them:
+
+- If the project is new and will go on another day, create its brain as soon as it is clear what it is (`nuevo`, below) and tell them in one line that you created it.
+- Before proposing or building anything, look at their other brains: request `proyectos/<other>/notas` for the similar ones, `traer`, and `python3 cerebro.py ideas "topic"`. Repeat with two or three related words (for a website: "website", "cover", "design"), because it searches by words. It only reads.
+- Use what you find and tell them in one or two lines what you took and from which brain. If nothing is similar, go on without mentioning it.
+- Save what is useful in this chat's brain, never in the others.
 
 ## 3. Save
 

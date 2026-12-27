@@ -1,6 +1,6 @@
 ---
 name: "cloudflow"
-description: "Memória de {{NOMBRE}}: um cérebro por projeto no app Cloudflow. Use quando pedir para abrir um cérebro, ao começar ou retomar um projeto seu mesmo sem dizer qual, para lembrar, buscar ou esquecer algo, para mudar a aparência do app ou como quer que você fale, para atualizar o app, ou com /cloudflow. Não para perguntas soltas."
+description: "Memória de {{NOMBRE}}: um cérebro por projeto no app Cloudflow. Use sozinha, sem que peça, toda vez que {{NOMBRE}} começa ou continua um projeto que dura mais de um chat (um app, um site, um jogo, um canal, um negócio), mesmo sem citar o Cloudflow nem dizer qual; também quando pedir para abrir um cérebro, para lembrar, buscar ou esquecer algo, para mudar a aparência do app ou como quer que você fale, para atualizar o app, ou com /cloudflow. Não para perguntas soltas."
 ---
 
 # Cloudflow
@@ -36,7 +36,12 @@ Trabalha-se com um cérebro por vez. Se {{NOMBRE}} passar para outro projeto, pe
 
 Antes de perguntar algo ou começar do zero, busque: `python3 cerebro.py buscar <id> "pergunta"`. Com `--historia` aparece também o que é antigo. O que serve para todos os projetos está em `nucleo`.
 
-Ao começar um projeto, ou se pedir ideias do que já fez, olhe os outros cérebros: peça `proyectos/<outro>/notas` dos que possam servir, `traer`, e `python3 cerebro.py ideas "tema"`. Só lê. Diga de qual cérebro vem cada ideia, e o que servir salve no cérebro deste chat, nunca nos outros.
+Tudo isso se faz sozinho, sem esperar que peça e sem perguntar:
+
+- Se o projeto é novo e vai continuar outro dia, crie o cérebro dele assim que ficar claro o que é (`nuevo`, mais abaixo) e diga em uma linha que criou.
+- Antes de propor ou construir qualquer coisa, olhe os outros cérebros: peça `proyectos/<outro>/notas` dos parecidos, `traer`, e `python3 cerebro.py ideas "tema"`. Repita com duas ou três palavras relacionadas (para um site: "site", "capa", "design"), porque busca por palavras. Só lê.
+- Use o que encontrar e diga em uma ou duas linhas o que pegou e de qual cérebro. Se não houver nada parecido, siga sem comentar.
+- O que servir salve no cérebro deste chat, nunca nos outros.
 
 ## 3. Salvar
 

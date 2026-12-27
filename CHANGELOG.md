@@ -1,5 +1,19 @@
 # Novedades · What's new · Novidades
 
+## 1.1.2 · 2026-12-27
+
+**Español**
+
+- Claude trabaja con Cloudflow solo: al empezar un proyecto crea su cerebro, busca ideas en los otros y va guardando, sin que se lo pidas. Para que tome el cambio, vuelve a guardar la skill desde «Personalizar».
+
+**English**
+
+- Claude works with Cloudflow on its own: when a project starts it creates its brain, looks for ideas in the others and keeps saving, without being asked. To pick up the change, save the skill again from “Personalize”.
+
+**Português**
+
+- Claude trabalha com o Cloudflow sozinho: ao começar um projeto cria o cérebro, busca ideias nos outros e vai salvando, sem você pedir. Para valer, salve a skill de novo em «Personalizar».
+
 ## 1.1.1 · 2026-12-26
 
 **Español**
