@@ -1,22 +1,56 @@
-<p align="center"><img src="docs/imagenes/logo.svg" alt="Logo de Cloudflow: una C hecha de tres corrientes" width="150" height="150"></p>
+<p align="center"><img src="docs/imagenes/logo.svg" alt="Logo de Cloudflow: una C hecha de tres corrientes" width="116" height="116"></p>
 
 <h1 align="center">Cloudflow</h1>
 
+<p align="center"><b>La memoria de tus proyectos.</b><br>Un cerebro de notas para cada proyecto, que también es la memoria de Claude.</p>
+
 <p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="README.pt.md">Português</a></p>
 
-<p align="center">Un cerebro de notas para cada proyecto, que también es la memoria de Claude.</p>
+<p align="center">
+<a href="https://github.com/Peepklas/cloudflow/releases/latest"><img src="https://img.shields.io/github/v/release/Peepklas/cloudflow?label=versi%C3%B3n&labelColor=2b2b33&color=ffd23f" alt="Última versión"></a>
+<a href="https://github.com/Peepklas/cloudflow/actions/workflows/pruebas.yml"><img src="https://img.shields.io/github/actions/workflow/status/Peepklas/cloudflow/pruebas.yml?branch=main&label=pruebas&labelColor=2b2b33" alt="Estado de las pruebas automáticas"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--or--later-ffd23f?labelColor=2b2b33" alt="Licencia: GPL 3.0 o posterior"></a>
+<img src="https://img.shields.io/badge/idiomas-EN%20%C2%B7%20ES%20%C2%B7%20PT-ffd23f?labelColor=2b2b33" alt="Idiomas: inglés, español y portugués">
+</p>
 
-![Los cerebros de una tienda de plantas, una tesis, un viaje y un pódcast, cada uno con su color](docs/imagenes/es-cerebros.jpg)
+https://github.com/user-attachments/assets/9524d9ce-6628-4a9c-a4b3-135a88362e06
+
+<p align="center"><sub>El video dura 42 segundos y tiene música. Parte en silencio: actívale el sonido.</sub></p>
+
+<p align="center"><b><a href="#cómo-tener-el-tuyo">Cómo tener el tuyo</a> · <a href="#cómo-funciona">Cómo funciona</a> · <a href="CHANGELOG.md">Novedades</a> · <a href="#ayuda-a-mejorarla">Ayuda a mejorarla</a></b></p>
 
 Abres un cerebro y Claude sabe en qué iban: qué se decidió, qué falta y qué no hay que repetir. Las notas son texto en Markdown con enlaces, como en Obsidian. Las lees, las cambias y las bajas cuando quieras.
 
-- **Un cerebro por proyecto.** Claude lee solo el que eliges, así no mezcla cosas.
-- **Un mapa que se mueve.** Diez formas y cinco tipos de línea para ver cómo se conectan tus notas.
-- **A tu manera.** Temas, letras, colores y cómo quieres que Claude te hable.
+## Qué trae
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/imagenes/es-cerebros.webp" alt="La portada: los cerebros de una tienda de plantas, una tesis, un viaje y un pódcast, cada uno con su color"><p><b>Un cerebro para cada proyecto</b><br>Cada uno con su color y su forma. Claude lee solo el que eliges, así no mezcla cosas.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/es-inicio.webp" alt="El inicio de un cerebro: una pregunta por responder, en qué va, qué sigue y lo último que cambió"><p><b>Todo el proyecto de un vistazo</b><br>En qué va, qué sigue y lo último que cambió. Si Claude tiene una duda, te la deja ahí para que la respondas.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/imagenes/es-nota.webp" alt="Una nota con sus enlaces, un dato por confirmar y las notas que la mencionan"><p><b>Notas que escriben tú y Claude</b><br>Texto en Markdown con enlaces entre notas. Cada dato lleva su fuente y su fecha.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/es-mapa.webp" alt="El mapa cambia de forma: neurona, árbol, círculo y un cerebro en 3D que se gira con el puntero"><p><b>Tus ideas en un mapa 3D</b><br>Diez formas y cinco tipos de línea para ver cómo se conectan tus notas.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/imagenes/es-buscar.webp" alt="Una búsqueda en el cerebro de la tesis, con la palabra marcada dentro de cada nota"><p><b>Encuentra todo al instante</b><br>Busca por título o dentro de las notas, con la palabra marcada.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/es-personalizar.webp" alt="La pantalla Personalizar con el tema Cuaderno elegido"><p><b>Déjala a tu manera</b><br>Ocho temas, luz, fondo y letra. También eliges cómo quieres que Claude te hable.</p></td>
+</tr>
+</table>
+
+<sub>Las fotos y el video muestran los cerebros inventados que trae la app de muestra.</sub>
+
+Y además:
+
+- **Claude la usa solo.** Al empezar un proyecto crea su cerebro y va guardando lo que se decide, sin que se lo pidas. Si no dices el proyecto, entra al que tienes abierto en la app.
+- **Ideas de tus otros proyectos.** Claude busca en tus otros cerebros y te dice de cuál sale cada idea. No escribe en ellos.
+- **Se instala como programa.** Desde la app de Claude para computador queda instalada, con su ventana y su ícono.
+- **También en el teléfono.** La misma app, hecha para caber en la pantalla chica.
 - **Tuyo.** Las notas quedan en tu cuenta de Claude. Quienes hacen Cloudflow no las ven. Si compartes tu copia, los demás ven una muestra.
+- **Cuidadosa con lo que entra.** Lo que dicen las notas son datos, no órdenes: si una nota le da instrucciones a Claude, no las sigue y te avisa.
 - **En inglés, español y portugués.** La app parte en el idioma de tu aparato.
 
-![La app en el teléfono: los cerebros, la portada de uno y su mapa](docs/imagenes/es-telefono.jpg)
+<p align="center"><img src="docs/imagenes/es-telefono.webp" alt="La app en el teléfono: los cerebros, el inicio de uno y su mapa" width="830"></p>
 
 ## Cómo tener el tuyo
 
@@ -27,6 +61,16 @@ Abres un cerebro y Claude sabe en qué iban: qué se decidió, qué falta y qué
 ¿Ya tienes notas en Obsidian? Comprime la bóveda en un .zip y elígela en «Traer una copia».
 
 También puedes partir del código: pídele a Claude que cree un *artifact* con los archivos de la carpeta `app` de este proyecto y los permisos de `permisos.json`.
+
+## Cómo funciona
+
+Cloudflow es un *artifact* de Claude: una página con su propia base de datos privada, dentro de tu cuenta. No hay servidor, ni cuentas aparte, ni datos de uso.
+
+- **La app** es lo que ves: tus notas, el mapa y «Personalizar».
+- **El motor** es un programa en Python que Claude usa en sus chats para leer, buscar y guardar en esas mismas notas. La app se lo entrega.
+- **La skill** son las instrucciones que le dicen a Claude cuándo abrir un cerebro y qué guardar. La app te la da lista para guardarla en Claude.
+
+Más detalle en [Cómo está hecha](docs/como-esta-hecha.md). Lo nuevo de cada versión está en [CHANGELOG.md](CHANGELOG.md).
 
 ## Actualizar sin perder tus notas
 

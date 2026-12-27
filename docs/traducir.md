@@ -23,7 +23,7 @@ Con el francés de ejemplo (`fr`):
 6. Copia `app/motor/skill.en.txt` a `skill.fr.txt` y tradúcelo. Los comandos se quedan en español.
 7. Agrega el idioma a `novedades.json`, a `IDIOMAS` en `herramientas/armar.py` y a las listas de `pruebas/`.
 8. Copia los formularios `idea` y `error` de `.github/ISSUE_TEMPLATE/`.
-9. Copia `README.md` a `README.fr.md`, tradúcelo y agrega el enlace en la línea de idiomas de todos.
+9. Copia `README.md` a `README.fr.md`, tradúcelo y agrega el enlace en la línea de idiomas de todos. Las fotos de `docs/imagenes/` pueden ser las del inglés mientras no haya propias. El video se sube arrastrándolo al editor de GitHub, que entrega su dirección.
 
 Con esto se ve si falta algo:
 
