@@ -1,5 +1,25 @@
 # Novedades · What's new · Novidades
 
+## 1.1.0 · 2026-12-26
+
+**Español**
+
+- Instalar la app como programa del computador ahora está a la vista, en la portada y en «Personalizar».
+- Si empiezas un chat sin decir el proyecto, Claude entra al cerebro que tienes abierto en la app y te dice cuál es.
+- Al empezar un proyecto, Claude puede buscar ideas en tus otros cerebros. Te dice de cuál sale cada una y no escribe en ellos.
+
+**English**
+
+- Installing the app as a program on your computer is now in plain sight, on the cover and in “Personalize”.
+- If you start a chat without naming the project, Claude goes into the brain you have open in the app and tells you which one.
+- When starting a project, Claude can look for ideas in your other brains. It tells you which one each comes from and does not write in them.
+
+**Português**
+
+- Instalar o app como programa do computador agora fica à vista, na capa e em «Personalizar».
+- Se você começa um chat sem dizer o projeto, Claude entra no cérebro que está aberto no app e diz qual é.
+- Ao começar um projeto, Claude pode buscar ideias nos seus outros cérebros. Diz de qual vem cada uma e não escreve neles.
+
 ## 1.0.0 · 2026-12-26
 
 **Español**

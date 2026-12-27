@@ -15,7 +15,7 @@ const { h, icono, fecha, pintar, pelar, resaltar } = Md;
 const $ = id => document.getElementById(id);
 const { COLORES, par, quieto } = Gusto;
 const CARPETAS = [['#0d7a68', '#5bdcc0'], ['#a86400', '#f3bd56'], ['#4a7a0c', '#acd95f'], ['#1565b8', '#74b7ff'], ['#6d3bc4', '#bba0ff'], ['#c0332b', '#ff8f85'], ['#ad2a7e', '#f58ccb'], ['#5b6470', '#b3bcc8']];
-const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 9;      // MOTOR es la VERSION de motor/cerebro.txt
+const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 10;      // MOTOR es la VERSION de motor/cerebro.txt
 const PARTEN = ['cerebro', 'malla', 'capas', 'nube', 'cortes', 'neurona'];      // la forma de cada cerebro nuevo, para que no se vean iguales
 
 const st = { pid: null, vista: 'cerebros', nota: null, pila: [], pos: -1, abiertas: null, mapaPor: 'carpeta', hilo: [], yo: null };
@@ -310,6 +310,7 @@ function pintarCerebros(v, op = {}) {
     h('div.mosaico', primero && pon(primero, true), h('div.otros', l.filter(p => p !== primero).map(p => pon(p)), nuevo)),
     h('div.abajo', nuc && h('article.cer', h('button.entra', { type: 'button', onclick: () => ir('personalizar') }, h('b', T('A tu manera')), h('span', T('Cómo se ve la app y cómo te habla Claude.')))),
       nuc && h('article.cer', h('button.entra', { type: 'button', onclick: () => abrirProyecto('nucleo') }, h('b', T('Núcleo')), h('span', T('Lo que sirve en todos tus proyectos. Claude lo tiene siempre a mano.')))),
+      nuc && alInstalar(h('article.cer.instala', h('button.entra', { type: 'button' }, h('b', T('Instalar en este computador')), h('span', T('Queda como un programa, con su ventana y su ícono.'))))),
       borrados.length > 0 && h('button.borrados', { type: 'button', onclick: () => cerebrosBorrados() }, T.n(borrados.length, '1 cerebro borrado', '{0} cerebros borrados')))));
   v.scrollTop = op.y || 0; galeria.alDia(); let i = 0; for (const c of cartas.values()) { c.decir(); setTimeout(c.dibujar, 60 * i++); }
   if (!galeria.soltar.length) vigilar();
@@ -687,8 +688,8 @@ $('editar').onclick = () => ed ? terminar() : editar();
 $('proyecto').onclick = () => menu($('proyecto'), [{ t: T('Ver todos los cerebros'), ic: 'rejilla', fn: () => aCerebros() }, '-', ...delProyecto().filter(p => !p.pendiente).map(p => ({ t: p.nombre, color: p.color || 'violeta', nota: p.id === st.pid ? T('abierto') : null, fn: () => abrirProyecto(p.id) })), proyectos.has('nucleo') && { t: T('Núcleo'), color: miColor(), nota: st.pid === 'nucleo' ? T('abierto') : T('para todos'), fn: () => abrirProyecto('nucleo') }, '-', { t: T('Cerebro nuevo'), ic: 'mas', fn: () => dialogoCerebro() }, st.pid !== 'nucleo' && { t: T('Cambiar nombre, color o forma'), ic: 'lapiz', fn: () => dialogoCerebro(proyectos.get(st.pid)) }]);
 $('cerebros').prepend(icono('rejilla', 21)); $('cerebros').onclick = () => aCerebros();
 $('mas').onclick = async () => {
-  let ins = 'unavailable'; try { ins = await escritorio?.install?.state() || ins; } catch { /* no se puede instalar desde aquí */ }
-  menu($('mas'), [{ t: T('Papelera'), ic: 'tacho', fn: papelera }, bajadas && { t: T('Descargar una copia'), ic: 'bajar', nota: '.zip', fn: C.copia }, { t: T('Traer una copia'), ic: 'subir', nota: '.zip', fn: () => C.pedir() }, { t: T('Personalizar'), ic: 'gusto', fn: () => ir('personalizar') }, ins === 'available' && { t: T('Instalar en este computador'), ic: 'pc', fn: async () => { const r = await escritorio.install.request().catch(() => 'failed'); if (r === 'failed') aviso(T('No se pudo instalar. Prueba desde el menú de la app de Claude.')); } }, !chico.matches && { t: T('Teclas rápidas'), ic: 'listo', fn: () => ventana(T('Teclas rápidas'), h('div.tabla', h('table', h('tbody', [['Ctrl K', T('Buscar')], ['Ctrl E', T('Editar o terminar')], ['Alt N', T('Nota nueva')], ['Alt C', T('Tus cerebros')], [T('Alt ← y Alt →'), T('Volver y avanzar')], ['[[', T('Enlazar otra nota mientras escribes')], [T('Doble clic'), T('Editar justo en esa línea')]].map(([a, b]) => h('tr', h('td', h('code', a)), h('td', b))))))) }]);
+  const ins = await seInstala() ? 'available' : 'unavailable';
+  menu($('mas'), [{ t: T('Papelera'), ic: 'tacho', fn: papelera }, bajadas && { t: T('Descargar una copia'), ic: 'bajar', nota: '.zip', fn: C.copia }, { t: T('Traer una copia'), ic: 'subir', nota: '.zip', fn: () => C.pedir() }, { t: T('Personalizar'), ic: 'gusto', fn: () => ir('personalizar') }, ins === 'available' && { t: T('Instalar en este computador'), ic: 'pc', fn: instalar }, !chico.matches && { t: T('Teclas rápidas'), ic: 'listo', fn: () => ventana(T('Teclas rápidas'), h('div.tabla', h('table', h('tbody', [['Ctrl K', T('Buscar')], ['Ctrl E', T('Editar o terminar')], ['Alt N', T('Nota nueva')], ['Alt C', T('Tus cerebros')], [T('Alt ← y Alt →'), T('Volver y avanzar')], ['[[', T('Enlazar otra nota mientras escribes')], [T('Doble clic'), T('Editar justo en esa línea')]].map(([a, b]) => h('tr', h('td', h('code', a)), h('td', b))))))) }]);
 };
 $('opciones').onclick = () => { const n = notas.get(st.nota), fija = n.ruta === 'MEMORY' || st.pid === 'nucleo' && n.ruta === miNota(); menu($('opciones'), [{ t: T('Preguntar por esta nota'), ic: 'hablar', fn: () => { st.hilo = []; st.sobre = n.id; ir('preguntar'); } }, { t: T('Ver en el mapa'), ic: 'red', fn: () => ir('mapa', n.id) }, { t: T('Versiones anteriores'), ic: 'reloj', fn: () => { if (ed) terminar(); versiones(n); } }, !fija && { t: T('Copiar enlace'), ic: 'enlace', nota: '[[ ]]', fn: async () => { try { await navigator.clipboard.writeText(`[[${nombreDe(n.ruta)}]]`); aviso(T('Copiado.')); } catch { aviso(T('No se pudo copiar.')); } } }, !fija && '-', !fija && { t: T('Cambiar nombre o carpeta'), ic: 'carpeta', fn: () => { if (ed) terminar(); dialogoNota(T('Cambiar nombre o carpeta'), { nombre: nombreDe(n.ruta), carpeta: carpetaDe(n.ruta) }, T('Guardar'), ({ ruta }) => cambiarRuta(notas.get(n.id), ruta), n.id); } }, !fija && { t: T('Borrar'), ic: 'tacho', rojo: true, fn: () => { cerrarEdicion(); borrar(notas.get(n.id)); } }]); };
 $('vista').addEventListener('click', e => {
@@ -718,6 +719,11 @@ const retema = () => { cacheTema = null; mapa?.pintar(); st.minis?.forEach(m => 
 chico.addEventListener('change', () => { if (!ed && cargadas) { if (st.vista === 'notas' && !chico.matches) ir('inicio'); else pintarVista({ y: $('vista').scrollTop }); } });
 
 // ---------------------------------------------------------------- conectar
+let listoEscritorio = Promise.resolve(null);          // se sabe recién cuando Claude responde si aquí se puede instalar
+async function seInstala() { try { return await (await listoEscritorio)?.install?.state() === 'available'; } catch { return false; } }
+async function instalar() { const r = await escritorio.install.request().catch(() => 'failed'); if (r === 'failed') aviso(T('No se pudo instalar. Prueba desde el menú de la app de Claude.')); }
+/** Un botón que aparece solo donde la app se puede instalar como programa, y se va cuando ya quedó instalada. */
+function alInstalar(e) { const ver = () => seInstala().then(s => { e.hidden = !s; }); e.hidden = true; e.querySelector('button').onclick = () => instalar().then(ver); ver(); return e; }
 function icoApp() {           // el ícono de la app instalada: una C hecha de notas enlazadas
   const c = h('canvas', { width: 256, height: 256 }), g = c.getContext('2d'); g.fillStyle = '#4a1d7c'; g.beginPath(); g.roundRect(8, 8, 240, 240, 54); g.fill();
   const p = [[182, 76], [128, 56], [80, 88], [66, 140], [96, 186], [148, 200], [188, 174]]; g.strokeStyle = '#ffffff'; g.lineWidth = 13; g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
@@ -865,7 +871,7 @@ async function arrancar(antes) {
   await Idioma.listo; Idioma.fijos(); alIdioma();
   const usar = n => window.claude?.use ? Promise.resolve(claude.use(n)).catch(() => null) : Promise.resolve(null);
   usar('sample').then(async s => { sample = s; st.sinClaude = !s; limites = s ? await s.limits().catch(() => null) : null; if (st.vista === 'preguntar' && !st.corta) pintarVista(); });
-  usar('downloads').then(x => { bajadas = x; }); usar('assets').then(x => { assets = x; }); usar('desktop').then(x => { escritorio = x; x?.app?.dock.setIcon(icoApp()).catch(() => {}); });
+  usar('downloads').then(x => { bajadas = x; }); usar('assets').then(x => { assets = x; }); listoEscritorio = usar('desktop').then(x => { escritorio = x; x?.app?.dock.setIcon(icoApp()).catch(() => {}); return x; });
   st.manda = usar('user').then(u => u?.canEdit ? u.canEdit() : null).catch(() => null);          // true: es suya; false: visita; null: no se sabe
   st.reloj = setTimeout(() => { if (!st.lista) sinNotas(T('Está tardando más de lo normal. Sigo intentando abrir tus cerebros…')); }, 10000);
   const pedida = usar('db'); real = await Promise.race([pedida, st.manda.then(x => x === false ? null : pedida)]);
@@ -874,7 +880,7 @@ async function arrancar(antes) {
   verMuestra('visita');
 }
 const C = Copias.pantalla({ st, proyectos, nucleo, persona, escribir, aviso, ventana, porQue, miNombre, mem, ir, hoy, CLAVE, db: () => db, bajadas: () => bajadas, assets: () => assets, enlace: () => P.enlace, chat: t => P.chat(t), copiar: (t, dice) => P.copiar(t, dice) });
-const P = Personal({ C, sinNombre, hablarEn, $, st, proyectos, vistas, nucleo, persona, aspecto, miColor, miNombre, miNota, mio, elegir, escribir, aviso, ventana, porQue, ir, hoy, delProyecto, temaDe, puntosDe, dialogoCerebro, crearCerebro, abrirProyecto, libre, textoNucleo, instalarMotor, ponerSkill, alGusto, verMuestra, dejarMuestra, CLAVE, MUESTRA, alCambiarYo: null });
+const P = Personal({ C, sinNombre, hablarEn, $, st, proyectos, vistas, nucleo, persona, aspecto, miColor, miNombre, miNota, mio, elegir, escribir, aviso, ventana, porQue, ir, hoy, delProyecto, temaDe, puntosDe, dialogoCerebro, crearCerebro, abrirProyecto, libre, textoNucleo, instalarMotor, ponerSkill, alGusto, verMuestra, dejarMuestra, alInstalar, CLAVE, MUESTRA, alCambiarYo: null });
 window.claude?.hot?.snapshot?.(() => ({ pid: st.pid, vista: st.vista, nota: st.nota, hilo: st.hilo.filter(t => t.fin).map(({ q, r }) => ({ q, r })) }));
 if (window.claude?.hot?.ready) claude.hot.ready(arrancar); else arrancar(window.claude?.hot?.data ?? {});
 }

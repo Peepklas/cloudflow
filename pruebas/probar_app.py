@@ -65,6 +65,13 @@ def idiomas(pw):
         ok(a.p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] nada sin traducir {a.p.evaluate('()=>[...Idioma.faltan]')}")
         ok(a.errores == [], f"[{l}] sin errores {a.errores[:3]}")
         a.fin()
+    a = App(pw, "es", datos=semilla(pw, "es")); a.esperar(400)
+    ok(a.p.locator(".abajo .instala").is_visible() and "Instalar en este computador" in a.texto(".abajo .instala"), "instalar la app como programa está a la vista en la portada")
+    a.p.locator("#gusto").click(); a.esperar(500); ok(a.p.locator("#g-pc button").is_visible(), "y en Personalizar")
+    a.p.locator("#g-pc button").click(); a.esperar(300); ok(a.p.locator("#g-pc").is_hidden(), "una vez instalada, el botón se va")
+    a.p.locator("#cerebros").click(); a.esperar(500); ok(a.p.locator(".abajo .instala").is_hidden(), "también de la portada"); a.fin()
+    a = App(pw, "es", datos=semilla(pw, "es")); a.p.evaluate("()=>{window.__instala='unavailable'}"); a.p.locator("#gusto").click(); a.esperar(500)
+    ok(a.p.locator("#g-pc").is_hidden(), "donde no se puede instalar, como en el teléfono, no se ofrece"); a.fin()
     a = App(pw, "es", datos=semilla(pw, "es")); a.p.locator("#gusto").click(); a.esperar(500)
     a.p.locator("#g-ve label:has(input[value=en])").click(); a.esperar(900)
     ok(a.p.evaluate("()=>document.documentElement.lang") == "en" and "How it looks" in a.texto("#vista"), "cambia de idioma sin recargar")
@@ -96,7 +103,7 @@ def nueva(pw):
         t = a.doc(f"proyectos/{cerebro.lower()}/notas/memory")["texto"]
         ok({"es": "## En qué va", "en": "## Where it stands", "pt": "## Como está"}[l] in t, f"[{l}] el resumen nace en su idioma"); s = a.doc("motor/skill")["texto"]
         ok(nombre in s and "{{" not in s and {"es": "## 1. Abrir", "en": "## 1. Open", "pt": "## 1. Abrir"}[l] in s, f"[{l}] y las instrucciones para Claude también")
-        ok(a.doc("motor/cerebro")["version"] == p.evaluate("()=>9") if "version" in a.doc("motor/cerebro") else "VERSION = " in a.doc("motor/cerebro")["texto"], f"[{l}] queda instalado el motor")
+        ok(a.doc("motor/cerebro")["version"] == p.evaluate("()=>10") if "version" in a.doc("motor/cerebro") else "VERSION = " in a.doc("motor/cerebro")["texto"], f"[{l}] queda instalado el motor")
         ok(a.errores == [] and p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] sin errores {a.errores[:3]}"); a.fin()
     a = App(pw, "es", datos={}); a.p.locator(".lenguas [lang=pt]").click(); a.esperar(700); ok("Qual é o seu nome" in a.texto(".hola h1"), "cambia el idioma en la bienvenida"); a.p.fill("#h-nombre", "Ana"); a.p.keyboard.press("Enter"); a.esperar(700)
     ok(a.doc("proyectos/nucleo")["lengua"] == "pt" and a.doc("proyectos/nucleo")["nombre"] == "Núcleo", "y ese es el que queda"); a.fin()

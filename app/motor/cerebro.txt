@@ -35,7 +35,7 @@ from urllib.request import Request, urlopen
 
 RAIZ = Path(os.environ.get("CEREBRO_RAIZ") or Path(__file__).resolve().parent / "cerebro").resolve()
 
-VERSION = 9             # la app instala este motor sola cuando el suyo es más viejo
+VERSION = 10            # la app instala este motor sola cuando el suyo es más viejo
 FORMATO = 1             # cómo están guardados los datos: es el mismo número de copias.js. Con datos más nuevos que él, el motor no escribe
 REPO = "Peepklas/cloudflow"
 ORIGEN = os.environ.get("CEREBRO_ORIGEN") or f"https://raw.githubusercontent.com/{REPO}"       # para probar sirve una carpeta con {rama}/app/
@@ -672,6 +672,33 @@ def texto_cargar(nombre: str | None) -> str:
     if len(t) > TOPE_ARRANQUE:
         t = t[: TOPE_ARRANQUE - 120] + f"\n\n[CORTADO: el arranque pasa de {TOPE_ARRANQUE} caracteres. Achica MEMORY.md.]"
     return t
+
+
+def texto_ideas(pregunta: str, de: list[str] | None = None) -> str:
+    """Lo que ya se aprendió en los otros cerebros sobre algo, para no partir de cero. Solo lee: no abre ni cambia ninguno."""
+    a = activo()
+    otros = [p for p in ([buscar_proyecto(x) for x in de] if de else mapa()) if p is not NUCLEO and not (a and p.carpeta == a.carpeta)]
+    if not otros:
+        return "No hay otros cerebros donde buscar."
+    sal, faltan = [], []
+    for p in otros:
+        if not (p.dir / "MEMORY.md").exists():
+            faltan.append(p)
+            continue
+        t = texto_buscar(p.carpeta, pregunta, n=2, tope=800)
+        if not t.startswith("Nada en ") and not t.endswith("todavía no tiene notas."):
+            sal.append(f"## De {p.nombre} ({p.carpeta})\n\n{t}")
+    pie = []
+    if sal:
+        pie.append(f"Son ideas de otros proyectos de {quien()}: al usarlas, dile de cuál cerebro sale cada una. Aquí solo se lee. "
+                   + (f"Lo que sirva se guarda en {a.nombre}, con palabras de este proyecto, y en los otros no se escribe nada."
+                      if a else "Lo que sirva se guarda en el cerebro de este chat, y en los otros no se escribe nada."))
+    else:
+        pie.append("Nada sobre eso en los cerebros que hay aquí." if len(faltan) < len(otros) else "")
+    if faltan:
+        pie.append("Sin sus notas aquí: " + ", ".join(f"{p.nombre} (proyectos/{p.carpeta}/notas)" for p in faltan)
+                   + ". Si pueden servir, pide esas colecciones, «traer» y repite.")
+    return "\n\n".join(x for x in [*sal, *pie] if x)
 
 
 def solo_enlaces(t: str) -> bool:
@@ -1623,6 +1650,9 @@ def armar_ordenes() -> argparse.ArgumentParser:
     s.add_argument("proyecto"); s.add_argument("pregunta", nargs="+")
     s.add_argument("--historia", action="store_true", help="incluye el diario, el archivo y lo que ya no vale")
     s.add_argument("--mas", action="store_true", help="el doble de resultados")
+    s = orden("ideas", "Lo que dicen los otros cerebros sobre algo, para empezar un proyecto con lo ya aprendido. Solo lee.")
+    s.add_argument("pregunta", nargs="+")
+    s.add_argument("--de", nargs="+", metavar="CEREBRO", help="solo en estos cerebros; si falta, en todos los otros")
     s = orden("guardar", "Agrega un dato a una nota, o crea la nota.")
     s.add_argument("proyecto"); s.add_argument("nota")
     s.add_argument("--texto", help="si falta, se lee de la entrada estándar")
@@ -1675,6 +1705,8 @@ def main(argv: list[str] | None = None) -> int:
         elif a.orden == "buscar":
             k = 2 if a.mas else 1
             print(texto_buscar(del_activo(a.proyecto).carpeta, " ".join(a.pregunta), a.historia, MAX_TROZOS * k, TOPE_BUSQUEDA * k))
+        elif a.orden == "ideas":
+            print(texto_ideas(" ".join(a.pregunta), a.de))
         elif a.orden == "guardar":
             print(guardar(del_activo(a.proyecto).carpeta, a.nota, leer_texto(a), fuente=a.fuente, tipo=a.tipo, carpeta=a.carpeta,
                           cambia=a.cambia, indice=a.indice, igual=a.igual, confirmar=a.confirmar))

@@ -1,32 +1,32 @@
 {
- "version": "1.0.0",
+ "version": "1.1.0",
  "fecha": "2026-12-26",
  "formato": 1,
- "motor": 9,
+ "motor": 10,
  "archivos": {
   "app.css": "de9598572a48ef91ea1aa75cf9fc0841a6447bd3e8253df1df00356e7bc17312",
-  "app.js": "55a63812ea479024dee9ec438c5b57e45f2d40662d259df60f6185bc1a1f77f2",
+  "app.js": "9c9d46ef943b319478451ad3ddee5bf2ecb5c57f0be70119419e9c8fa5276b60",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "3fb94da0ff69fb98d0c6360238a0309788ecdf6b4d781f20b5280386c66767d8",
+  "copias.js": "5bdcc4e859de24169a1bc31a772d2a6d770a6634d5c8ad58ac715dce39cb7988",
   "formas.js": "beab9042ae56bbdc5d22ad3c7027fa1ff271a4cc040bd287ad6628f87d63f0eb",
   "gusto.js": "07452aafba600c6a3d3ccf985bb10c931cb09e036030abf117c519d1e7ff84a5",
   "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
-  "idiomas/en.js": "13a95a1720ca5f3a0d669e1d77d4566ccacac55a67e24e35550faf74d634a9e6",
-  "idiomas/pt.js": "6446a55e98ae6dfd12a7da40ed298a2caa08727d5965c5ab5f1e7216a3e2efa5",
+  "idiomas/en.js": "f04e53f1cc6e79e50aa086acd4d204eaf697720f5b449111d24300180166a94a",
+  "idiomas/pt.js": "0661bb667570b9a2d65b95985acad221aae994992c252e16816a20bfa2b3956b",
   "index.html": "1442e33c1b0b38e1a90c92fe14fd9fce5ae6c9b2d9e7e74ed8f2aa1cc7f337fb",
   "licencia-freesurfer.txt": "cd0c255599ad24a7a6ea0b125f89e2e52c2a4ab7084a9dc33fee71b9f1f17953",
   "licencia.txt": "464fb583d3b9f79d806b4c2b16d8e4eb354a03f273629d98ba91c51975d70cc5",
   "mapa.js": "860dcc2036683fc563f53e479127d350e8c704e8bf510a238aff5ce54e1c45d8",
   "md.js": "9fa3607c96006c44beee5f24d51b6ef1b0a44fc6de9a5d918c6dd36bda1cba4e",
-  "motor/cerebro.txt": "83e3ca8226c2711f7684316ee4c2ddc3909915f71ff887a6d4fe2ab3565e5955",
-  "motor/skill.en.txt": "05535d1622d27cee8ca35557dbb8d62723fe211b4fce6660c00d6f79b754f6bb",
-  "motor/skill.es.txt": "cbb9b51928f525d674fdd247bcd2100fc7b7cc003cda82d1cbf0c60df60e0054",
-  "motor/skill.pt.txt": "3965a2c2557b7edadee402a5ba65465b1c972a79d6c44e1432a980460eb1484a",
+  "motor/cerebro.txt": "02aea052d6bd33fe1b86b64a1d23cf8410e8d283c417a0f3a2d62c0c071b5122",
+  "motor/skill.en.txt": "c9a34497b88fc9b8aa1930c1d6cf1b036211ee5e85c9e4f8ef071789b814a8d2",
+  "motor/skill.es.txt": "8a15faea65f14c51ffa8d3fb953fc617969e720f118cab9a7661cd3ebdc4e49b",
+  "motor/skill.pt.txt": "09f6cab29bb279ac07869a8b6943968948629827d51456e62f2358e9a8cab2a6",
   "muestra.js": "cce867b152e63bc7964bc72679d65ef4b07ba45a9b5e82117fcd899264643339",
   "muestras/en.js": "4c37d00788e01205ae7015c60a7438f610ef0781d0ecba318313fe2006579931",
   "muestras/es.js": "ff133ef495d444d2e739ed5079da7ab82ccfc9b916fdd435c2575940ceca9f55",
   "muestras/pt.js": "37fd9b4b14ddc34b5aceb4bc7b21cbebef54db3fa452fddab527ef000fe8c469",
-  "personal.js": "48096c0277a0da410f6034cac54179f137614126e8ac0dc9514573215d24ef36",
+  "personal.js": "8c28f5f1e33019a9af70ef1b6d9ea0cd8ec42668927d4c4d2ad61bc63b1f74b9",
   "texto.js": "2a5b5e841a6ffee2e92ad115c3733eb72da67dc1f2d6d2c0125895a31fd4ea46"
  },
  "permisos": {
@@ -52,6 +52,25 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.1.0",
+   "fecha": "2026-12-26",
+   "es": [
+    "Instalar la app como programa del computador ahora está a la vista, en la portada y en «Personalizar».",
+    "Si empiezas un chat sin decir el proyecto, Claude entra al cerebro que tienes abierto en la app y te dice cuál es.",
+    "Al empezar un proyecto, Claude puede buscar ideas en tus otros cerebros. Te dice de cuál sale cada una y no escribe en ellos."
+   ],
+   "en": [
+    "Installing the app as a program on your computer is now in plain sight, on the cover and in “Personalize”.",
+    "If you start a chat without naming the project, Claude goes into the brain you have open in the app and tells you which one.",
+    "When starting a project, Claude can look for ideas in your other brains. It tells you which one each comes from and does not write in them."
+   ],
+   "pt": [
+    "Instalar o app como programa do computador agora fica à vista, na capa e em «Personalizar».",
+    "Se você começa um chat sem dizer o projeto, Claude entra no cérebro que está aberto no app e diz qual é.",
+    "Ao começar um projeto, Claude pode buscar ideias nos seus outros cérebros. Diz de qual vem cada uma e não escreve neles."
+   ]
+  },
   {
    "version": "1.0.0",
    "fecha": "2026-12-26",

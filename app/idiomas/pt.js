@@ -443,6 +443,10 @@ Idioma.agregar('pt', {
     "Baixar uma cópia",
   "Traer una copia":
     "Trazer uma cópia",
+  "Queda como un programa, con su ventana y su ícono.":
+    "Fica como um programa, com janela e ícone próprios.",
+  "En este computador":
+    "Neste computador",
   "Instalar en este computador":
     "Instalar neste computador",
   "No se pudo instalar. Prueba desde el menú de la app de Claude.":

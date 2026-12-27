@@ -443,6 +443,10 @@ Idioma.agregar('en', {
     "Download a copy",
   "Traer una copia":
     "Bring in a copy",
+  "Queda como un programa, con su ventana y su ícono.":
+    "As a program, with its own window and icon.",
+  "En este computador":
+    "On this computer",
   "Instalar en este computador":
     "Install on this computer",
   "No se pudo instalar. Prueba desde el menú de la app de Claude.":

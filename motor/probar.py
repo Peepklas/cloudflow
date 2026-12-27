@@ -450,6 +450,29 @@ class Consola(Base):
         pon(canal_uno=iso(30), juego_dos=iso(40))                      # de hace días: mejor preguntar
         self.assertIn("Pregúntale a Ana con cuál", self.bien("cargar"))
 
+    def test_ideas_de_los_otros_cerebros(self):
+        c.guardar("videos", "Portada", "La portada lleva el título grande y amarillo: se lee mejor en el teléfono.")
+        c.nuevo("Tienda Tres", "Tienda de prueba.", "tienda")
+        c.guardar("tienda", "Página", "La portada de la tienda carga en un segundo porque las fotos van en WebP.")
+        c.guardar("roblox", "Tienda del juego", "El botón de comprar va abajo a la derecha.")
+        (c.RAIZ / "activo.json").unlink(missing_ok=True)
+        self.bien("cargar", "roblox")
+        antes = {f: f.read_bytes() for f in c.RAIZ.rglob("*") if f.is_file()}
+        r = self.bien("ideas", "cómo hacer la portada")
+        self.assertIn("## De Canal Uno (canal-uno)", r); self.assertIn("amarillo", r)
+        self.assertIn("## De Tienda Tres (tienda-tres)", r); self.assertIn("WebP", r)
+        self.assertNotIn("Juego Dos (juego-dos)", r)                    # el de este chat se busca con «buscar»
+        self.assertIn("dile de cuál cerebro sale cada una", r); self.assertIn("se guarda en Juego Dos", r)
+        self.assertEqual(antes, {f: f.read_bytes() for f in c.RAIZ.rglob("*") if f.is_file()})      # solo lee
+        self.assertEqual(c.activo().carpeta, "juego-dos")              # y no cambia de cerebro
+        self.mal("No se mezclan", "guardar", "tienda", "Página", "--texto", "algo")
+        r = self.bien("ideas", "portada", "--de", "tienda")
+        self.assertIn("WebP", r); self.assertNotIn("amarillo", r)
+        self.assertIn("Nada sobre eso", self.bien("ideas", "submarinos nucleares"))
+        (c.RAIZ / "canal-uno" / "MEMORY.md").unlink()                   # un cerebro del que no se han pedido las notas
+        r = self.bien("ideas", "portada")
+        self.assertIn("Sin sus notas aquí: Canal Uno (proyectos/canal-uno/notas)", r); self.assertIn("WebP", r)
+
     def test_borrado_en_la_app(self):
         self.bien("cargar", "videos")
         c.poner_ficha("canal-uno", c.ficha("canal-uno") | {"borrado": "2026-12-26T10:00:00.000Z"})
