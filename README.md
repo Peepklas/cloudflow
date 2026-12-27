@@ -7,10 +7,10 @@
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a></p>
 
 <p align="center">
-<a href="https://github.com/Peepklas/cloudflow/releases/latest"><img src="https://img.shields.io/github/v/release/Peepklas/cloudflow?label=version&labelColor=2b2b33&color=ffd23f" alt="Latest version"></a>
-<a href="https://github.com/Peepklas/cloudflow/actions/workflows/pruebas.yml"><img src="https://img.shields.io/github/actions/workflow/status/Peepklas/cloudflow/pruebas.yml?branch=main&label=tests&labelColor=2b2b33" alt="Status of the automated tests"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-ffd23f?labelColor=2b2b33" alt="License: GPL 3.0 or later"></a>
-<img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20ES%20%C2%B7%20PT-ffd23f?labelColor=2b2b33" alt="Languages: English, Spanish and Portuguese">
+<a href="https://github.com/Peepklas/cloudflow/releases/latest"><img src="docs/imagenes/insignias/en-version.svg" alt="Latest version"></a>
+<a href="https://github.com/Peepklas/cloudflow/actions/workflows/pruebas.yml"><img src="https://github.com/Peepklas/cloudflow/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Status of the automated tests"></a>
+<a href="LICENSE"><img src="docs/imagenes/insignias/en-licencia.svg" alt="License: GPL 3.0 or later"></a>
+<img src="docs/imagenes/insignias/en-idiomas.svg" alt="Languages: English, Spanish and Portuguese">
 </p>
 
 https://github.com/user-attachments/assets/024f2bdd-c182-4f9f-bf78-c32b52121909
