@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/imagenes/logo.svg" alt="Cloudflow logo: a chrome neural network" width="150" height="150"></p>
+<p align="center"><img src="docs/imagenes/logo.svg" alt="Cloudflow logo: a C made of three flowing lines" width="150" height="150"></p>
 
 <h1 align="center">Cloudflow</h1>
 

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/imagenes/logo.svg" alt="Logo de Cloudflow: una red neuronal cromada" width="150" height="150"></p>
+<p align="center"><img src="docs/imagenes/logo.svg" alt="Logo de Cloudflow: una C hecha de tres corrientes" width="150" height="150"></p>
 
 <h1 align="center">Cloudflow</h1>
 
