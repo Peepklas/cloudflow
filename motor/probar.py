@@ -773,6 +773,10 @@ class VersionesNuevas(Base):
         shutil.rmtree(self.tmp / "github" / "v1.1.0")
         self.assertEqual(c.aviso_version(), ""); self.falla("No cambió nada", c.actualizar)
 
+    def test_un_archivo_demasiado_grande_no_se_baja(self):
+        (self.tmp / "github" / "v1.1.0" / "app" / "app.js").write_bytes(b"x" * (c.TOPE_BAJADA + 1))
+        self.falla("pesa más de lo que puede pesar", c.actualizar, True)
+
     def test_ya_esta_al_dia(self):
         c.poner_ficha("nucleo", {**c.ficha("nucleo"), "app": {"version": "1.10.0"}})
         self.assertEqual(c.actualizar(), "Ya tiene la última versión de la app, la 1.10.0.")

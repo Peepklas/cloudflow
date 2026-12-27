@@ -15,7 +15,7 @@ const { h, icono, fecha, pintar, pelar, resaltar } = Md;
 const $ = id => document.getElementById(id);
 const { COLORES, par, quieto } = Gusto;
 const CARPETAS = [['#0d7a68', '#5bdcc0'], ['#a86400', '#f3bd56'], ['#4a7a0c', '#acd95f'], ['#1565b8', '#74b7ff'], ['#6d3bc4', '#bba0ff'], ['#c0332b', '#ff8f85'], ['#ad2a7e', '#f58ccb'], ['#5b6470', '#b3bcc8']];
-const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 10;      // MOTOR es la VERSION de motor/cerebro.txt
+const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 11;      // MOTOR es la VERSION de motor/cerebro.txt
 const PARTEN = ['cerebro', 'malla', 'capas', 'nube', 'cortes', 'neurona'];      // la forma de cada cerebro nuevo, para que no se vean iguales
 
 const st = { pid: null, vista: 'cerebros', nota: null, pila: [], pos: -1, abiertas: null, mapaPor: 'carpeta', hilo: [], yo: null };

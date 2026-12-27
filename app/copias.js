@@ -5,7 +5,7 @@
 //   proyectos/nucleo.novedad   {version, act}                Claude vio que hay una más nueva
 //   proyectos/nucleo.formato   cómo están guardados los datos. Si cambia, PASOS los convierte y deja lo anterior en respaldos/
 {
-const VERSION = '1.1.0', FORMATO = 1, REPO = 'https://github.com/Peepklas/cloudflow';
+const VERSION = '1.1.1', FORMATO = 1, REPO = 'https://github.com/Peepklas/cloudflow';
 const { h } = Md, { idDe, plano, limpiarNombre, nombreDe, palabra, separar } = Texto;
 
 // ---------------------------------------------------------------- cuando cambia cómo se guardan los datos
@@ -43,6 +43,7 @@ function zip(archivos) {      // [[nombre, Uint8Array]] sin comprimir
   return new Blob([...sale, ...indice, v], { type: 'application/zip' });
 }
 /** Abre un .zip, también los que vienen comprimidos. Devuelve [{nombre, leer()}] sin carpetas ni archivos ocultos. */
+const MAX_ARCHIVO = 50 * 1024 * 1024;      // ningún archivo de una copia pasa de esto ya descomprimido
 function abrirZip(b) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength), de = new TextDecoder(), out = []; let i = b.length - 22;
   while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) throw new Error('zip');
@@ -52,8 +53,11 @@ function abrirZip(b) {
     const modo = v.getUint16(p + 10, true), suma = v.getUint32(p + 16, true), chico = v.getUint32(p + 20, true), grande = v.getUint32(p + 24, true), ln = v.getUint16(p + 28, true), le = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), en = v.getUint32(p + 42, true), nombre = de.decode(b.subarray(p + 46, p + 46 + ln)).replaceAll('\\', '/');
     const f = v.getUint16(p + 14, true), hr = v.getUint16(p + 12, true), dia = new Date(1980 + (f >> 9), (f >> 5 & 15) - 1, f & 31, hr >> 11, hr >> 5 & 63); p += 46 + ln + le + lc; if (nombre.endsWith('/') || nombre.split('/').some(x => x.startsWith('.') || x === '__MACOSX' || x === '..')) continue;
     out.push({ nombre, largo: grande, act: f && !isNaN(dia) ? dia.toISOString() : '', async leer() {
-      const ini = en + 30 + v.getUint16(en + 26, true) + v.getUint16(en + 28, true), d = b.subarray(ini, ini + chico); if (modo === 0) return d; if (modo !== 8) throw new Error('zip');
-      const r = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); if (crc(r) !== suma) throw new Error('zip'); return r;
+      const ini = en + 30 + v.getUint16(en + 26, true) + v.getUint16(en + 28, true), d = b.subarray(ini, ini + chico); if (grande > MAX_ARCHIVO) throw new Error('zip'); if (modo === 0) return d; if (modo !== 8) throw new Error('zip');
+      // se descomprime por partes y se corta apenas pasa del tamaño que el .zip declara: así uno hecho para llenar la memoria no lo logra
+      const lee = new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), partes = []; let n = 0;
+      for (;;) { const { done, value } = await lee.read(); if (done) break; n += value.length; if (n > grande) { lee.cancel().catch(() => {}); throw new Error('zip'); } partes.push(value); }
+      const r = new Uint8Array(n); let o = 0; for (const x of partes) { r.set(x, o); o += x.length; } if (crc(r) !== suma) throw new Error('zip'); return r;
     } });
   }
   return out;

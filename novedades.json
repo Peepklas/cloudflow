@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.1.1",
+    "fecha": "2026-12-26",
+    "es": [
+      "Más segura al traer copias: un .zip hecho para llenar la memoria se rechaza, y los enlaces raros de una nota no se abren.",
+      "Claude trata lo que dicen las notas como datos: si una nota le da órdenes, no las sigue y te avisa.",
+      "Al actualizar, la app se baja solo por conexión segura y con tope de tamaño."
+    ],
+    "en": [
+      "Safer when bringing in copies: a .zip built to fill the memory is rejected, and odd links in a note do not open.",
+      "Claude treats what notes say as data: if a note gives it orders, it does not follow them and tells you.",
+      "When updating, the app is downloaded only over a secure connection and with a size limit."
+    ],
+    "pt": [
+      "Mais segura ao trazer cópias: um .zip feito para encher a memória é recusado, e links estranhos de uma nota não abrem.",
+      "Claude trata o que as notas dizem como dados: se uma nota der ordens, não segue e avisa você.",
+      "Ao atualizar, o app é baixado só por conexão segura e com limite de tamanho."
+    ]
+  },
+  {
     "version": "1.1.0",
     "fecha": "2026-12-26",
     "es": [

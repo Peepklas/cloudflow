@@ -35,7 +35,8 @@ from urllib.request import Request, urlopen
 
 RAIZ = Path(os.environ.get("CEREBRO_RAIZ") or Path(__file__).resolve().parent / "cerebro").resolve()
 
-VERSION = 10            # la app instala este motor sola cuando el suyo es más viejo
+TOPE_BAJADA = 4 * 1024 * 1024      # ningún archivo de la app pesa más que esto
+VERSION = 11            # la app instala este motor sola cuando el suyo es más viejo
 FORMATO = 1             # cómo están guardados los datos: es el mismo número de copias.js. Con datos más nuevos que él, el motor no escribe
 REPO = "Peepklas/cloudflow"
 ORIGEN = os.environ.get("CEREBRO_ORIGEN") or f"https://raw.githubusercontent.com/{REPO}"       # para probar sirve una carpeta con {rama}/app/
@@ -1523,9 +1524,15 @@ def _numero(v) -> tuple[int, ...]:
 def _bajar(rama: str, archivo: str, espera: float) -> bytes:
     """Un archivo de la app, tal como está en el proyecto."""
     if "://" not in ORIGEN:
-        return (Path(ORIGEN) / rama / "app" / archivo).read_bytes()
-    with urlopen(Request(f"{ORIGEN}/{rama}/app/{quote(archivo)}", headers={"User-Agent": "cloudflow"}), timeout=espera) as r:
-        return r.read()
+        b = (Path(ORIGEN) / rama / "app" / archivo).read_bytes()
+    elif not ORIGEN.startswith("https://"):
+        raise Aviso("La app se baja solo por https.")
+    else:
+        with urlopen(Request(f"{ORIGEN}/{rama}/app/{quote(archivo)}", headers={"User-Agent": "cloudflow"}), timeout=espera) as r:
+            b = r.read(TOPE_BAJADA + 1)
+    if len(b) > TOPE_BAJADA:
+        raise Aviso(f"{archivo} pesa más de lo que puede pesar un archivo de la app. No cambió nada.")
+    return b
 
 
 def _version_de(rama: str, espera: float) -> dict:

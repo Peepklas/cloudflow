@@ -83,7 +83,7 @@ function enLinea(t, ctx) {
     else if (m[2]) out.push(h('code', m[3].trim() || m[3]));
     else if (m[4]) { const [n, pie] = m[4].split('|'); out.push(IMAGEN.test(n) ? imagen(n.trim().split('/').at(-1), ctx, pie) : enlaceNota(m[4], ctx)); }
     else if (m[5]) out.push(enlaceNota(m[5], ctx));
-    else if (m[7]) out.push(/^https:|^data:image\//.test(m[7]) ? h('span.sinimagen', T('Imagen de otra página:'), ' ', h('a', { href: m[7], target: '_blank', rel: 'noopener' }, m[6] || m[7])) : imagen(decodeURI(m[7]).split('/').at(-1), ctx, m[6]));
+    else if (m[7]) out.push(/^https:|^data:image\//.test(m[7]) ? h('span.sinimagen', T('Imagen de otra página:'), ' ', /^https:/.test(m[7]) ? h('a', { href: m[7], target: '_blank', rel: 'noopener noreferrer' }, m[6] || m[7]) : (m[6] || 'data:')) : imagen(decodeURI(m[7]).split('/').at(-1), ctx, m[6]));
     else if (m[9]) out.push(/^(https?:|mailto:)/i.test(m[9]) ? h('a', { href: m[9], target: '_blank', rel: 'noopener' }, sub(m[8])) : h('span', sub(m[8]), ' (', h('code', m[9]), ')'));
     else if (m[10] || m[11]) out.push(h('strong', sub(m[10] || m[11])));
     else if (m[12]) out.push(h('s', sub(m[12])));

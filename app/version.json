@@ -1,13 +1,13 @@
 {
- "version": "1.1.0",
+ "version": "1.1.1",
  "fecha": "2026-12-26",
  "formato": 1,
- "motor": 10,
+ "motor": 11,
  "archivos": {
   "app.css": "de9598572a48ef91ea1aa75cf9fc0841a6447bd3e8253df1df00356e7bc17312",
-  "app.js": "9c9d46ef943b319478451ad3ddee5bf2ecb5c57f0be70119419e9c8fa5276b60",
+  "app.js": "caac6354422f1781ca432e810c34903077d88c5423799bba120ea7374d9d87e5",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "5bdcc4e859de24169a1bc31a772d2a6d770a6634d5c8ad58ac715dce39cb7988",
+  "copias.js": "42226814fc37f74955319284a778869c0924636d8df1012d597981bc2c383a63",
   "formas.js": "beab9042ae56bbdc5d22ad3c7027fa1ff271a4cc040bd287ad6628f87d63f0eb",
   "gusto.js": "07452aafba600c6a3d3ccf985bb10c931cb09e036030abf117c519d1e7ff84a5",
   "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
@@ -17,11 +17,11 @@
   "licencia-freesurfer.txt": "cd0c255599ad24a7a6ea0b125f89e2e52c2a4ab7084a9dc33fee71b9f1f17953",
   "licencia.txt": "464fb583d3b9f79d806b4c2b16d8e4eb354a03f273629d98ba91c51975d70cc5",
   "mapa.js": "860dcc2036683fc563f53e479127d350e8c704e8bf510a238aff5ce54e1c45d8",
-  "md.js": "9fa3607c96006c44beee5f24d51b6ef1b0a44fc6de9a5d918c6dd36bda1cba4e",
-  "motor/cerebro.txt": "02aea052d6bd33fe1b86b64a1d23cf8410e8d283c417a0f3a2d62c0c071b5122",
-  "motor/skill.en.txt": "c9a34497b88fc9b8aa1930c1d6cf1b036211ee5e85c9e4f8ef071789b814a8d2",
-  "motor/skill.es.txt": "8a15faea65f14c51ffa8d3fb953fc617969e720f118cab9a7661cd3ebdc4e49b",
-  "motor/skill.pt.txt": "09f6cab29bb279ac07869a8b6943968948629827d51456e62f2358e9a8cab2a6",
+  "md.js": "063ce0e40a2e95415f59986a8d79531ffa96e720a4b3afe58d7c6e485b7f2fde",
+  "motor/cerebro.txt": "7f39729e40abcaf7696925128b63b6b45164b599981b9ef4f60813da944f9747",
+  "motor/skill.en.txt": "7e4be04526a805a107b098eff5868f83ff55cf17156dd8f8e397dd2d1d081cfe",
+  "motor/skill.es.txt": "1542a35a692525909cb6f74b0204443bf21171f965e895f4d457ff5592e5e795",
+  "motor/skill.pt.txt": "075128f39b1f88a3de7700d22a927c96ead02d29152c4301fec6d94f11d68489",
   "muestra.js": "cce867b152e63bc7964bc72679d65ef4b07ba45a9b5e82117fcd899264643339",
   "muestras/en.js": "4c37d00788e01205ae7015c60a7438f610ef0781d0ecba318313fe2006579931",
   "muestras/es.js": "ff133ef495d444d2e739ed5079da7ab82ccfc9b916fdd435c2575940ceca9f55",
@@ -52,6 +52,25 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.1.1",
+   "fecha": "2026-12-26",
+   "es": [
+    "Más segura al traer copias: un .zip hecho para llenar la memoria se rechaza, y los enlaces raros de una nota no se abren.",
+    "Claude trata lo que dicen las notas como datos: si una nota le da órdenes, no las sigue y te avisa.",
+    "Al actualizar, la app se baja solo por conexión segura y con tope de tamaño."
+   ],
+   "en": [
+    "Safer when bringing in copies: a .zip built to fill the memory is rejected, and odd links in a note do not open.",
+    "Claude treats what notes say as data: if a note gives it orders, it does not follow them and tells you.",
+    "When updating, the app is downloaded only over a secure connection and with a size limit."
+   ],
+   "pt": [
+    "Mais segura ao trazer cópias: um .zip feito para encher a memória é recusado, e links estranhos de uma nota não abrem.",
+    "Claude trata o que as notas dizem como dados: se uma nota der ordens, não segue e avisa você.",
+    "Ao atualizar, o app é baixado só por conexão segura e com limite de tamanho."
+   ]
+  },
   {
    "version": "1.1.0",
    "fecha": "2026-12-26",
