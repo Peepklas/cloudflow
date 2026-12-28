@@ -57,6 +57,18 @@ El índice lo escriben los dos: la app cuando cambia una nota o cuando ve que a 
 
 El índice pasa hasta 300 conceptos por cerebro: los que el resumen explica y los que tienen más datos. Si una versión futura cambia su forma, sube `V_INDICE` en los dos archivos: nadie pisa un índice de versión más nueva que la suya.
 
+Al cerebro grande se le cambia la forma igual que al mapa de un cerebro: las mismas diez formas y cinco tipos de línea. Lo elegido se guarda en `aspecto.grande` y `aspecto.grandeLineas` del núcleo, así que vale en todos los aparatos de la persona, y también se cambia desde un chat con `gusto grande=arbol`. Por eso el motor lleva la misma lista de formas que `formas.js`. En la portada no se puede acercar el dibujo, así que el árbol reparte las notas en varias columnas cuando no caben en una.
+
+## La forma «Red»
+
+En la forma «Red» cada carpeta es una isla con su zona de color y su título. `formas.js` la arma en tres pasos:
+
+1. Cada isla se acomoda sola: sus notas se repelen, sus enlaces las juntan y todas vuelven hacia el centro, hasta que la isla se queda quieta.
+2. Las islas se reparten sin pisarse, como monedas sobre una mesa. A cada una se le guarda el sitio que ocupa su título en pantalla, y se prueba un reparto más ancho y otro más alto para quedarse con el que se ve más grande en ese lienzo.
+3. Cada isla gira entera hacia las islas con las que tiene enlaces.
+
+Con las mismas notas el dibujo sale siempre igual. Al arrastrar una nota se mueve solo su isla. Si el lienzo cambia mucho de proporción, las islas se reparten de nuevo. En el cerebro grande las islas son los cerebros.
+
 ## Cómo se actualiza una copia
 
 Una copia es independiente de la original y no recibe cambios sola. Eso protege las notas, y también obliga a que cada persona decida.

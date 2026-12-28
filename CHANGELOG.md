@@ -1,5 +1,28 @@
 # Novedades · What's new · Novidades
 
+## 1.2.1 · 2026-12-28
+
+**Español**
+
+- El cerebro grande cambia de forma: tiene las mismas diez formas y los cinco tipos de línea de cada cerebro. Se eligen con el botón «Forma», arriba del dibujo.
+- La forma que elijas va con tu aspecto: se ve igual en todos tus aparatos, y también se la puedes pedir a Claude.
+- Con muchas notas, el árbol del cerebro grande las reparte en varias columnas para que todo quepa.
+- La forma «Red» quedó más ordenada: cada carpeta va en su propia zona, con el título encima, y las líneas que cruzan de una carpeta a otra se ven más suaves. En el cerebro grande, cada cerebro es una zona con su nombre.
+
+**English**
+
+- The big brain changes shape: it has the same ten shapes and five line styles as each brain. Pick them with the “Shape” button, above the drawing.
+- The shape you pick goes with your look: it is the same on all your devices, and you can also ask Claude for it.
+- With many notes, the big brain's tree spreads them over several columns so everything fits.
+- The “Network” shape is tidier: each folder gets its own area, with its title on top, and the lines that cross from one folder to another are fainter. In the big brain, each brain is an area with its name.
+
+**Português**
+
+- O cérebro grande muda de forma: tem as mesmas dez formas e os cinco tipos de linha de cada cérebro. Escolha com o botão «Forma», acima do desenho.
+- A forma que você escolher vai com a sua aparência: fica igual em todos os seus aparelhos, e você também pode pedir ao Claude.
+- Com muitas notas, a árvore do cérebro grande as distribui em várias colunas para que tudo caiba.
+- A forma «Rede» ficou mais organizada: cada pasta fica na sua própria área, com o título em cima, e as linhas que cruzam de uma pasta para outra ficam mais suaves. No cérebro grande, cada cérebro é uma área com o seu nome.
+
 ## 1.2.0 · 2026-12-27
 
 **Español**

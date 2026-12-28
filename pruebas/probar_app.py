@@ -3,7 +3,7 @@
 """Prueba la app como la usaría una persona: en los tres idiomas, desde cero, con notas, con copias y con versiones nuevas.
 
     python3 pruebas/probar_app.py             todo
-    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas
+    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red
     python3 pruebas/probar_app.py --fotos     deja además una foto de cada pantalla en pruebas/fotos
 """
 import base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -174,6 +174,7 @@ def copias(pw):
     for l in ("es", "en", "pt"):
         d = semilla(pw, l); ids = sorted(k.split("/")[1] for k in d if k.count("/") == 1 and k != "proyectos/nucleo")
         sueltos = [i for i in ids if not d[f"proyectos/{i}"].get("dentro")]; d[f"proyectos/{sueltos[1]}"]["dentro"] = sueltos[0]       # la muestra ya trae uno dentro de otro: aquí va uno más
+        d["proyectos/nucleo"]["aspecto"] = {**(d["proyectos/nucleo"].get("aspecto") or {}), "grande": "arbol", "grandeLineas": "circuito"}       # la forma que eligió para el cerebro grande
         a = App(pw, l, datos=d); vista_personalizar(a); z = baja(a); a.fin(); nombres = zipfile.ZipFile(io.BytesIO(z)).namelist()
         ok(zipfile.ZipFile(io.BytesIO(z)).testzip() is None and "Cloudflow/cloudflow.json" in nombres and f"Cloudflow/{SI[l]}/MEMORY.md" in nombres, f"[{l}] baja un .zip sano, con una carpeta por cerebro")
         ok(any(x.startswith(f"Cloudflow/{SI[l]}/{ {'es': 'Diario', 'en': 'Diary', 'pt': 'Diário'}[l]}/") or "/diario/" in x for x in nombres), f"[{l}] el diario va en su idioma")
@@ -181,6 +182,7 @@ def copias(pw):
         x = b.todo(); ok("1.0.0" not in b.texto("#avisos"), f"[{l}] sin avisar de una versión que no cambió"); ok(notas_de(x) == notas_de(d), f"[{l}] en una app vacía quedan las mismas {len(notas_de(d))} notas, letra por letra")
         ok(all(x[k].get(c) == d[k].get(c) for k in d if k.count("/") == 1 for c in ("nombre", "color", "forma", "que_es")), f"[{l}] con sus colores y formas"); ok(all(x[k]["por"] == d[k]["por"] and x[k]["act"] == d[k]["act"] for k in d if "/notas/" in k), f"[{l}] y quién y cuándo escribió cada una")
         ok(sum(1 for i in ids if d[f"proyectos/{i}"].get("dentro")) == 2 and all(x[f"proyectos/{i}"].get("dentro") == d[f"proyectos/{i}"].get("dentro") for i in ids), f"[{l}] y los que iban dentro de otro siguen dentro del mismo")
+        ok(((x["proyectos/nucleo"].get("aspecto") or {}).get("grande"), (x["proyectos/nucleo"].get("aspecto") or {}).get("grandeLineas")) == ("arbol", "circuito"), f"[{l}] y el cerebro grande llega con la forma que tenía")
         ok(b.errores == [], f"[{l}] sin errores {b.errores[:3]}"); b.fin()
     b = App(pw, "pt", datos={}); trae(b, de_antes(z), ".hola .nota-chica button, .hola .nota-chica a"); b.p.locator("dialog .si").click(); b.esperar(1500); x = b.todo()
     ok(notas_de(x) == notas_de(d) and all(x[k].get(c) == d[k].get(c) for k in d if k.count("/") == 1 for c in ("nombre", "color", "forma", "que_es")) and all(x[k]["por"] == d[k]["por"] and x[k]["act"] == d[k]["act"] for k in d if "/notas/" in k),
@@ -246,6 +248,7 @@ def medidas(pw):
                 a.p.evaluate("z=>document.documentElement.style.setProperty('--z',z)", str(letra)); a.esperar(100)
             sale["cerebros"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-cerebros")
             a.p.locator(".arriba .juego button").nth(1).click(); a.esperar(1500); a.p.locator(".rama summary").nth(1).click(); a.esperar(200); sale["cerebro grande"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-grande")
+            a.p.locator(".macro .abre").click(); a.esperar(900); sale["formas del cerebro grande"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-formas-grande"); a.p.locator(".macro .abre").click(); a.esperar(300)
             a.p.fill("#q-todo", SI[l].split()[0]); a.esperar(500); sale["buscar en todos"] = a.p.evaluate(CORTADOS); a.p.fill("#q-todo", ""); a.p.locator(".arriba .juego button").nth(0).click(); a.esperar(900)
             boton(a, SI[l], "#vista"); a.esperar(600); sale["inicio"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-inicio")
             for v in VISTAS[l][1 if ancho < 700 else 2:]:
@@ -278,7 +281,7 @@ def grande(pw):
         p.fill("#q-todo", nombre); a.esperar(400); p.keyboard.press("Enter"); a.esperar(1500); ok(a.texto("#nota>h1") == nombre, f"[{l}] Enter abre la nota dentro de su cerebro")
         p.keyboard.press("Alt+c"); a.esperar(900); ok(p.input_value("#q-todo") == nombre and p.locator(".hallado").count() > 0, f"[{l}] al volver, la búsqueda sigue ahí")
         p.fill("#q-todo", ""); p.locator(f".arriba .juego button:has-text('{GRANDE[l]}')").click(); a.esperar(2600)
-        ok(p.locator(".macro canvas").count() == 1 and p.locator(".rama").count() == len(ids) + 1 and p.locator(".mosaico").count() == 0, f"[{l}] el cerebro grande muestra todos los cerebros y el Núcleo")
+        ok(p.locator(".lamina-grande>canvas").count() == 1 and p.locator(".rama").count() == len(ids) + 1 and p.locator(".mosaico").count() == 0, f"[{l}] el cerebro grande muestra todos los cerebros y el Núcleo")
         sobra_espanol(a, l, "el cerebro grande"); foto(a, f"{l}-grande")
         fila = p.locator(f'.rama:has(summary b:text-is("{SI[l]}"))'); fila.locator("summary").click(); a.esperar(250)       # por su nombre exacto: otro cerebro puede nombrarlo en lo que es
         ok(fila.locator(".concepto").count() == len(cs) and nombre in fila.inner_text() and con[2] in fila.inner_text(), f"[{l}] y cada uno abre sus conceptos"); sobra_espanol(a, l, "el índice general")
@@ -317,17 +320,65 @@ def grande(pw):
     ok(p.locator(".rama").count() == 7 and a.errores == [], f"un círculo mal guardado no cuelga la app ni esconde cerebros {a.errores[:3]}"); a.fin()
     # quien mira la app de otra persona ve la muestra, también con su cerebro grande, y en la base del dueño no se escribe nada
     a = App(pw, "en", datos=semilla(pw, "es"), previo="window.__manda=false;localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"); a.esperar(7500)
-    ok(a.p.locator(".macro canvas").count() == 1 and a.p.locator(".rama").count() >= 5 and "concepts" in a.texto(".indice") and "Reading" not in a.texto(".indice"), "la muestra también trae su cerebro grande, con su índice")
+    ok(a.p.locator(".lamina-grande>canvas").count() == 1 and a.p.locator(".rama").count() >= 5 and "concepts" in a.texto(".indice") and "Reading" not in a.texto(".indice"), "la muestra también trae su cerebro grande, con su índice")
     a.p.fill("#q-todo", "shipping"); a.esperar(600); ok(a.p.locator(".hallado").count() > 0 and "Plant shop" in a.texto(".hallazgos"), "y su buscador")
     ok(a.p.evaluate("()=>window.__log") == [] and a.docs("indice/") == [] and a.errores == [], f"y la visita no escribe nada en la base del dueño {a.errores[:3]}"); a.fin()
     # con menos movimiento, el cerebro grande no gira, y al buscar se vuelve de una vez hacia lo encontrado
     a = App(pw, "es", datos=semilla(pw, "es"), previo="localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"); a.p.emulate_media(reduced_motion="reduce"); a.p.reload(); a.esperar(6500)
-    uno = a.p.locator(".lamina-grande canvas").screenshot(); a.esperar(1500); dos = a.p.locator(".lamina-grande canvas").screenshot(); ok(uno == dos, "con menos movimiento, el cerebro grande se queda quieto")
-    a.p.fill("#q-todo", "riego"); a.esperar(700); ok(a.p.locator(".hallado").count() > 0 and a.p.locator(".lamina-grande canvas").screenshot() != dos and a.errores == [], f"y al buscar marca lo encontrado {a.errores[:3]}"); a.fin()
+    uno = a.p.locator(".lamina-grande>canvas").screenshot(); a.esperar(1500); dos = a.p.locator(".lamina-grande>canvas").screenshot(); ok(uno == dos, "con menos movimiento, el cerebro grande se queda quieto")
+    a.p.fill("#q-todo", "riego"); a.esperar(700); ok(a.p.locator(".hallado").count() > 0 and a.p.locator(".lamina-grande>canvas").screenshot() != dos and a.errores == [], f"y al buscar marca lo encontrado {a.errores[:3]}"); a.fin()
     # en teléfono
     a = App(pw, "es", 390, 780, datos=semilla(pw, "es"), tactil=True, previo="localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"); a.esperar(5600)
     ok(a.p.evaluate(CORTADOS) == [] or not a.p.evaluate(CORTADOS), f"en teléfono el cerebro grande no corta nada {a.p.evaluate(CORTADOS) or ''}"); foto(a, "es-390-grande")
     ok(a.errores == [], f"sin errores en teléfono {a.errores[:3]}"); a.fin()
+    forma_del_grande(pw)
+
+
+FORMAS = ["red", "cerebro", "capas", "cortes", "malla", "nube", "neurona", "arbol", "circulo", "arcos"]
+PINTADOS = "()=>[...document.querySelectorAll('.macro button.forma canvas')].map(c=>{const g=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<g.length;i+=4)if(g[i])return 1;return 0})"
+
+
+def forma_del_grande(pw):
+    """Al cerebro grande se le cambia la forma igual que a un cerebro, y lo elegido va con el aspecto de la persona."""
+    grande_puesto = "localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"
+    d = semilla(pw, "es"); d["proyectos/nucleo"]["aspecto"] = {"modo": "claro", "titulo": "Mi cabeza"}; a = App(pw, "es", datos=d, previo=grande_puesto); p = a.p; a.esperar(5600)
+    lam, dib, panel = p.locator(".lamina-grande"), p.locator(".lamina-grande>canvas"), p.locator(".macro .formas")
+    ok(lam.get_attribute("data-forma") == "cerebro" and panel.is_hidden() and p.locator(".macro .abre").get_attribute("aria-expanded") == "false", "el cerebro grande parte como un cerebro, con las formas guardadas")
+    p.locator(".macro .abre").click(); a.esperar(2200)
+    ok(panel.is_visible() and [b.get_attribute("data-forma") for b in p.locator(".macro button.forma").all()] == FORMAS and p.locator(".macro .tipos [data-lineas]").count() == 5, "el botón «Forma» muestra las diez formas y los cinco tipos de línea")
+    ok(p.locator(".macro button.forma[aria-pressed=true]").get_attribute("data-forma") == "cerebro" and p.locator(".macro .tipos [aria-pressed=true]").get_attribute("data-lineas") == "curvas", "y marca lo que está puesto")
+    ok(p.evaluate(PINTADOS) == [1] * 10, f"cada forma se ve en chico, dibujada con los cerebros de la persona {p.evaluate(PINTADOS)}")
+    antes = dib.screenshot(); p.locator(".macro button.forma[data-forma=arbol]").click(); a.esperar(2100); n = a.doc("proyectos/nucleo")["aspecto"]
+    ok((n.get("grande"), n.get("grandeLineas")) == ("arbol", "curvas") and lam.get_attribute("data-forma") == "arbol" and dib.screenshot() != antes, "al elegir otra, el dibujo cambia y queda guardada con el aspecto de la persona")
+    ok((n.get("modo"), n.get("titulo")) == ("claro", "Mi cabeza") and [x for x in p.evaluate("()=>window.__log") if "/notas/" in x[1]] == [], "sin tocar lo demás que había elegido ni ninguna nota")
+    p.locator(".macro .tipos [data-lineas=circuito]").click(); a.esperar(1300); n = a.doc("proyectos/nucleo")["aspecto"]
+    ok((n.get("grande"), n.get("grandeLineas")) == ("arbol", "circuito") and p.locator(".macro .tipos [aria-pressed=true]").get_attribute("data-lineas") == "circuito" and panel.is_visible(), "las líneas se cambian aparte, y el panel sigue abierto mientras se elige")
+    fotos_ = {}
+    for f in FORMAS:
+        p.locator(f".macro button.forma[data-forma={f}]").click(); a.esperar(1300); fotos_[f] = dib.screenshot()
+    ok(len(set(fotos_.values())) == 10 and a.errores == [], f"las diez formas se dibujan, cada una distinta, sin errores {a.errores[:3]}")
+    ok(a.doc("proyectos/nucleo")["aspecto"].get("grande") == "arcos" and p.locator(".macro .tipos [aria-pressed=true]").get_attribute("data-lineas") == "curvas", "y cada forma trae sus líneas de siempre")
+    # buscar sigue marcando lo encontrado, con cualquier forma
+    quieta = dib.screenshot(); p.fill("#q-todo", "riego"); a.esperar(900); ok(p.locator(".hallado").count() > 0 and dib.screenshot() != quieta and a.errores == [], "con otra forma, buscar sigue marcando lo encontrado"); p.fill("#q-todo", ""); a.esperar(300)
+    # desde otro aparato o desde un chat
+    nuc = a.doc("proyectos/nucleo"); a.claude("proyectos/nucleo", {**nuc, "aspecto": {**nuc["aspecto"], "grande": "circulo", "grandeLineas": "fibras"}}); a.esperar(1200)
+    ok(lam.get_attribute("data-forma") == "circulo" and lam.get_attribute("data-lineas") == "fibras" and p.locator(".macro button.forma[aria-pressed=true]").get_attribute("data-forma") == "circulo" and panel.is_visible(), "si se cambia desde otro aparato o desde un chat, aquí cambia sola, sin cerrar el panel")
+    a.claude("proyectos/nucleo", {**nuc, "aspecto": {**nuc["aspecto"], "grande": "estrella", "grandeLineas": 7}}); a.esperar(1200)
+    ok((lam.get_attribute("data-forma"), lam.get_attribute("data-lineas")) == ("cerebro", "curvas") and a.errores == [], "una forma que no existe no rompe nada: se ve como un cerebro")
+    p.locator(".macro .cerrar").click(); a.esperar(500); ok(panel.is_hidden() and p.locator(".macro .abre").get_attribute("aria-expanded") == "false", "«Listo» guarda el panel"); a.fin()
+    # al abrir de nuevo, o en otro aparato, sigue con la forma elegida; «Personalizar» dibuja todos los cerebros con esa forma, y «Volver al original» la devuelve
+    d = semilla(pw, "es"); d["proyectos/nucleo"]["aspecto"] = {"grande": "neurona", "grandeLineas": "punteadas"}; a = App(pw, "es", datos=d, previo=grande_puesto); p = a.p; a.esperar(5600)
+    lam = p.locator(".lamina-grande"); ok((lam.get_attribute("data-forma"), lam.get_attribute("data-lineas")) == ("neurona", "punteadas") and a.errores == [], "al abrir la app de nuevo, el cerebro grande sigue con la forma elegida")
+    p.locator("#gusto").click(); a.esperar(1500); ok(p.locator(".gusto .tu canvas").count() == 1 and a.errores == [], f"«Personalizar» se abre con esa forma {a.errores[:3]}")
+    p.locator(".a-medida button", has_text="Volver al original").click(); a.esperar(1400); n = a.doc("proyectos/nucleo")["aspecto"]
+    ok((n.get("grande"), n.get("grandeLineas")) == ("cerebro", "curvas"), "«Volver al original» deja el cerebro grande como un cerebro")
+    p.locator("#avisos button", has_text="Deshacer").click(); a.esperar(1400); n = a.doc("proyectos/nucleo")["aspecto"]
+    ok((n.get("grande"), n.get("grandeLineas")) == ("neurona", "punteadas") and a.errores == [], "y «Deshacer» devuelve la que tenía"); a.fin()
+    # en teléfono, con el panel abierto, nada se corta
+    a = App(pw, "es", 390, 780, datos=semilla(pw, "es"), tactil=True, previo=grande_puesto); a.esperar(5600); a.p.locator(".macro .abre").click(); a.esperar(1800)
+    ok(not a.p.evaluate(CORTADOS) and a.p.locator(".macro .formas").is_visible(), f"en teléfono las formas del cerebro grande no cortan nada {a.p.evaluate(CORTADOS) or ''}"); foto(a, "es-390-formas-grande")
+    a.p.locator(".macro button.forma[data-forma=arbol]").scroll_into_view_if_needed(); a.p.locator(".macro button.forma[data-forma=arbol]").click(); a.esperar(1900)
+    ok(a.doc("proyectos/nucleo")["aspecto"].get("grande") == "arbol" and a.errores == [], f"y se elige con el dedo {a.errores[:3]}"); foto(a, "es-390-grande-arbol"); a.fin()
 
 
 class Chat:
@@ -416,7 +467,62 @@ def juntos(pw):
         c.fin(); a.fin()
 
 
-PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas}
+# para mirar dentro del mapa: guarda el último que escribió títulos y todo lo que escribió
+ESPIA = """()=>{const s=Mapa.prototype.sueltos,e=Mapa.prototype.escribir;Mapa.prototype.sueltos=function(...a){this.__t=[];const r=s.apply(this,a);if(this.titulos){window.__red=this;window.__escritos=this.__t}return r};Mapa.prototype.escribir=function(t,...a){this.__t?.push(t);return e.call(this,t,...a)}}"""
+# las islas de la red: cuántas hay, si alguna zona pisa a otra, si alguna nota quedó fuera de su zona o del lienzo, y dónde está cada nota
+ISLAS = """()=>{const m=window.__red,gs=m.plan.gs,A=1.25,O=9;let pisan=0,fuera=0,afuera=0;for(let i=0;i<gs.length;i++)for(let j=i+1;j<gs.length;j++)if(Math.hypot(gs[i].hx-gs[j].hx,gs[i].hy-gs[j].hy)<gs[i].hr+gs[j].hr+2*O-.5)pisan++;
+for(const n of m.nodos){if(Math.hypot(n.x/A-n.g.hx,n.y-n.g.hy)>n.g.hr-n.r+1)fuera++;if(n.px<4||n.py<4||n.px>m.w-4||n.py>m.h-4)afuera++}
+const cj=m.cajas||[];let montados=0;for(let i=0;i<cj.length;i++)for(let j=i+1;j<cj.length;j++)if(cj[i][0]<cj[j][2]&&cj[i][2]>cj[j][0]&&cj[i][1]<cj[j][3]&&cj[i][3]>cj[j][1])montados++;
+return{forma:m.forma,islas:gs.length,zonas:(m.plan.capas||[]).length,pisan,fuera,afuera,montados,k:m.k,escritos:window.__escritos,donde:Object.fromEntries(m.nodos.map(n=>[n.id,[Math.round(n.px),Math.round(n.py),n.grupo]]))}}"""
+
+
+def red(pw):
+    print("\nLa forma «Red»: cada carpeta en su zona")
+    PID = "proyectos/tienda-de-plantas"; CARPETAS = ("Catálogo", "Venta", "Cuidados", "Redes")
+    def datos(**mas):
+        d = semilla(pw, "es"); d[PID] = {**d[PID], "forma": "red", "lineas": "rectas"}; d["proyectos/nucleo"] = {**d["proyectos/nucleo"], **mas}; return d
+    def abre(ancho=1280, alto=800, **mas):
+        a = App(pw, "es", ancho, alto, datos=datos(**mas), tactil=ancho < 700); a.p.evaluate(ESPIA); boton(a, SI["es"], "#vista"); a.esperar(900)
+        a.p.locator(":is(#tabs,#irs) button:visible:has-text('Mapa')").first.click(); a.esperar(2600); return a
+    a = abre(); p = a.p; r = p.evaluate(ISLAS); notas = len(r["donde"])
+    ok(r["forma"] == "red" and r["islas"] == 5 and r["zonas"] == 5, f"cada carpeta es una isla con su zona, y las notas sueltas van en la suya ({r['islas']} islas, {r['zonas']} zonas)")
+    ok(r["pisan"] == 0 and r["fuera"] == 0 and r["afuera"] == 0, f"ninguna zona pisa a otra y cada nota queda dentro de la suya {[r['pisan'], r['fuera'], r['afuera']]}")
+    ok(all(c in r["escritos"] for c in CARPETAS) and r["montados"] == 0, f"cada carpeta lleva su título y ningún texto se monta sobre otro {r['escritos'][:6]}")
+    ok(len(r["escritos"]) >= 4 + notas - 1, f"caben los nombres de las notas ({len(r['escritos']) - 4} de {notas})")
+    # arrastrar una nota: se mueve su isla, las demás se quedan quietas, y al soltarla vuelve a su zona
+    caja = p.locator(".mapa>canvas").bounding_box(); quien = next(k for k, v in r["donde"].items() if v[2] == "Catálogo"); x, y = caja["x"] + r["donde"][quien][0], caja["y"] + r["donde"][quien][1]
+    p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 30, y + 20, steps=4); p.mouse.move(x + 170, y + 120, steps=10); a.esperar(500); m = p.evaluate(ISLAS)
+    ok(abs(m["donde"][quien][0] - r["donde"][quien][0] - 170) < 14 and abs(m["donde"][quien][1] - r["donde"][quien][1] - 120) < 14, "una nota se puede arrastrar")
+    ok(all(m["donde"][k][:2] == v[:2] for k, v in r["donde"].items() if v[2] != "Catálogo"), "y mientras tanto las otras carpetas no se mueven")
+    p.mouse.up(); p.mouse.move(caja["x"] + 8, caja["y"] + caja["height"] - 8); a.esperar(3200); f = p.evaluate(ISLAS)
+    ok(f["fuera"] == 0 and f["pisan"] == 0 and all(f["donde"][k][:2] == v[:2] for k, v in r["donde"].items() if v[2] != "Catálogo"), f"al soltarla vuelve a su zona {[f['fuera'], f['pisan']]}")
+    # otra forma y de vuelta: las notas siguen donde estaban, con sus títulos
+    p.locator(".mapa button.forma[data-forma=arbol]").click(); a.esperar(1800); p.locator(".mapa button.forma[data-forma=red]").click(); a.esperar(2200); v = p.evaluate(ISLAS)
+    ok(v["forma"] == "red" and v["donde"] == f["donde"] and all(c in v["escritos"] for c in CARPETAS), "pasa a otra forma y vuelve: todo sigue en su sitio")
+    boton(a, "Lo reciente", ".mapa"); a.esperar(1200); v2 = p.evaluate(ISLAS); ok(v2["donde"] == v["donde"] and v2["zonas"] == 5, "«Lo reciente» cambia los colores, no el orden")
+    # la ventana cambia de proporción: reparte de nuevo, sin pisarse y sin salirse
+    p.set_viewport_size({"width": 900, "height": 1000}); a.esperar(2200); t = p.evaluate(ISLAS)
+    ok(t["pisan"] == 0 and t["fuera"] == 0 and t["afuera"] == 0 and t["donde"] != v["donde"] and t["montados"] == 0, f"en una ventana más alta se reparte de nuevo {[t['pisan'], t['fuera'], t['afuera'], t['montados']]}")
+    ok(a.errores == [], f"sin errores {a.errores[:3]}"); a.fin()
+    b = abre(); ok(b.p.evaluate(ISLAS)["donde"] == r["donde"], "el dibujo sale igual cada vez que se abre"); b.fin()
+    # teléfono
+    c = abre(390, 740); t = c.p.evaluate(ISLAS); ok(t["islas"] == 5 and t["pisan"] == 0 and t["fuera"] == 0 and t["afuera"] == 0 and t["montados"] == 0 and c.errores == [], f"en teléfono tampoco se pisan ni se salen {[t['pisan'], t['fuera'], t['afuera'], t['montados']]} {c.errores[:2]}")
+    ok(sum(x in t["escritos"] for x in CARPETAS) >= 3, f"y los títulos de las carpetas se leen {t['escritos'][:5]}"); c.fin()
+    # el cerebro grande, en la portada: una isla por cerebro, con su nombre
+    for ancho in (1280, 390):
+        g = App(pw, "es", ancho, 800, datos=datos(aspecto={"grande": "red", "grandeLineas": "rectas"}), tactil=ancho < 700); g.p.evaluate(ESPIA); g.p.locator(".arriba .juego button").nth(1).click(); g.esperar(2800); t = g.p.evaluate(ISLAS)
+        ok(t["forma"] == "red" and t["islas"] >= 5 and t["zonas"] == t["islas"] and t["pisan"] == 0 and t["fuera"] == 0 and t["montados"] == 0 and g.errores == [], f"a {ancho} px el cerebro grande en «Red» pone cada cerebro en su isla {[t['islas'], t['pisan'], t['fuera'], t['montados']]} {g.errores[:2]}")
+        if ancho > 700:
+            ok(SI["es"] in t["escritos"], f"con el nombre de cada cerebro {t['escritos'][:4]}")
+        g.fin()
+    # un cerebro sin carpetas: una sola isla, sin zona de color
+    d = datos(); sin = next(k.split("/")[1] for k, x in d.items() if k.count("/") == 1 and k != "proyectos/nucleo" and x.get("forma") and all("/" not in n["ruta"] for q, n in d.items() if q.startswith(k + "/notas/")))
+    d["proyectos/" + sin] = {**d["proyectos/" + sin], "forma": "red"}; s = App(pw, "es", 1280, 800, datos=d); s.p.evaluate(ESPIA); boton(s, d["proyectos/" + sin]["nombre"], "#vista"); s.esperar(900)
+    s.p.locator("#irs button:has-text('Mapa')").click(); s.esperar(2600); t = s.p.evaluate(ISLAS)
+    ok(t["islas"] == 1 and t["zonas"] == 0 and t["fuera"] == 0 and t["afuera"] == 0 and s.errores == [], f"un cerebro sin carpetas queda como una sola red, sin zonas {[t['islas'], t['zonas'], t['fuera']]} {s.errores[:2]}"); s.fin()
+
+
+PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red}
 if __name__ == "__main__":
     pide = [x for x in sys.argv[1:] if not x.startswith("--")] or list(PARTES)
     with abrir() as pw:

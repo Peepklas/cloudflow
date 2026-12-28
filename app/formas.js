@@ -30,38 +30,128 @@ function grupos(N) {
 }
 const porLazos = (a, b) => b.vecinos.size - a.vecinos.size || (a.id < b.id ? -1 : 1);
 
-// ---------------------------------------------------------------- red: las notas se repelen y los enlaces las juntan
-function empuje(N, lazos, lado, al, cogido) {
-  const n = N.length, cen = new Map();
-  for (const a of N) { let c = cen.get(a.grupo); if (!c) cen.set(a.grupo, c = [0, 0, 0]); c[0] += a.x; c[1] += a.y; c[2]++; }
+// ---------------------------------------------------------------- red: cada carpeta es una isla; adentro las notas se repelen y los enlaces las juntan
+const ANCHO = 1.25, AIRE = 24, FIRME = 1.5, ORLA = 9;      // las islas van algo más anchas que altas, porque los nombres se escriben de lado; el aire entre dos islas; cuánto tira cada isla de sus notas; cuánto sobresale su zona de color
+const titulada = g => !!g.nombre && g.notas.length > 1, medioTitulo = g => g.nombre.length * 4.1 + 4;      // qué islas llevan título y la mitad de lo que mide, en puntos de pantalla
+/** Un paso, en medidas sin estirar: las notas de una isla se repelen, sus enlaces las juntan y cada una vuelve hacia el centro de la suya. Las de otra isla solo se hacen a un lado si se tocan.
+ *  Devuelve cuánto se movió la que más se movió: cuando es casi nada, la isla ya está en su sitio. */
+function paso(N, lazos, al, cogido) {
+  const n = N.length; let mas = 0;
   for (let i = 0; i < n; i++) {
-    const a = N[i];
+    const a = N[i], g = a.g;
     for (let j = i + 1; j < n; j++) {
-      const b = N[j]; let x = a.x - b.x, y = a.y - b.y, d2 = x * x + y * y;
-      if (d2 > 160000) continue;
+      const b = N[j], m = a.r + b.r + 13, otra = b.g !== g; let x = a.x - b.x, y = a.y - b.y, d2 = x * x + y * y;
+      if (otra && d2 > m * m) continue;
       if (d2 < 1) { x = semilla(a.id) - .5; y = semilla(b.id) - .5; d2 = 1; }
-      const m = a.r + b.r + 13, f = al * 950 / d2 + (d2 < m * m ? (m / sqrt(d2) - 1) * .35 : 0);
+      const f = (otra ? 0 : al * 950 / d2) + (d2 < m * m ? (m / sqrt(d2) - 1) * .35 : 0);
       a.vx += x * f; a.vy += y * f; b.vx -= x * f; b.vy -= y * f;
     }
-    const c = cen.get(a.grupo), q = a.vecinos.size ? .022 : .07;       // las que no tienen enlaces no se escapan
-    a.vx += (c[0] / c[2] - a.x) * .045 * al - a.x * q * al / lado; a.vy += (c[1] / c[2] - a.y) * .045 * al - a.y * q * al * lado;
+    a.vx += (g.hx - a.x) * FIRME * al / g.e; a.vy += (g.hy - a.y) * FIRME * al * g.e;
   }
   for (const { a, b } of lazos) {
-    const x = b.x - a.x, y = b.y - a.y, d = sqrt(x * x + y * y) || 1, f = (d - 52) / d * al * .55 / min(a.vecinos.size, b.vecinos.size), t = b.vecinos.size / (a.vecinos.size + b.vecinos.size);
-    a.vx += x * f * t; a.vy += y * f * t; b.vx -= x * f * (1 - t); b.vy -= y * f * (1 - t);
+    if (a.g !== b.g) continue;
+    const x = b.x - a.x, y = b.y - a.y, d = sqrt(x * x + y * y) || 1, f = (d - 52) / d * al * .275 / min(a.vecinos.size, b.vecinos.size);          // tira igual de las dos puntas: así la isla no se pone a girar sola
+    a.vx += x * f; a.vy += y * f; b.vx -= x * f; b.vy -= y * f;
   }
-  for (const a of N) { if (a === cogido) { a.vx = a.vy = 0; continue; } a.vx *= .6; a.vy *= .6; a.x += a.vx; a.y += a.vy; }
+  for (const a of N) { if (a === cogido) { a.vx = a.vy = 0; continue; } a.vx *= .6; a.vy *= .6; a.x += a.vx; a.y += a.vy; const v = abs(a.vx) + abs(a.vy); if (v > mas) mas = v; }
+  return mas;
 }
-function red(N, lazos, gs, lado) {
-  const R = 26 * sqrt(N.length), nuevas = N.some(n => n.redx === undefined);
-  for (const n of N) {
-    n.vx = n.vy = 0; if (n.redx !== undefined) { n.x = n.redx; n.y = n.redy; continue; }
-    const a = n.g.i / gs.length * TAU, s = semilla(n.id), t = semilla(n.id + 'y') * TAU;
-    n.x = cos(a) * R + cos(t) * s * 60; n.y = sin(a) * R + sin(t) * s * 60;
+/** Lo mismo, con las notas ya puestas en el mapa: para cuando alguien arrastra una. Se le pasan las notas de una isla con sus enlaces, o todas. */
+function empuje(N, lazos, lado, al, cogido) { for (const a of N) a.x /= ANCHO; paso(N, lazos, al, cogido); for (const a of N) a.x *= ANCHO; }
+/** Las islas se acomodan como monedas sobre una mesa: buscan el centro y a las que más enlazan, sin pisarse. Parten en espiral, primero la que más enlaza.
+ *  Cada isla es un círculo (g.hr) y, si lleva título, una cápsula echada encima que le guarda el sitio (g.cap: a qué altura va, la mitad de su largo y su radio). */
+function empacar(gs, lazos, L) {
+  const k = gs.length, W = new Map, peso = gs.map(() => 0); let tope = 1;
+  for (const { a, b } of lazos) if (a.g !== b.g) { const i = min(a.g.i, b.g.i), j = max(a.g.i, b.g.i), c = i * k + j, v = (W.get(c) || 0) + 1; W.set(c, v); tope = max(tope, v); peso[i]++; peso[j]++; }
+  const masa = g => g.hr * g.hr + 100, c0 = sqrt(gs.reduce((s, g) => s + (g.hr + AIRE / 2) ** 2, 0) / k) * 1.15;
+  [...gs].sort((a, b) => peso[b.i] - peso[a.i] || b.hr - a.hr || a.i - b.i).forEach((g, i) => { const r = c0 * sqrt(i), t = i * 2.39996 - 2.2; g.hx = cos(t) * r * sqrt(L); g.hy = sin(t) * r / sqrt(L); });
+  let peor, nx, ny; const junto = ORLA + 4, prueba = (x, y, m) => { let d = hypot(x, y); if (d >= m) return; if (d < .01) { x = 1; y = 0; d = 1; } if (m - d > peor) { peor = m - d; nx = x / d; ny = y / d; } };
+  const choque = (veces, parejo) => {
+    let queda = 0;
+    for (let p = 0; p < veces; p++) for (let i = (queda = 0); i < k; i++) for (let j = i + 1; j < k; j++) {
+      const a = gs[i], b = gs[j], hx = b.hx - a.hx, hy = b.hy - a.hy, lejos = a.ext + b.ext + AIRE; if (abs(hx) > lejos || abs(hy) > lejos) continue;
+      const A = a.cap, B = b.cap; peor = 0;
+      prueba(hx, hy, a.hr + b.hr + AIRE);
+      if (B) prueba(max(hx - B[1], min(hx + B[1], 0)), hy + B[0], a.hr + B[2] + junto);                                     // el círculo de una contra el título de la otra
+      if (A) prueba(hx - max(-A[1], min(A[1], hx)), hy - A[0], b.hr + A[2] + junto);
+      if (A && B) { const dx = max(0, abs(hx) - A[1] - B[1]); prueba(hx < 0 ? -dx : dx, hy + B[0] - A[0], A[2] + B[2] + 4); }      // título contra título
+      if (!peor) continue; if (peor > queda) queda = peor;
+      const ta = parejo ? .5 : masa(b) / (masa(a) + masa(b)); a.hx -= nx * peor * ta; a.hy -= ny * peor * ta; b.hx += nx * peor * (1 - ta); b.hy += ny * peor * (1 - ta);
+    }
+    return queda;                      // cuánto se pisaban todavía en la última pasada
+  };
+  for (let i = 0, al = 1; i < 140; i++, al *= .97) {
+    for (const g of gs) { g.hx -= g.hx * .07 * al / L; g.hy -= g.hy * .07 * al * L; }
+    for (const [c, v] of W) {
+      const a = gs[floor(c / k)], b = gs[c % k], x = b.hx - a.hx, y = b.hy - a.hy, d = hypot(x, y) || 1, s = d - a.hr - b.hr - AIRE; if (s <= 0) continue;
+      const f = s / d * .09 * al * sqrt(v / tope), ta = masa(b) / (masa(a) + masa(b)); a.hx += x * f * ta; a.hy += y * f * ta; b.hx -= x * f * (1 - ta); b.hy -= y * f * (1 - ta);
+    }
+    choque(2);
   }
-  if (nuevas) for (let i = 0, al = 1; i < 320; i++, al *= .982) empuje(N, lazos, lado, al);
-  for (const n of N) { n.redx = n.x; n.redy = n.y; }
-  return { rotulo: 'libre' };
+  for (let i = 1; i <= 900 && choque(1, true) > .05; i++) if (i % 40 === 0) for (const g of gs) { g.hx *= 1.02; g.hy *= 1.02; }      // si quedaron trabadas, se abren un poco y se intenta de nuevo: nunca terminan pisándose
+}
+/** Cada isla gira entera, sin deformarse, hasta que sus notas quedan lo más cerca posible de las que enlazan en otras islas. */
+function girar(gs, lazos) {
+  const cruces = lazos.filter(l => l.a.g !== l.b.g); if (!cruces.length) return;
+  for (let v = 0; v < 3; v++) for (const g of gs) {
+    let P = 0, Q = 0, P2 = 0, Q2 = 0, hay = false;
+    for (const { a, b } of cruces) {
+      const m = a.g === g ? a : b.g === g ? b : null; if (!m) continue; const o = m === a ? b : a, x = o.x + o.g.hx - g.hx, y = o.y + o.g.hy - g.hy; hay = true;
+      P += m.x * x + m.y * y; Q += m.x * y - m.y * x; P2 += m.y * y - m.x * x; Q2 -= m.x * y + m.y * x;
+    }
+    if (!hay) continue;
+    const espejo = hypot(P2, Q2) > hypot(P, Q) + 1e-6, t = espejo ? Math.atan2(Q2, P2) : Math.atan2(Q, P), c = cos(t), s = sin(t);
+    for (const n of g.notas) { const x = espejo ? -n.x : n.x; n.x = x * c - n.y * s; n.y = x * s + n.y * c; }
+  }
+}
+/** sitio: el ancho y el alto de pantalla que hay para el dibujo cuando lleva los títulos de las carpetas, y el tamaño de letra elegido. Sirve para guardarle a cada título el lugar que ocupa. */
+function red(N, lazos, gs, lado, sitio) {
+  const L = max(.5, min(2.2, lado / ANCHO)), sola = gs.length < 2; let escala = 0, conTitulos = true;
+  for (const n of N) n.vx = n.vy = 0;
+  for (const g of gs) g.e = sola ? sqrt(max(.6, min(1.8, L))) : 1;
+  if (N.every(n => n.redx !== undefined && n.redg === n.grupo)) {          // nada nuevo: cada nota sigue donde estaba
+    for (const n of N) { n.x = n.redx; n.y = n.redy; }
+    for (const g of gs) { let x = 0, y = 0; for (const n of g.notas) { x += n.x; y += n.y; } g.hx = x / g.notas.length / ANCHO; g.hy = y / g.notas.length; g.hr = g.notas.reduce((m, n) => max(m, hypot(n.x / ANCHO - g.hx, n.y - g.hy) + n.r), 0); }
+    const t = N[0]?.redt ?? 0; conTitulos = t >= 0; escala = max(0, t);
+  } else {
+    for (const g of gs) {                                                  // 1. cada isla se arma sola, alrededor de su centro, hasta quedarse quieta (las muy grandes, hasta donde alcance el tiempo)
+      const n = g.notas.length, R0 = 22 * sqrt(n), suyos = lazos.filter(l => l.a.g === g && l.b.g === g), veces = n > 430 ? max(80, round(6e7 / (n * n))) : max(320, min(2400, round(6e6 / (n * n)))); g.hx = g.hy = 0;
+      if (n > 430) [...g.notas].sort(porLazos).forEach((n, i) => { const r = 25 * sqrt(i + .5), t = i * 2.39996; n.x = cos(t) * r * g.e; n.y = sin(t) * r / g.e; });      // una isla enorme no alcanza a acomodarse sola: parte ya repartida, con las más enlazadas al medio
+      else for (const n of g.notas) { const s = sqrt(semilla(n.id)) * R0, t = semilla(n.id + 'y') * TAU; n.x = cos(t) * s; n.y = sin(t) * s; }
+      for (let i = 0, al = n > 430 ? .5 : 1; i < veces; i++, al = max(.5, al * .985)) if (paso(g.notas, suyos, al) < .02 && i > 60) break;
+      g.hr = g.notas.reduce((m, n) => max(m, hypot(n.x, n.y) + n.r), 0);
+    }
+    if (!sola) {                                                           // 2. las islas se reparten sin pisarse, cada una con sitio para su título
+      const caja = sitio || [lado, 1], z = sitio?.[2] || 1;
+      const guarda = k => { for (const g of gs) {                          // el sitio del título depende de cuánto se achique el dibujo en pantalla y de la letra
+        g.cap = null; g.ext = g.hr; if (!k || !titulada(g)) continue;
+        const q = k / z, r = 12 / q, medio = max(0, medioTitulo(g) / q / ANCHO - r), y = -g.hr - ORLA - 12.5 / q; g.cap = [y, medio, r]; g.ext = max(g.hr, hypot(medio, y) + r);
+      } };
+      const cabe = () => {
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const g of gs) { const c = g.cap, a = c ? max(g.hr, c[1] + c[2]) : g.hr; x0 = min(x0, g.hx - a); x1 = max(x1, g.hx + a); y0 = min(y0, g.hy + (c ? c[0] - c[2] : -g.hr)); y1 = max(y1, g.hy + g.hr); }
+        return min(sitio ? 3.2 : 1e9, caja[0] / ((x1 - x0) * ANCHO), caja[1] / (y1 - y0));
+      };
+      const reparte = (f, titulos) => {
+        const Le = max(.3, min(3.5, L * f)); guarda(0); empacar(gs, lazos, Le); let k = cabe();
+        for (let v = 0; titulos && v < 2; v++) { guarda(k); empacar(gs, lazos, Le); const k2 = cabe(), listo = abs(k2 - k) < k * .05; k = k2; if (listo) break; }
+        return { k, donde: gs.map(g => [g.hx, g.hy, g.cap]) };
+      };
+      let mejor = reparte(1, false); conTitulos = false;
+      if (sitio) { const con = reparte(1, true); if (con.k >= mejor.k * .62) { mejor = con; conTitulos = true; } }      // en un lienzo muy chico los títulos no caben: no se les guarda sitio y se escriben solo los que entran
+      for (const f of [.7, 1.45]) { const otro = reparte(f, conTitulos); if (otro.k > mejor.k * 1.03) mejor = otro; }      // prueba un reparto más alto y otro más ancho, y se queda con el que se ve más grande en este lienzo
+      gs.forEach((g, i) => { [g.hx, g.hy, g.cap] = mejor.donde[i]; }); escala = conTitulos ? mejor.k / z : 0;
+      girar(gs, lazos);                                                    // 3. y cada una gira hacia las que enlaza
+    }
+    for (const n of N) { n.x = (n.x + n.g.hx) * ANCHO; n.y += n.g.hy; n.redx = n.x; n.redy = n.y; n.redg = n.grupo; n.redt = conTitulos ? escala : -1; }      // redt: la escala con que se guardó sitio a los títulos, o -1 si no se les guardó
+  }
+  const capas = [], mas = [];                                              // la zona de cada carpeta y dónde va su título
+  for (const g of gs) {
+    g.tx = g.hx * ANCHO; g.ty = sola ? g.notas.reduce((m, n) => min(m, n.y - n.r), 1e9) - 4 : g.hy - g.hr - ORLA; if (sola) continue;
+    const p = new Path2D, a = (g.hr + ORLA) * ANCHO, b = g.hr + ORLA; p.ellipse(g.tx, g.hy, a, b, 0, 0, TAU); capas.push({ p, g, alfa: .085, lleno: true }); mas.push([g.tx - a, g.hy - b], [g.tx + a, g.hy + b]);
+    if (escala && titulada(g)) mas.push([g.tx - medioTitulo(g) / escala, g.ty - 23 / escala], [g.tx + medioTitulo(g) / escala, g.ty]);
+  }
+  return { rotulo: 'libre', capas, mas, justos: !conTitulos };
 }
 
 // ---------------------------------------------------------------- cerebros
@@ -186,7 +276,7 @@ function codo(estilo, x0, y0, x1, y1) {
   else p.bezierCurveTo(x0 + x * .52, y0, x0 + x * .48, y1, x1, y1);
   return p;
 }
-function arbol(N, gs, lado, estilo, nombre, amplio) {
+function arbol(N, gs, lado, estilo, nombre, amplio, junto) {
   const F = lado < .9 ? 22 : 17.5, capas = [], textos = [], rutas = [], juntar = new Map(), punto = estilo === 'punteadas';
   const une = (g, luz, p, ancho) => { const k = `${g.i}|${+luz}|${ancho}`; let j = juntar.get(k); if (!j) { juntar.set(k, j = { p: new Path2D, g, ancho, luz, fijo: true, alfa: luz ? .95 : .6, punto }); } j.p.addPath(p); };
   const ordenada = g => [...g.notas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
@@ -200,15 +290,17 @@ function arbol(N, gs, lado, estilo, nombre, amplio) {
     for (const c of juntar.values()) capas.push(c);
     return { rotulo: 'lado', capas, textos, rutas, largo: true, caja: [-14, -26, 250, y + 20], puntos: gs, paso: F };
   }
-  const filas = g => max(g.notas.length, 1) + 1.1, total = gs.reduce((s, g) => s + filas(g), 0); let s = 0; const der = [], izq = [];
+  // junto: el alto que hay, medido al tamaño más chico que se lee. Si las notas no caben en una columna, cada grupo reparte las suyas en varias, corridas para que una rama no pase por encima de otra nota
+  let c = 1; const DX = 21, filas = g => Math.ceil(max(g.notas.length, 1) / c) + (c > 1 ? 1.7 : 1.1), suma = () => gs.reduce((s, g) => s + filas(g), 0); if (junto) while (c < 6 && suma() / 2 * F > junto) c++;
+  const total = suma(); let s = 0; const der = [], izq = [];
   for (const g of gs) { (s < total / 2 - .5 ? der : izq).push(g); s += filas(g); }
-  const alto = max(...[der, izq].map(l => l.reduce((s, g) => s + filas(g), 0))) * F, letra = 18 + 6.7 * min(38, N.reduce((m, n) => max(m, n.nombre.length), 0)), X2 = max(190, min(460, alto * lado / 2 - (amplio ? letra : 12))), X1 = X2 * .55;   // ocupa el ancho que haya
+  const alto = max(...[der, izq].map(l => l.reduce((s, g) => s + filas(g), 0))) * F, letra = 18 + 6.7 * min(38, N.reduce((m, n) => max(m, n.nombre.length), 0)), X2 = max(190, min(460, alto * lado / 2 - (amplio ? letra : 12) - (c - 1) * DX)), X1 = X2 * .55;   // ocupa el ancho que haya
   for (const [l, sg] of [[der, 1], [izq, -1]]) {
     let y = -l.reduce((s, g) => s + filas(g), 0) * F / 2;
     for (const g of l) {
-      const n0 = y + F * .55; ordenada(g).forEach((n, i) => { n.x = sg * X2; n.y = n0 + (i + .5) * F; n.lado = sg; }); const gy = n0 + g.notas.length * F / 2; g.px = sg * X1; g.py = gy; y += filas(g) * F;
+      const n0 = y + F * .55; ordenada(g).forEach((n, i) => { const j = i % c, r = (i - j) / c; n.x = sg * (X2 + j * DX); n.y = n0 + (r + .5 + j / c) * F; n.lado = sg; }); const gy = n0 + (Math.ceil(g.notas.length / c) + (c - 1) / c) * F / 2; g.px = sg * X1; g.py = gy; y += filas(g) * F;
       une(g, g.notas.some(n => n.luz), codo(estilo, sg * 14, 0, sg * X1, gy), 2.6);
-      for (const n of g.notas) { une(g, n.luz, codo(estilo, sg * (X1 + 5), gy, sg * X2, n.y), 1.5); rutas.push({ r: [...muestra(sg * X2, n.y, sg * X1, gy), ...muestra(sg * X1, gy, 0, 0)], n, cambio: 9 }); }
+      for (const n of g.notas) { une(g, n.luz, codo(estilo, sg * (X1 + 5), gy, n.x, n.y), 1.5); rutas.push({ r: [...muestra(n.x, n.y, sg * X1, gy), ...muestra(sg * X1, gy, 0, 0)], n, cambio: 9 }); }
       textos.push({ x: sg * (X1 - 6), y: gy - (gy < -4 ? 14 : -14), t: g.nombre || 'Sin carpeta', fuerte: true, alin: sg > 0 ? 'right' : 'left', g });
     }
   }
@@ -277,9 +369,9 @@ function trazar(l, estilo, forma, plan) {
 }
 
 /** Acomoda las notas en una forma. Devuelve qué dibujar detrás, por dónde van los pulsos y cómo poner los nombres. */
-function acomodar(forma, estilo, N, lazos, { lado = 1.5, nombre = '', amplio } = {}) {
+function acomodar(forma, estilo, N, lazos, { lado = 1.5, nombre = '', amplio, junto = 0, sitio } = {}) {
   const gs = grupos(N), F = FORMAS[forma]; for (const n of N) { n.z = 0; n.lado = 0; }
-  const plan = F.cuerpo ? enCerebro(N, gs, F.cuerpo) : forma === 'neurona' ? neurona(N, gs, lado) : forma === 'arbol' ? arbol(N, gs, lado, estilo, nombre, amplio) : forma === 'circulo' ? circulo(N, gs) : forma === 'arcos' ? arcos(N, gs, lado, amplio) : red(N, lazos, gs, lado);
+  const plan = F.cuerpo ? enCerebro(N, gs, F.cuerpo) : forma === 'neurona' ? neurona(N, gs, lado) : forma === 'arbol' ? arbol(N, gs, lado, estilo, nombre, amplio, junto) : forma === 'circulo' ? circulo(N, gs) : forma === 'arcos' ? arcos(N, gs, lado, amplio) : red(N, lazos, gs, lado, sitio);
   if (!plan) return null; plan.gs = gs;
   if (!F.cuerpo) for (const g of gs) { let x = 0, y = 0; for (const n of g.notas) { x += n.x; y += n.y; } g.c = [x / g.notas.length, y / g.notas.length, 0]; }
   for (const l of lazos) trazar(l, estilo, forma, plan);

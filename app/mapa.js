@@ -10,7 +10,7 @@ const TAPAN = [[-33, -18, 23, 27, 74, 42, 0], [-46, -15, -18, 15, 36, 15, 0], [3
 const CY = -18, CZ = 5;                          // centro del giro
 
 class Mapa {
-  /** op: {tema(), abrir(nodo), elegir(nodo|null), mirar(nodo|null), forma, lineas, mueve, nombre, grande, tope, abajo, mini} */
+  /** op: {tema(), abrir(nodo), elegir(nodo|null), mirar(nodo|null), forma, lineas, mueve, nombre, grande, tope, abajo, arriba, junto, mini}   arriba y abajo: lo que tapan los botones que van encima del dibujo. junto: todo tiene que caber sin acercar, porque aquí no se puede */
   constructor(lienzo, op) {
     this.c = lienzo; this.g = lienzo.getContext('2d'); this.op = op; this.forma = op.forma in FORMAS ? op.forma : 'red'; this.lineas = op.lineas in Formas.LINEAS ? op.lineas : FORMAS[this.forma].lineas; this.mueve = op.mueve ?? !quieto.matches;
     Object.assign(this, { nodos: [], lazos: [], pulsos: [], k: 1, dx: 0, dy: 0, az: 1.06, el: .2, vg: 0, al: 0, visible: true, dedos: new Map() });
@@ -29,13 +29,17 @@ class Mapa {
   static mini(lienzo, w, h, op, datos) { const m = new Mapa(lienzo, { ...op, mini: true, mueve: false }); Object.assign(m, { w, h, d: min(devicePixelRatio || 1, 2) }); lienzo.width = w * m.d; lienzo.height = h * m.d; m.datos(...datos); return m; }
 
   get cuerpo() { return !!FORMAS[this.forma].cuerpo; }
-  get lado() { return this.w / max(1, this.h - (this.op.abajo || 0) - (this.op.grande ? 56 : 0)); }
+  /** Lo que hay que dejar libre arriba, donde van los botones. */
+  get arriba() { return this.op.grande ? 56 : this.op.arriba || 0; }
+  get lado() { return this.w / max(1, this.h - (this.op.abajo || 0) - this.arriba); }
+  /** Si la red escribe el título de cada carpeta: en el mapa entero y en el cerebro grande. */
+  get titulos() { return !!(this.op.grande || this.op.junto); }
 
   // ---- datos y forma
   datos(nodos, lazos) {
     const antes = new Map(this.nodos.map(n => [n.id, n])), habia = this.listo;
     if (habia) this.recordar();
-    this.nodos = nodos.map(n => { const v = antes.get(n.id) || n; return { ...n, vecinos: new Set(), redx: v.redx, redy: v.redy, ox: v.px, oy: v.py }; });
+    this.nodos = nodos.map(n => { const v = antes.get(n.id) || n; return { ...n, vecinos: new Set(), redx: v.redx, redy: v.redy, redg: v.redg, redt: v.redt, ox: v.px, oy: v.py }; });
     const por = new Map(this.nodos.map(n => [n.id, n]));
     this.lazos = lazos.map(([a, b]) => ({ a: por.get(a), b: por.get(b) })).filter(({ a, b }) => a && b && a !== b);
     for (const { a, b } of this.lazos) { a.vecinos.add(b); b.vecinos.add(a); }
@@ -50,7 +54,7 @@ class Mapa {
     this.c.width = Math.round(r.width * d); this.c.height = Math.round(r.height * d);
     if (this.cuerpo && !window.Cerebros) { if (!this.espera) { this.espera = true; addEventListener('cerebros', () => { this.espera = false; if (!this.muerto) this.medir(); }, { once: true }); } return; }
     if (!this.listo && this.nodos.length) { this.arreglar(); this.encuadrar(); this.listo = true; for (const n of this.nodos) n.ox = undefined; this.viejo = null; if (this.irA) { this.centrar(this.irA); this.irA = null; } if (this.op.carta) this.asomar(); else this.pasar(800); }
-    else if (cambio && this.listo) { if (this.plan?.lado && abs(Math.log(this.plan.lado / this.lado)) > .12 && !this.cuerpo && this.forma !== 'red') this.arreglar(); this.encuadrar(); this.pintar(); }
+    else if (cambio && this.listo) { if (this.otroLado()) this.arreglar(); this.encuadrar(); this.pintar(); }
     else this.pintar();
   }
   /** Una carta no arma su dibujo desde cero: termina de girar hacia quien mira. */
@@ -58,9 +62,10 @@ class Mapa {
   /** Prende o apaga el giro, para cuando se pasa el cursor por encima. */
   girar(si) { this.mueve = si; if (si) { this.hasta = performance.now() + 60000; this.pedir(); } }
   arreglar() {
-    this.plan = acomodar(this.forma, this.lineas, this.nodos, this.lazos, { lado: this.lado, nombre: this.op.nombre || '', amplio: this.op.grande });
-    if (!this.plan) { this.forma = 'red'; this.plan = acomodar('red', this.lineas, this.nodos, this.lazos, { lado: this.lado }); }
-    this.plan.lado = this.lado; this.al = 0;
+    const alto = this.h - this.arriba - (this.op.abajo || 0), como = { lado: this.lado, nombre: this.op.nombre || '', amplio: this.op.grande, junto: this.op.junto && this.h ? max(120, alto) / .62 : 0, sitio: this.titulos && this.w ? [max(80, this.w - 100), max(80, alto - 60), this.op.tema().z || 1] : null };
+    this.plan = acomodar(this.forma, this.lineas, this.nodos, this.lazos, como);
+    if (!this.plan) { this.forma = 'red'; this.plan = acomodar('red', this.lineas, this.nodos, this.lazos, como); }
+    this.plan.lado = this.lado; this.al = 0; this.movida = null;
   }
   /** Cambia la forma, las líneas o el movimiento. Las notas viajan de un dibujo al otro. */
   poner({ forma, lineas, mueve }) {
@@ -74,7 +79,9 @@ class Mapa {
     }
     this.pedir();
   }
-  espacio(abajo) { if (abajo === this.op.abajo) return; this.op.abajo = abajo; if (!this.listo) return; this.recordar(); if (!this.cuerpo && this.forma !== 'red' && abs(Math.log(this.plan.lado / this.lado)) > .12) this.arreglar(); this.encuadrar(); this.pasar(420); }
+  espacio(abajo) { if (abajo === this.op.abajo) return; this.op.abajo = abajo; if (!this.listo) return; this.recordar(); if (this.otroLado()) this.arreglar(); this.encuadrar(); this.pasar(420); }
+  /** Si el lienzo cambió tanto de proporción que conviene acomodar de nuevo. La red olvida dónde estaba cada nota y reparte otra vez sus islas. */
+  otroLado() { if (this.cuerpo || !this.plan?.lado || abs(Math.log(this.plan.lado / this.lado)) <= .12) return false; if (this.forma === 'red') for (const n of this.nodos) n.redx = undefined; return true; }
   recordar() {                 // cómo se ve ahora, para partir desde ahí
     this.viejo = { plan: this.plan, forma: this.forma, lineas: this.lineas, k: this.k, dx: this.dx, dy: this.dy, az: this.az, el: this.el };
     for (const n of this.nodos) { n.ox = n.px; n.oy = n.py; } for (const l of this.lazos) l.o = l.s?.slice();
@@ -85,7 +92,7 @@ class Mapa {
   }
   encuadrar() {
     if (!this.nodos.length || !this.plan) return;
-    const { w, plan } = this, { grande, mini } = this.op, arriba = grande ? 56 : 0, H = this.h - arriba - (this.op.abajo || 0), my = mini ? 4 : this.op.carta ? 10 : 18;
+    const { w, plan } = this, { grande, mini } = this.op, arriba = this.arriba, H = this.h - arriba - (this.op.abajo || 0), my = mini ? 4 : this.op.carta ? 10 : 18;
     if (this.cuerpo) {
       this.aire = !mini && !this.op.carta && w > (grande ? 620 : 440); const mx = mini ? 4 : this.op.carta ? 12 : this.aire ? (grande ? 128 : 96) : 14;
       this.k = min((w - 2 * mx) / 176, (H - 2 * my) / 150); this.dx = w / 2; this.dy = arriba + H / 2 + this.k * 1; return;
@@ -98,7 +105,7 @@ class Mapa {
     if (plan.margen && grande && w > 420) { x0 -= plan.margen; x1 += plan.margen; if (plan.rotulo === 'radial') { y0 -= plan.margen; y1 += plan.margen; } }
     if (plan.rotulo === 'radial') { this.sinNombres = !grande || w <= 420 || 12 * min((w - 64) / (2 * (plan.R + plan.margen)), (H - 24) / (2 * (plan.R + plan.margen))) < 9.4; if (this.sinNombres && w > 420 && grande) { x0 += plan.margen; x1 -= plan.margen; y0 += plan.margen; y1 -= plan.margen; } }
     const red = plan.rotulo === 'libre', aro = plan.rotulo === 'radial', mx = mini ? 5 : red ? (grande ? 56 : 44) : aro ? 32 : 14, m2 = mini ? 5 : red ? (grande ? 34 : 24) : aro ? 28 : 12;
-    this.k = min(mini ? 9 : 2.2, max(.03, min((w - 2 * mx) / (x1 - x0 || 1), (H - 2 * m2) / (y1 - y0 || 1))));
+    this.k = min(mini ? 9 : red ? 3.2 : 2.2, max(.03, min((w - 2 * mx) / (x1 - x0 || 1), (H - 2 * m2) / (y1 - y0 || 1))));          // la red de un cerebro chico se acerca más, para no quedar perdida en el lienzo
     this.dx = w / 2 - (x0 + x1) / 2 * this.k; this.dy = arriba + H / 2 - (y0 + y1) / 2 * this.k; this.kf = this.k;
   }
   centrar(id) {
@@ -118,7 +125,7 @@ class Mapa {
     const real = this.ta ? (t - this.ta) / 1000 : .016, dt = min(.06, real); this.ta = t;
     if (real < .4) { this.ritmo = (this.ritmo || .03) * .94 + real * .06; if (this.ritmo > .055 && this.d > 1 && !this.va) { this.ligero = true; this.ritmo = .03; this.medir(); } }      // equipo lento: menos detalle
     if (this.va) { this.va.p = min(1, max(0, (performance.now() - this.va.t0) / this.va.ms)); if (this.va.p >= 1) { this.va = this.viejo = null; } }
-    if (this.forma === 'red' && (this.al > .01 || this.cogido)) { if (!this.cogido) this.al *= .95; empuje(this.nodos, this.lazos, this.lado, this.al, this.cogido); for (const n of this.nodos) { n.redx = n.x; n.redy = n.y; } for (const l of this.lazos) trazar(l, this.lineas, 'red', this.plan); }
+    if (this.forma === 'red' && (this.al > .01 || this.cogido)) { const m = this.movida || { N: this.nodos, L: this.lazos }; if (!this.cogido) this.al *= .95; empuje(m.N, m.L, this.lado, this.al, this.cogido); for (const n of m.N) { n.redx = n.x; n.redy = n.y; } for (const l of this.lazos) trazar(l, this.lineas, 'red', this.plan); }
     if (this.cuerpo) {
       const libre = ambiente && !this.sobre && !this.sel && !this.dentro && !this.destacando && !this.dedos.size && t > (this.pausa || 0); this.vg += ((libre ? 1 : 0) - this.vg) * min(1, dt * 2.4); this.az += this.vg * .15 * dt;
       if (this.meta) { const m = this.meta, q = min(1, dt * 7); this.az += m.az * q; this.el += m.el * q; m.az *= 1 - q; m.el *= 1 - q; if (abs(m.az) + abs(m.el) < .004) this.meta = null; }
@@ -191,10 +198,12 @@ class Mapa {
       if (angulos) { for (let i = 2; i <= U; i += 2) q.lineTo(s[i], s[i + 1]); return; }
       for (let i = 2; i < U; i += 2) q.quadraticCurveTo(s[i], s[i + 1], i + 2 === U ? s[U] : (s[i] + s[i + 2]) / 2, i + 2 === U ? s[U + 1] : (s[i + 1] + s[i + 3]) / 2);
     };
-    for (const l of this.lazos) { if (foco && (l.a === foco || l.b === foco)) { traza(fuerte, l.s); continue; } const c = porColor ? T.grupo(l.a) : T.hilo; let q = cubos.get(c); if (!q) cubos.set(c, q = new Path2D); traza(q, l.s); }
+    const red = this.forma === 'red', lejos = new Map();          // en la red, las líneas que cruzan de una carpeta a otra van más suaves
+    for (const l of this.lazos) { if (foco && (l.a === foco || l.b === foco)) { traza(fuerte, l.s); continue; } const c = porColor ? T.grupo(l.a) : T.hilo, donde = red && l.a.g !== l.b.g ? lejos : cubos; let q = donde.get(c); if (!q) donde.set(c, q = new Path2D); traza(q, l.s); }
     const base = (F.rama || 1) * (this.cuerpo ? T.dentro : 1) * (mini ? .8 : 1);
     g.lineWidth = punteada ? (mini ? .9 : 2.1) : mini ? .5 : this.cuerpo ? .9 : 1; if (punteada) g.setLineDash(mini ? [.1, 2] : [.1, 5.5]);
-    for (const [c, q] of cubos) { g.globalAlpha = entre((porColor ? .5 : T.hiloA) * base * (foco ? .3 : 1), 0, 1); g.strokeStyle = c; g.stroke(q); }
+    for (const [c, q] of cubos) { g.globalAlpha = entre((porColor ? .5 : T.hiloA) * base * (foco ? .3 : 1) * (red && lejos.size ? 1.25 : 1), 0, 1); g.strokeStyle = c; g.stroke(q); }
+    for (const [c, q] of lejos) { g.globalAlpha = entre((porColor ? .5 : T.hiloA) * base * (foco ? .3 : 1) * .6, 0, 1); g.strokeStyle = c; g.stroke(q); }
     if (foco) { g.globalAlpha = 1; g.lineWidth = punteada ? 2.6 : 1.9; g.strokeStyle = T.lazoFuerte; g.stroke(fuerte); }
     g.setLineDash([]);
   }
@@ -320,12 +329,12 @@ class Mapa {
     for (const [a, b, c, e] of this.plan.bultos || []) this.bultos.push([a * this.k + this.dx, b * this.k + this.dy, c * this.k + this.dx, e * this.k + this.dy]);
     g.textBaseline = 'top'; g.textAlign = 'left'; g.globalAlpha = alfa;
     const pon = (t, x, y, c) => { g.fillStyle = c; this.escribir(t, x, y, T); };
-    if (grande && !foco && this.forma === 'red') {
-      const gr = new Map(); for (const n of this.nodos) { const o = gr.get(n.grupo) || gr.set(n.grupo, { x: 0, y: 1e9, c: 0, n }).get(n.grupo); o.x += n.px; o.y = min(o.y, n.py - n.r * esc); o.c++; }
+    if (this.titulos && !foco && this.forma === 'red') {          // el título de cada carpeta, justo encima de su zona
       g.font = `700 ${16 * z}px ${T.titulo}`;
-      for (const [nombre, o] of gr) if (nombre && o.c > 1) {
-        const an = g.measureText(nombre).width, x = o.x / o.c - an / 2, sitios = [24, 44, 64, 84].flatMap(b => [0, 34, -34, 70, -70].map(a => [min(w - an - 8, max(8, x + a)), max(4, o.y - b)]));
-        const s = sitios.find(([x, y]) => this.cabe(x, y, an, 17 * z, true)) || sitios.find(([x, y]) => this.cabe(x, y, an, 17 * z)); if (s) pon(nombre, ...s, T.modo === 'luz' ? T.texto : T.grupo(o.n));
+      const justos = this.plan.justos;                              // sin sitio guardado, van solo los que caben limpios, primero los de las islas más grandes
+      for (const o of justos ? [...this.plan.gs].sort((a, b) => b.notas.length - a.notas.length) : this.plan.gs) if (o.nombre && o.notas.length > 1) {
+        const an = g.measureText(o.nombre).width, x = o.tx * this.k + this.dx - an / 2, y = o.ty * this.k + this.dy, sitios = (justos ? [21] : [21, 41, 61, 81]).flatMap(b => (justos ? [0] : [0, 34, -34, 70, -70]).map(a => [min(w - an - 8, max(8, x + a)), max(4, y - b * z)]));
+        const s = sitios.find(([x, y]) => this.cabe(x, y, an, 17 * z, true)) || !justos && sitios.find(([x, y]) => this.cabe(x, y, an, 17 * z)); if (s) pon(o.nombre, ...s, T.modo === 'luz' ? T.texto : T.grupo(o.notas[0]));
       }
     }
     g.font = `500 ${(grande ? 13 : 12.5) * z}px ${T.letra}`;
@@ -334,9 +343,9 @@ class Mapa {
     for (const n of orden) {
       if (puestos >= tope || (foco && !cerca(n))) break;
       if (n.atras && n !== foco || n.px < -20 || n.px > w + 20 || n.py < -20 || n.py > this.h + 20) continue;
-      const r = n.r * esc + 5, poner = (t, limpio) => {
-        const an = g.measureText(t).width, de = n.px + r, iz = n.px - r - an, y = n.py;
-        const s = [[de, y - 7 * z], [iz, y - 7 * z], [n.px - an / 2, y + r - 2], [n.px - an / 2, y - r - 13 * z], [de - 4, y + 3], [iz + 4, y + 3], [de - 4, y - 18 * z], [iz + 4, y - 18 * z]].find(([a, b]) => this.cabe(a, b, an, 14 * z, limpio));
+      const r = n.r * esc + 5, zurda = this.forma === 'red' && n.g?.c && n.x < n.g.c[0] - 2, poner = (t, limpio) => {       // en la red, el nombre sale hacia afuera de su isla
+        const an = g.measureText(t).width, de = n.px + r, iz = n.px - r - an, y = n.py, [u, v] = zurda ? [[iz, 4], [de, -4]] : [[de, -4], [iz, 4]];
+        const s = [[u[0], y - 7 * z], [v[0], y - 7 * z], [n.px - an / 2, y + r - 2], [n.px - an / 2, y - r - 13 * z], [u[0] + u[1], y + 3], [v[0] + v[1], y + 3], [u[0] + u[1], y - 18 * z], [v[0] + v[1], y - 18 * z]].find(([a, b]) => this.cabe(a, b, an, 14 * z, limpio));
         if (s) { pon(t, ...s, T.texto); puestos++; } return s;
       };
       // entero si cabe sin tapar puntos; si no, más corto. El que se toca va siempre, y en pantalla ancha también los tres más enlazados
@@ -344,7 +353,7 @@ class Mapa {
     }
   }
   avisos(T, alfa) {            // carpetas señaladas alrededor del cerebro, como en una lámina de anatomía
-    const { g, k, dx, dy, R, Ta, plan } = this, { grande } = this.op, z = T.z || 1, pocas = this.nodos.length <= 12, L = pocas ? this.nodos : plan.gs.filter(x => x.nombre), arriba = grande ? 64 : 8, abajo = this.h - (this.op.abajo || 0) - 10;
+    const { g, k, dx, dy, R, Ta, plan } = this, { grande } = this.op, z = T.z || 1, pocas = this.nodos.length <= 12, L = pocas ? this.nodos : plan.gs.filter(x => x.nombre), arriba = this.arriba + 8, abajo = this.h - (this.op.abajo || 0) - 10;
     const lista = L.map(o => { const e = o.notas ? o.guia ||= [...o.notas].sort((a, b) => hypot(a.x - o.c[0], a.y - o.c[1], a.z - o.c[2]) - hypot(b.x - o.c[0], b.y - o.c[1], b.z - o.c[2]))[0] : o, c = [e.x, e.y, e.z], q = [e.nx, e.ny, e.nz], x = c[0], y = c[1] - CY, z = c[2] - CZ; return { o, e, t: corta(o.nombre, 24), x: dx + k * (x * R[0] + y * R[1]), y: dy - k * (x * R[3] + y * R[4] + z * R[5]), f: q[0] * R[6] + q[1] * R[7] + q[2] * R[8], color: T.modo === 'luz' ? T.texto : T.grupo(o.notas ? o.notas[0] : o) }; });
     for (const a of lista) { const v = !a.e.atras && a.f > (a.o.va ? -.02 : .1) ? 1 : 0; a.o.va = v; a.o.aa = this.mueve ? (a.o.aa ?? 0) + (v - (a.o.aa ?? 0)) * .16 : v; if (abs(a.o.aa - v) > .02) this.quedan = true; }
     g.font = `600 ${(grande ? 14 : 13) * z}px ${T.titulo}`; g.textBaseline = 'middle';
@@ -382,7 +391,7 @@ class Mapa {
     this.dedos.set(ev.pointerId, [x, y]);
     if (this.pellizco && this.dedos.size === 2) { const s = this.separacion(), a = this.pellizco; this.dx += s[1] - a[1]; this.dy += s[2] - a[2]; this.pellizco = s; this.acercar(s[0] / (a[0] || 1), s[1], s[2]); this.movio = true; return; }
     if (!this.movio && hypot(x - this.ini[0], y - this.ini[1]) < 6) return;
-    if (!this.movio) { this.movio = true; if (this.tocado && this.forma === 'red' && this.op.grande) { this.cogido = this.tocado; this.al = .5; } }
+    if (!this.movio) { this.movio = true; if (this.tocado && this.forma === 'red' && this.op.grande) { const g = this.tocado.g; this.cogido = this.tocado; this.al = .5; this.movida = { N: g.notas, L: this.lazos.filter(l => l.a.g === g && l.b.g === g) }; for (const n of g.notas) n.vx = n.vy = 0; } }          // al arrastrar una nota se mueve solo su isla: el resto del mapa se queda quieto
     if (this.cogido) { this.cogido.x = (x - this.dx) / this.k; this.cogido.y = (y - this.dy) / this.k; this.pedir(); }
     else if (this.arrastra) {
       if (this.cuerpo) { this.az -= (x - p[0]) * .0078; this.el = entre(this.el + (y - p[1]) * (this.op.grande || ev.pointerType === 'mouse' ? .0065 : 0), -.5, 1.5); this.pausa = performance.now() + 3500; this.vg = 0; }

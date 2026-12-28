@@ -128,8 +128,8 @@ function todos() {
   const n = [], l = [], ps = delProyecto().filter(p => vistas.has(p.id)); ps.forEach((p, k) => { const [a, b] = puntosDe(vistas.get(p.id)); if (!vistas.get(p.id).n) return; for (const x of a) n.push({ ...x, id: p.id + '/' + x.id, pid: p.id, nombre: p.nombre, grupo: p.nombre, fg: k }); for (const [x, y] of b) l.push([p.id + '/' + x, p.id + '/' + y]); });
   return n.length > 12 ? [n, l] : null;
 }
-function dibujar(lienzo, { forma = 'cerebro', color = miColor, datos } = {}) {
-  dibujo?.destruir(); const t = datos || todos(); dibujo = new Mapa(lienzo, { forma, lineas: Formas.FORMAS[forma].lineas, mueve: !Gusto.quieto.matches, carta: !!datos || !t, tope: 8, abrir: n => n.pid && abrirProyecto(n.pid), tema: () => temaDe({ color: color() }) }); dibujo.datos(...(t || app.MUESTRA)); return dibujo;
+function dibujar(lienzo, { forma = 'cerebro', lineas = Formas.FORMAS[forma].lineas, color = miColor, datos } = {}) {
+  dibujo?.destruir(); const t = datos || todos(); dibujo = new Mapa(lienzo, { forma, lineas, mueve: !Gusto.quieto.matches, carta: !!datos || !t, tope: 8, abrir: n => n.pid && abrirProyecto(n.pid), tema: () => temaDe({ color: color() }) }); dibujo.datos(...(t || app.MUESTRA)); return dibujo;
 }
 const cifras = () => { const ps = delProyecto(), n = ps.reduce((s, p) => s + (vistas.get(p.id)?.n || 0), 0); return T('{0} y {1}', T.n(ps.length, '1 cerebro', '{0} cerebros'), T.n(n, '1 nota', '{0} notas')); };
 function pintarPersonalizar(v, op = {}) {
@@ -138,7 +138,7 @@ function pintarPersonalizar(v, op = {}) {
   const letra = opciones('letra', Object.fromEntries(Object.entries(LETRAS).map(([k, l]) => [k, l.nombre])), x.letra || 'clara', k => cambia({ letra: k }), T('Letra'), false, k => `font-family:${LETRAS[k].letra.replaceAll('"', "'")};font-size:${Math.round(16 * LETRAS[k].z)}px`);
   const modo = opciones('modo', MODOS, x.modo || 'auto', k => cambia(k !== 'oscuro' && aspecto().fondo === 'negro' ? { modo: k, fondo: 'blanco' } : { modo: k }), T('Luz')), color = colores('micolor', miColor(), k => { elegir({ color: k }); refrescar(); });
   const porte = h('input', { type: 'range', id: 'porte', min: .85, max: 1.5, step: .05, value: String(Gusto.tamano()), 'aria-label': T('Tamaño de la letra'), oninput: () => cambia({ [tam]: +porte.value }) });
-  const mueve = h('button.mueve', { type: 'button', role: 'switch', 'aria-checked': String(x.mueve !== false), 'aria-label': T('Movimiento'), onclick: () => { const si = aspecto().mueve === false; cambia({ mueve: si }); mueve.setAttribute('aria-checked', String(si)); dibujar(lienzo); } }, h('i'));
+  const mueve = h('button.mueve', { type: 'button', role: 'switch', 'aria-checked': String(x.mueve !== false), 'aria-label': T('Movimiento'), onclick: () => { const si = aspecto().mueve === false; cambia({ mueve: si }); mueve.setAttribute('aria-checked', String(si)); dibujar(lienzo, app.eleccionGrande()); } }, h('i'));
   const titulo = h('input', { id: 'titulo', autocomplete: 'off', maxlength: 40, placeholder: T('Tus cerebros'), value: x.titulo || '', oninput: () => cambia({ titulo: titulo.value.trim() }) });
   const yo = h('input', { id: 'minombre', autocomplete: 'off', maxlength: 40, value: persona().nombre || '', oninput: () => { const n = Gusto.nombreLimpio(yo.value); if (n) nombrar(n); } });
   const idioma = h('select', { id: 'idioma', onchange: () => { otro.hidden = idioma.value !== '+'; if (otro.hidden) hablar({ idioma: idioma.value }); else otro.focus(); } }, h('option', { value: '' }, T('El mismo de la app')), Object.entries(Idioma.NOMBRES).map(([k, t]) => h('option', { value: k }, t)), h('option', { value: '+' }, T('Otro…')));
@@ -162,14 +162,15 @@ function pintarPersonalizar(v, op = {}) {
     for (const [e, val] of [[letra, a.letra || 'clara'], [modo, a.modo || 'auto'], [color, miColor()]]) { const i = [...e.querySelectorAll('input[type=radio]')].find(q => q.value === val); if (i && !i.checked) i.checked = true; }
     const css = !!a.css; medida.replaceChildren(h('p', css ? T('Claude le hizo cambios a tu medida.') : T('¿Quieres algo que no está aquí? Claude puede cambiar cualquier cosa de cómo se ve, solo para ti.')), h('div.botones', css && h('button', { type: 'button', onclick: () => { const era = a.css; cambia({ css: '' }); aviso(T('Quitados.'), T('Deshacer'), () => cambia({ css: era })); } }, T('Quitarlos')), h('button', { type: 'button', onclick: original }, T('Volver al original')), h('a', { href: chat('/cloudflow ' + T('Quiero cambiar cómo se ve mi app:') + ' '), target: '_blank', rel: 'noopener' }, T('Pedírselo a Claude'))));
   };
-  vivo = firma(); refrescar(); dibujar(lienzo); v.scrollTop = op.y || 0;
+  vivo = firma(); refrescar(); dibujar(lienzo, app.eleccionGrande()); v.scrollTop = op.y || 0;       // todos los cerebros juntos, con la forma que tiene el cerebro grande
 }
 async function licencia(archivo, titulo) {
   try { const r = await fetch(archivo); if (!r.ok) throw 0; ventana(titulo, (await r.text()).split(/\n{2,}/).slice(1).map(t => h('p', t.replace(/\s*\n\s*/g, ' '))), { ancha: true }); } catch { aviso(T('No pude abrir la licencia. Revisa tu conexión.')); }
 }
 function original() {
-  const era = { color: miColor(), aspecto: { modo: 'auto', fondo: 'blanco', letra: 'clara', tamPc: 1, tamTel: 1, inicio: 'cerebros', mueve: true, titulo: '', css: '', ...aspecto() } };
-  elegir({ color: 'grafito', aspecto: { modo: 'auto', fondo: 'blanco', letra: 'clara', tamPc: 1, tamTel: 1, inicio: 'cerebros', mueve: true, titulo: '', css: '' } }); ir('personalizar', null, { y: $('vista').scrollTop }); aviso(T('Quedó como al principio.'), T('Deshacer'), () => { elegir(era); if (st.vista === 'personalizar') ir('personalizar', null, { y: $('vista').scrollTop }); });
+  const ORIGINAL = { modo: 'auto', fondo: 'blanco', letra: 'clara', tamPc: 1, tamTel: 1, inicio: 'cerebros', mueve: true, titulo: '', css: '', grande: 'cerebro', grandeLineas: 'curvas' };
+  const era = { color: miColor(), aspecto: { ...ORIGINAL, ...aspecto() } };
+  elegir({ color: 'grafito', aspecto: ORIGINAL }); ir('personalizar', null, { y: $('vista').scrollTop }); aviso(T('Quedó como al principio.'), T('Deshacer'), () => { elegir(era); if (st.vista === 'personalizar') ir('personalizar', null, { y: $('vista').scrollTop }); });
 }
 let relojNombre;
 /** Cambia el nombre, y también el título de su nota si todavía lo llevaba. */

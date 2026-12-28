@@ -36,7 +36,7 @@ from urllib.request import Request, urlopen
 RAIZ = Path(os.environ.get("CEREBRO_RAIZ") or Path(__file__).resolve().parent / "cerebro").resolve()
 
 TOPE_BAJADA = 4 * 1024 * 1024      # ningún archivo de la app pesa más que esto
-VERSION = 12            # la app instala este motor sola cuando el suyo es más viejo
+VERSION = 13            # la app instala este motor sola cuando el suyo es más viejo
 FORMATO = 1             # cómo están guardados los datos: es el mismo número de copias.js. Con datos más nuevos que él, el motor no escribe
 REPO = "Peepklas/cloudflow"
 ORIGEN = os.environ.get("CEREBRO_ORIGEN") or f"https://raw.githubusercontent.com/{REPO}"       # para probar sirve una carpeta con {rama}/app/
@@ -58,12 +58,16 @@ IDIOMAS = {"es": "español", "en": "inglés", "pt": "portugués"}
 TRATOS = {"tu": "de tú", "usted": "de usted", "vos": "de vos"}
 TONOS = {"directo": "directo y sin rodeos", "cercano": "cercano y con calidez", "paciente": "paso a paso, explicando simple", "formal": "formal"}
 LARGOS = {"corto": "Respuestas cortas.", "medio": "", "largo": "Respuestas con detalle."}
+FORMAS = {"red": "rectas", "cerebro": "curvas", "capas": "curvas", "cortes": "curvas", "malla": "rectas", "nube": "curvas", "neurona": "curvas", "arbol": "curvas", "circulo": "fibras", "arcos": "curvas"}        # cada forma y sus líneas de siempre. Las mismas están en formas.js
+LINEAS = ["rectas", "curvas", "fibras", "circuito", "punteadas"]
 OPCIONES = {        # clave: (dónde se guarda, valores que acepta)
     "nombre": ("persona", None), "idioma": ("persona", None), "trato": ("persona", list(TRATOS)), "tono": ("persona", list(TONOS)), "largo": ("persona", list(LARGOS)),
     "modo": ("aspecto", ["auto", "claro", "oscuro"]), "fondo": ("aspecto", ["blanco", "crema", "gris", "negro", "color"]),
     "letra": ("aspecto", ["clara", "redonda", "libro", "maquina", "facil", "mano", "sistema"]), "tam_pc": ("aspecto", (.85, 1.5)), "tam_tel": ("aspecto", (.85, 1.5)),
     "inicio": ("aspecto", ["cerebros", "ultimo"]), "mueve": ("aspecto", ["si", "no"]), "titulo": ("aspecto", None), "color": ("", None),
-    "lengua": ("", ["es", "en", "pt"]), "avisos": ("persona", ["si", "no"])}
+    "lengua": ("", ["es", "en", "pt"]), "avisos": ("persona", ["si", "no"]),
+    "grande": ("aspecto", list(FORMAS)), "grande_lineas": ("aspecto", LINEAS)}        # la forma y las líneas del cerebro grande
+EN_LA_APP = {"tam_pc": "tamPc", "tam_tel": "tamTel", "grande_lineas": "grandeLineas"}        # cómo se llama cada clave en la app, cuando no se llama igual
 TOPE_CSS = 6000
 
 # Carpetas que no son "lo vigente": se buscan solo con --historia. Se llaman igual en todos los idiomas; la app las muestra traducidas
@@ -1341,7 +1345,9 @@ def gusto(pares: list[str], regla: str | None = None, cambia: str | None = None,
                 raise Aviso(f"«{k}» puede ser: {', '.join(vale)}.")
         revisar_texto(str(v))
         v = {"si": True, "no": False}.get(v, v) if k in ("mueve", "avisos") else v
-        (d.setdefault(donde, {}) if donde else d)[{"tam_pc": "tamPc", "tam_tel": "tamTel"}.get(k, k)] = v
+        (d.setdefault(donde, {}) if donde else d)[EN_LA_APP.get(k, k)] = v
+        if k == "grande" and not any(plano(x.partition("=")[0].strip()) == "grande_lineas" for x in pares):
+            d["aspecto"]["grandeLineas"] = FORMAS.get(v, "")        # al cambiar de forma vuelven sus líneas de siempre, igual que en la app
         hecho.append(f"{k}: {v if v != '' else 'sin preferencia'}")
     if css is not None:
         t = leer(Path(css)).strip() if css.strip() and len(css) < 260 and Path(css).is_file() else css.strip()
@@ -1380,13 +1386,16 @@ def gusto(pares: list[str], regla: str | None = None, cambia: str | None = None,
         return f"Al gusto de {quien()}: " + "; ".join(hecho) + ". Vale en todos sus cerebros. Falta «llevar»."
 
     p, a = d.get("persona") or {}, d.get("aspecto") or {}
+    grande = a.get("grande") if a.get("grande") in FORMAS else "cerebro"
     ahora = {"color": d.get("color", ""), "tam_pc": a.get("tamPc", 1), "tam_tel": a.get("tamTel", 1), "mueve": "no" if a.get("mueve") is False else "si",
-             "lengua": d.get("lengua") or "es", "avisos": "no" if p.get("avisos") is False else "si"}
+             "lengua": d.get("lengua") or "es", "avisos": "no" if p.get("avisos") is False else "si",
+             "grande": grande, "grande_lineas": a.get("grandeLineas") if a.get("grandeLineas") in LINEAS else FORMAS[grande]}
     fila = lambda k: f"- {k} = {ahora.get(k, p.get(k) or a.get(k) or '') or 'sin elegir'}" + (
         f"  (de {v[0]} a {v[1]})" if isinstance(v := OPCIONES[k][1], tuple) else f"  ({', '.join(v)})" if v else f"  ({', '.join(COLORES)}, o uno como #7a1fa2)" if k == "color" else "")
     return "\n".join([
         f"# Al gusto de {quien()}", "", "Cómo le habla Claude:", *(fila(k) for k in ("nombre", "idioma", "trato", "tono", "largo")), "",
-        "La app («lengua» es su idioma; «avisos», si quiere saber de versiones nuevas):", *(fila(k) for k in ("lengua", "avisos", "modo", "fondo", "letra", "tam_pc", "tam_tel", "color", "titulo", "inicio", "mueve")),
+        "La app («lengua» es su idioma; «avisos», si quiere saber de versiones nuevas; «grande» y «grande_lineas», la forma y las líneas del cerebro grande de la portada):",
+        *(fila(k) for k in ("lengua", "avisos", "modo", "fondo", "letra", "tam_pc", "tam_tel", "color", "titulo", "inicio", "mueve", "grande", "grande_lineas")),
         f"- estilos a medida = {str(len(a['css'])) + ' caracteres' if a.get('css') else 'ninguno'}", "",
         "Sus reglas:", *([l for l in leer(f).split("\n") if re.match(r"[-*+] ", l)] if f.exists() else ["- ninguna todavía"]), "",
         "Se cambia así: gusto tono=directo letra=libro · gusto --regla \"…\" · --regla \"…\" --cambia \"pedazo de la vieja\" · --quita \"pedazo\" · --css archivo.css (o --css \"\" para quitarlos).",

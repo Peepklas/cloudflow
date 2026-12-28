@@ -24,13 +24,14 @@ jobs:
       - run: python3 motor/probar.py
       - run: node pruebas/iguales.js
       - run: node pruebas/segura.js
+      - run: node pruebas/red.js
   app:
     name: La app en un navegador
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        parte: [idiomas nueva, notas copias versiones, grande juntos, medidas]
+        parte: [idiomas nueva, notas copias versiones, grande juntos, medidas red]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -109,10 +109,12 @@ h1,h2,h3,h4{font-family:var(--titulo);line-height:1.12;letter-spacing:-.01em;tex
 .hallado>span:not(.de),.hallado small{grid-column:2/-1;color:var(--gris);font-size:calc(14.5px*var(--z));overflow-wrap:anywhere}
 .mas-hondo{margin:8px 12px 0;height:40px;padding:0 15px 0 12px;border-radius:10px;background:var(--suave);font-size:calc(15px*var(--z))}.mas-hondo:hover{background:var(--raya)}
 .macro{--noche:light-dark(#1a1722,#0d0b11);flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
-.lamina-grande{position:relative;background:var(--noche);color:#fff;min-height:clamp(330px,62vh,640px);overflow:hidden}
-.lamina-grande canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
-.cuenta-grande{position:absolute;left:clamp(18px,3.4vw,44px);top:16px;margin:0;font-size:calc(14.5px*var(--z));color:#ffffffc7;pointer-events:none}
-.macro .ficha{bottom:14px;background:#fff;color:#19151f;box-shadow:0 8px 30px #00000059}.macro .ficha small{display:block;font-size:calc(13.5px*var(--z));opacity:.7}.macro .ficha button{background:#19151f;color:#fff}
+.lamina-grande{position:relative;background:var(--noche);color:#fff;min-height:clamp(330px,62vh,640px);overflow:hidden;container-type:inline-size}
+.lamina-grande>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.macro .controles{left:clamp(18px,3.4vw,44px);top:10px;right:14px;align-items:center;justify-content:space-between}
+.macro .cuenta-grande{margin:0;font-size:calc(14.5px*var(--z));color:#ffffffc7;pointer-events:none}
+.macro .abre{background:#ffffff26;color:#fff}.macro .abre[aria-expanded=true]{background:#fff;color:#19151f}.macro .formas{color:var(--tinta)}
+.macro .ficha{bottom:calc(14px + var(--panel,0px));background:#fff;color:#19151f;box-shadow:0 8px 30px #00000059}.macro .ficha small{display:block;font-size:calc(13.5px*var(--z));opacity:.7}.macro .ficha button{background:#19151f;color:#fff}
 .indice{background:var(--suave);padding:22px clamp(16px,2.2vw,26px) 26px}
 .indice h2{font-size:calc(23px*var(--z));margin:0 0 6px}.indice>.nota-chica{margin-bottom:14px;max-width:52ch}
 .rama{margin-inline-start:calc(var(--hondo,0)*20px);border-top:1px solid var(--raya)}

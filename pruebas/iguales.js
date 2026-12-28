@@ -31,6 +31,9 @@ let mal = 0, van = 0; const ok = (cumple, dice) => { van++; if (!cumple) { mal++
   const nombres = ['Ana', ' José  Luis (papá) ', 'a|b,c;d:e', '"X" <b>', 'x'.repeat(60), 'Zoë_#1', "O'Higgins", 'María\\José/', '']; igual(nombres.map(Gusto.nombreLimpio), py('print(json.dumps([c.nombre_limpio(x) for x in d]))', nombres), 'nombres limpios');
   const op = py('print(json.dumps({"color":c.COLORES,**{k:list(v[1]) for k,v in c.OPCIONES.items() if v[1] and not isinstance(v[1],str)}}))'), DE = { color: 'COLORES', modo: 'MODOS', fondo: 'FONDOS', letra: 'LETRAS', trato: 'TRATOS', tono: 'TONOS', largo: 'LARGOS' };
   for (const k in DE) igual(orden(Object.keys(Gusto[DE[k]])), orden(op[k]), `opciones de ${k}`);
+  // las formas y las líneas del cerebro grande, que el motor también deja elegir
+  corre('formas.js'); const fl = py('print(json.dumps([c.FORMAS, c.LINEAS, c.OPCIONES["grande"][1], c.OPCIONES["grande_lineas"][1]]))');
+  igual(Object.entries(Formas.FORMAS).map(([k, f]) => [k, f.lineas]), Object.entries(fl[0]), 'formas y sus líneas'); igual(Object.keys(Formas.LINEAS), fl[1], 'tipos de línea'); igual(Object.keys(Formas.FORMAS), fl[2], 'formas que acepta gusto'); igual(Object.keys(Formas.LINEAS), fl[3], 'líneas que acepta gusto');
   // colores que se leen, también los que inventa cada persona
   for (const [k, [a, b]] of Object.entries(Gusto.COLORES)) { ok(Gusto.contraste(a, '#ffffff') >= 5.5, `${k} con letra blanca`); ok(Gusto.contraste(a, b) >= 4.6, `${k} con su acento`); ok(Gusto.contraste(b, '#17131f') >= 9, `texto sobre el acento de ${k}`); }
   for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) { const x = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''), [p, q] = Gusto.par(x); ok(Gusto.contraste(p, '#ffffff') >= 6.5 && Gusto.contraste(p, q) >= 4.5 && Gusto.contraste(q, '#17131f') >= 9, `el color ${x} queda ilegible`); }

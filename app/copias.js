@@ -5,7 +5,7 @@
 //   proyectos/nucleo.novedad   {version, act}                Claude vio que hay una más nueva
 //   proyectos/nucleo.formato   cómo están guardados los datos. Si cambia, PASOS los convierte y deja lo anterior en respaldos/
 {
-const VERSION = '1.2.0', FORMATO = 1, REPO = 'https://github.com/Peepklas/cloudflow';
+const VERSION = '1.2.1', FORMATO = 1, REPO = 'https://github.com/Peepklas/cloudflow';
 const { h } = Md, { idDe, plano, limpiarNombre, nombreDe, palabra, separar } = Texto;
 
 // ---------------------------------------------------------------- cuando cambia cómo se guardan los datos

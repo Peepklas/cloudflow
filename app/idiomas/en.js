@@ -1055,6 +1055,10 @@ Idioma.agregar('en', {
     "Mosaic",
   "Cerebro grande":
     "Big brain",
+  "Forma del cerebro grande":
+    "Shape of the big brain",
+  "Forma y líneas del cerebro grande":
+    "Shape and lines of the big brain",
   "Calza por su nombre.":
     "It matches by its name.",
   "Buscar también dentro de las notas":

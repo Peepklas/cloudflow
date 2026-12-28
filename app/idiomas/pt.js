@@ -1055,6 +1055,10 @@ Idioma.agregar('pt', {
     "Mosaico",
   "Cerebro grande":
     "Cérebro grande",
+  "Forma del cerebro grande":
+    "Forma do cérebro grande",
+  "Forma y líneas del cerebro grande":
+    "Forma e linhas do cérebro grande",
   "Calza por su nombre.":
     "Combina pelo nome.",
   "Buscar también dentro de las notas":

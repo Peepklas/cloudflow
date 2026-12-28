@@ -26,7 +26,7 @@ Abres un cerebro y Claude sabe en qué iban: qué se decidió, qué falta y qué
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/es-cerebros.webp" alt="La portada: los cerebros de una tienda de plantas, su feria, una tesis, un viaje y un pódcast, cada uno con su color"><p><b>Un cerebro para cada proyecto</b><br>Cada uno con su color y su forma. Claude lee solo el que eliges, así no mezcla cosas.</p></td>
-<td width="50%" valign="top"><img src="docs/imagenes/es-grande.webp" alt="El cerebro grande: cada cerebro es una zona con su color y su nombre, y al lado está el índice general, con un cerebro dentro de otro"><p><b>Todos juntos en un cerebro grande</b><br>Cada cerebro es una zona y cada nota, un punto. Un cerebro puede ir dentro de otro: lo del de arriba también vale en los de adentro.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/es-grande.webp" alt="El cerebro grande: cada cerebro es una zona con su color y su nombre; al lado, el índice general con un cerebro dentro de otro, y abajo, las formas que puede tomar"><p><b>Todos juntos en un cerebro grande</b><br>Cada cerebro es una zona y cada nota, un punto. Un cerebro puede ir dentro de otro: lo del de arriba también vale en los de adentro.</p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/es-busca-todo.webp" alt="Buscar «feria» en todos los cerebros: cuatro notas de tres cerebros, con sus puntos marcados en el cerebro grande"><p><b>Busca en todos a la vez</b><br>Escribes una palabra en la portada y te dice en qué cerebro y en qué nota está. Claude usa el mismo índice para saber dónde buscar.</p></td>
@@ -37,7 +37,7 @@ Abres un cerebro y Claude sabe en qué iban: qué se decidió, qué falta y qué
 <td width="50%" valign="top"><img src="docs/imagenes/es-buscar.webp" alt="Una búsqueda en el cerebro de la tesis, con la palabra marcada dentro de cada nota"><p><b>Encuentra todo al instante</b><br>Dentro de un cerebro, busca por título o dentro de las notas, con la palabra marcada.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/imagenes/es-mapa.webp" alt="El mapa cambia de forma: neurona, árbol, círculo y un cerebro en 3D que se gira con el puntero"><p><b>Tus ideas en un mapa 3D</b><br>Diez formas y cinco tipos de línea para ver cómo se conectan tus notas.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/es-mapa.webp" alt="El mapa cambia de forma: neurona, árbol, círculo y un cerebro en 3D que se gira con el puntero"><p><b>Tus ideas en un mapa 3D</b><br>Diez formas y cinco tipos de línea para ver cómo se conectan tus notas. El cerebro grande también cambia de forma.</p></td>
 <td width="50%" valign="top"><img src="docs/imagenes/es-personalizar.webp" alt="La pantalla Personalizar con el tema Cuaderno elegido"><p><b>Déjala a tu manera</b><br>Ocho temas, luz, fondo y letra. También eliges cómo quieres que Claude te hable.</p></td>
 </tr>
 </table>

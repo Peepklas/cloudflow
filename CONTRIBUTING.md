@@ -22,6 +22,7 @@ Don't post your own notes, names or anyone's details. If you send a screenshot, 
    python3 motor/probar.py          # the program Claude uses
    node pruebas/iguales.js          # the app and that program think alike
    node pruebas/segura.js           # nothing sends the notes anywhere else
+   node pruebas/red.js              # the “Network” shape keeps every folder in its own area
    pip install playwright && playwright install chromium      # once
    python3 herramientas/armar.py    # brings the app up to date with your change
    python3 pruebas/probar_app.py    # the app, in a real browser

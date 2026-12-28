@@ -26,7 +26,7 @@ Open a brain and Claude knows where you left off: what was decided, what is miss
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/en-cerebros.webp" alt="The cover: the brains of a plant shop, its market stall, a thesis, a trip and a podcast, each with its own color"><p><b>A brain for every project</b><br>Each with its own color and shape. Claude reads only the one you choose, so nothing gets mixed up.</p></td>
-<td width="50%" valign="top"><img src="docs/imagenes/en-grande.webp" alt="The big brain: each brain is a zone with its own color and name, next to the general index, where one brain sits inside another"><p><b>All of them in one big brain</b><br>Each brain is a zone and each note is a dot. A brain can sit inside another: what the one above holds also applies to the ones inside.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-grande.webp" alt="The big brain: each brain is a zone with its own color and name; next to it, the general index, where one brain sits inside another, and below, the shapes it can take"><p><b>All of them in one big brain</b><br>Each brain is a zone and each note is a dot. A brain can sit inside another: what the one above holds also applies to the ones inside.</p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/en-busca-todo.webp" alt="Searching “market” in all the brains: four notes from three brains, with their dots highlighted on the big brain"><p><b>Search them all at once</b><br>Type a word on the cover and it tells you which brain and which note it is in. Claude uses the same index to know where to look.</p></td>
@@ -37,7 +37,7 @@ Open a brain and Claude knows where you left off: what was decided, what is miss
 <td width="50%" valign="top"><img src="docs/imagenes/en-buscar.webp" alt="A search in the thesis brain, with the word highlighted inside each note"><p><b>Find anything instantly</b><br>Inside a brain, search by title or inside the notes, with the word highlighted.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/imagenes/en-mapa.webp" alt="The map changes shape: neuron, tree, circle and a 3D brain that turns with the pointer"><p><b>Your ideas on a 3D map</b><br>Ten shapes and five line styles to see how your notes connect.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-mapa.webp" alt="The map changes shape: neuron, tree, circle and a 3D brain that turns with the pointer"><p><b>Your ideas on a 3D map</b><br>Ten shapes and five line styles to see how your notes connect. The big brain changes shape too.</p></td>
 <td width="50%" valign="top"><img src="docs/imagenes/en-personalizar.webp" alt="The Personalize screen with the Notebook theme chosen"><p><b>Make it your own</b><br>Eight themes, light, background and font. You also choose how Claude talks to you.</p></td>
 </tr>
 </table>

@@ -560,6 +560,21 @@ class ParaCadaPersona(Base):
         self.falla("uno de estos", c.gusto, ["color=rosado"]); self.falla("un número", c.gusto, ["tam_pc=grande"]); self.falla("no puede quedar vacío", c.gusto, ["nombre= "])
         t = c.gusto([])
         self.assertIn("- modo = oscuro  (auto, claro, oscuro)", t); self.assertIn("- Siempre en español.", t); self.assertIn("- mueve = si", t)
+        self.assertIn("- grande = cerebro  (red, cerebro, capas, cortes, malla, nube, neurona, arbol, circulo, arcos)", t); self.assertIn("- grande_lineas = curvas  (rectas, curvas, fibras, circuito, punteadas)", t)
+
+    def test_gusto_cambia_la_forma_del_cerebro_grande(self):
+        """La forma y las líneas del cerebro grande van con el aspecto: se cambian igual que en la app, y lo demás queda como estaba."""
+        c.gusto(["modo=oscuro"]); r = c.gusto(["grande=Árbol"])
+        self.assertIn("grande: arbol", r); a = c.ficha("nucleo")["aspecto"]
+        self.assertEqual((a["grande"], a["grandeLineas"], a["modo"]), ("arbol", "curvas", "oscuro"))
+        c.gusto(["grande_lineas=Circuito"]); a = c.ficha("nucleo")["aspecto"]; self.assertEqual((a["grande"], a["grandeLineas"]), ("arbol", "circuito"))
+        c.gusto(["grande=círculo"]); a = c.ficha("nucleo")["aspecto"]; self.assertEqual((a["grande"], a["grandeLineas"]), ("circulo", "fibras"), "al cambiar de forma vuelven sus líneas de siempre")
+        for pares in (["grande=malla", "grande_lineas=punteadas"], ["grande_lineas=punteadas", "grande=malla"]):
+            c.gusto(["grande=cerebro"]); c.gusto(pares); a = c.ficha("nucleo")["aspecto"]; self.assertEqual((a["grande"], a["grandeLineas"]), ("malla", "punteadas"), "si se piden las dos cosas, valen las dos")
+        t = c.gusto([]); self.assertIn("- grande = malla", t); self.assertIn("- grande_lineas = punteadas", t)
+        self.falla("puede ser: red, cerebro", c.gusto, ["grande=estrella"]); self.falla("puede ser: rectas", c.gusto, ["grande_lineas=gruesas"])
+        c.gusto(["grande="]); a = c.ficha("nucleo")["aspecto"]; self.assertEqual((a["grande"], a["grandeLineas"]), ("", "")); self.assertIn("- grande = cerebro", c.gusto([]))
+        self.assertEqual(list(c.FORMAS), c.OPCIONES["grande"][1]); self.assertTrue(set(c.FORMAS.values()) <= set(c.LINEAS))
 
     def test_reglas(self):
         c.gusto([], regla="No usar emojis")

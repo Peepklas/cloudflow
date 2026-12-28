@@ -17,7 +17,7 @@ const { h, icono, fecha, pintar, pelar, resaltar } = Md;
 const $ = id => document.getElementById(id);
 const { COLORES, par, quieto } = Gusto;
 const CARPETAS = [['#0d7a68', '#5bdcc0'], ['#a86400', '#f3bd56'], ['#4a7a0c', '#acd95f'], ['#1565b8', '#74b7ff'], ['#6d3bc4', '#bba0ff'], ['#c0332b', '#ff8f85'], ['#ad2a7e', '#f58ccb'], ['#5b6470', '#b3bcc8']];
-const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 12;      // MOTOR es la VERSION de motor/cerebro.txt
+const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 13;      // MOTOR es la VERSION de motor/cerebro.txt
 const PARTEN = ['cerebro', 'malla', 'capas', 'nube', 'cortes', 'neurona'];      // la forma de cada cerebro nuevo, para que no se vean iguales
 
 const st = { pid: null, vista: 'cerebros', nota: null, pila: [], pos: -1, abiertas: null, mapaPor: 'carpeta', hilo: [], yo: null };
@@ -367,16 +367,39 @@ function temaGrande(caja) {
   const de = n => { const c = par(proyectos.get(n.pid)?.color)[0], t = TONOS[(turnos.get(n.pid) || 0) % TONOS.length], k = c + t; if (!tintes.has(k)) tintes.set(k, color(`color-mix(in oklab,${c} ${t}%,#fff)`)); return tintes.get(k); };
   return { ...cacheGrande, modo: 'carpeta', linea: '#ffffff', acento: '#ffffff', hilo: '#ffffff', hiloA: .2, dentro: .9, lazoFuerte: '#ffffff', texto: '#ffffff', grupo: de, nodo: de, fuerza: [.08, .34, .62, .92] };
 }
+/** La forma y las líneas del cerebro grande. Las elige la persona, van con su aspecto y por eso valen en todos sus aparatos. */
+function eleccionGrande() {
+  const a = aspecto(), forma = typeof a.grande === 'string' && a.grande in Formas.FORMAS ? a.grande : 'cerebro';
+  return { forma, lineas: typeof a.grandeLineas === 'string' && a.grandeLineas in Formas.LINEAS ? a.grandeLineas : Formas.FORMAS[forma].lineas };
+}
 /** La portada como un solo cerebro: cada cerebro es una zona, cada nota un punto, y al lado el índice general. */
 function pintarGrande(nuevo) {
   const lienzo = h('canvas', { role: 'img', 'aria-label': T('El cerebro grande: todos tus cerebros en uno') }), ficha = h('div.ficha', { hidden: true }), cuenta = h('p.cuenta-grande'), indice = h('div.indice');
-  const e = h('section.macro', h('div.lamina-grande', lienzo, cuenta, ficha), indice), ir2 = n => crecer(n.pid, () => n.nota ? abrirEn(n.pid, { id: n.nota }) : abrirProyecto(n.pid));
-  let sel = null, sobre = null; st.ramas ||= new Set();
+  // se le cambia la forma igual que al mapa de un cerebro: las mismas formas y líneas, con miniaturas hechas con los cerebros de verdad
+  const cambiar = c => elegir({ aspecto: c }), [mw, mh] = [86, 60];
+  const tira = h('div.tira', { role: 'group', 'aria-label': T('Forma del cerebro grande') }, Object.entries(Formas.FORMAS).map(([id, f]) => h('button.forma', { type: 'button', 'data-forma': id, onclick: () => cambiar({ grande: id, grandeLineas: f.lineas }) }, h('canvas', { 'aria-hidden': 'true' }), h('span', f.nombre))));
+  const tipos = h('div.tipos', { role: 'group', 'aria-label': T('Tipo de línea') }, h('span', T('Líneas')), Object.entries(Formas.LINEAS).map(([id, t]) => h('button', { type: 'button', 'data-lineas': id, onclick: () => cambiar({ grandeLineas: id }) }, icono(id, 22), t)));
+  const panel = h('div.formas', { role: 'region', 'aria-label': T('Forma y líneas del cerebro grande'), hidden: true }, tira, h('div.fila-lineas', tipos, h('button.cerrar', { type: 'button', onclick: () => abrir(false) }, T('Listo'))));
+  const boton = h('button.abre', { type: 'button', 'aria-expanded': 'false', onclick: () => abrir(panel.hidden) }, icono('forma', 22), T('Forma'));
+  const lamina = h('div.lamina-grande', lienzo, h('div.controles', cuenta, boton), panel, ficha);
+  const e = h('section.macro', lamina, indice), ir2 = n => crecer(n.pid, () => n.nota ? abrirEn(n.pid, { id: n.nota }) : abrirProyecto(n.pid));
+  let sel = null, sobre = null, ultimos = [[], []], minis = []; st.ramas ||= new Set();
+  const marcar = () => { const c = eleccionGrande(); lamina.dataset.forma = c.forma; lamina.dataset.lineas = c.lineas; for (const b of tira.children) b.setAttribute('aria-pressed', String(b.dataset.forma === c.forma)); for (const b of tipos.querySelectorAll('[data-lineas]')) b.setAttribute('aria-pressed', String(b.dataset.lineas === c.lineas)); return c; };
+  const llenar = () => {       // las miniaturas, una por una para no trabar
+    if (panel.hidden) return; if (!window.Cerebros) return addEventListener('cerebros', llenar, { once: true });
+    let [ns, ls] = ultimos; if (ns.length > 90) { const c = new Map(); for (const [a, b] of ls) { c.set(a, (c.get(a) || 0) + 1); c.set(b, (c.get(b) || 0) + 1); } ns = [...ns].sort((a, b) => (c.get(b.id) || 0) - (c.get(a.id) || 0)).slice(0, 90); }
+    const cola = [...tira.children], mias = minis = [], sigue = () => { const b = cola.shift(); if (!b || !panel.isConnected || minis !== mias) return; if (ns.length) mias.push(Mapa.mini(b.firstChild, mw, mh, { forma: b.dataset.forma, tema: () => temaGrande(e) }, [ns, ls])); setTimeout(sigue); }; sigue();
+  };
+  const abrir = si => {
+    st.formaGrande = si; panel.hidden = !si; boton.setAttribute('aria-expanded', String(si)); const alto = si ? panel.offsetHeight + 12 : 0; lamina.style.setProperty('--panel', alto + 'px'); m.espacio(18 + alto);
+    if (si) { llenar(); const b = tira.querySelector('[aria-pressed=true]'); if (b) tira.scrollLeft = b.offsetLeft - (tira.clientWidth - b.offsetWidth) / 2; }
+  };
+  tira.addEventListener('wheel', ev => { if (!ev.deltaX && tira.scrollWidth > tira.clientWidth) { tira.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });
   const verFicha = () => {
     const n = sobre || sel; ficha.hidden = !n; if (!n) return; const p = proyectos.get(n.pid), c = n.c, carpeta = c && carpetaDe(c[0]);
     ficha.replaceChildren(h('div', h('b', n.nombre || nombreDeCerebro(p)), h('span', [linajeDe(p), carpeta && rotulo(carpeta).replaceAll('/', ' › ')].filter(Boolean).join(' › ')), c?.[2] && h('span', c[2]), c?.[3]?.length > 0 && h('small', c[3].slice(0, 5).join(' · '))), h('button', { type: 'button', onclick: () => ir2(n) }, T('Abrir')));
   };
-  const m = new Mapa(lienzo, { forma: 'cerebro', lineas: 'curvas', mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: '', abajo: 18, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; verFicha(); }, mirar: n => { sobre = n; verFicha(); } });
+  const m = new Mapa(lienzo, { ...marcar(), mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: miNombre(), arriba: 50, abajo: 18, junto: true, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; verFicha(); }, mirar: n => { sobre = n; verFicha(); } });
   const rama = ({ p, hondo }) => {
     const cs = conceptosDe(p.id), d = h('details.rama', { open: st.ramas.has(p.id) },
       h('summary', puntoDe(p), h('b', nombreDeCerebro(p)), h('span', cs ? cs.length ? T.n(cs.length, '1 concepto', '{0} conceptos') : T('Sin conceptos todavía') : T('Leyendo…'))),
@@ -386,11 +409,16 @@ function pintarGrande(nuevo) {
   };
   const pon = () => {
     const datos = grafoGrande(), filas = [{ p: proyectos.get('nucleo'), hondo: 0 }, ...enFamilias()].filter(x => enUso(x.p)), n = filas.reduce((s, x) => s + (conceptosDe(x.p.id)?.length || 0), 0);
-    sel = sobre = null; verFicha(); m.datos(...datos); galeria?.destacar?.();
+    sel = sobre = null; verFicha(); m.datos(...datos); ultimos = datos; llenar(); galeria?.destacar?.();
     cuenta.textContent = T('{0} y {1}.', T.n(delProyecto().filter(enUso).length, '1 cerebro', '{0} cerebros'), T.n(n, '1 concepto', '{0} conceptos'));
     indice.replaceChildren(h('h2', T('Índice general')), h('p.nota-chica', T('Se arma solo con lo que tiene cada cerebro. Claude lo lee para saber dónde está cada cosa sin abrirlos todos.')), ...filas.map(rama), nuevo);
   };
-  pon(); return { e, mapa: m, pon };
+  pon();
+  return { e, mapa: m, pon,
+    /** Lo elegido cambió, aquí o en otro aparato: el dibujo pasa de una forma a la otra. */
+    forma: () => { m.poner(marcar()); for (const x of minis) x.pintar(); },
+    /** Ya está en la pantalla: si el panel estaba abierto antes de dibujar de nuevo la portada, sigue abierto. */
+    listo: () => { if (st.formaGrande) abrir(true); } };
 }
 /** Busca dentro de las notas de todos los cerebros. Las lee una sola vez, mientras la portada siga abierta. */
 async function buscarHondo(q, caja) {
@@ -442,7 +470,7 @@ function pintarCerebros(v, op = {}) {
       nuc && h('article.cer', h('button.entra', { type: 'button', onclick: () => abrirProyecto('nucleo') }, h('b', T('Núcleo')), h('span', T('Lo que sirve en todos tus proyectos. Claude lo tiene siempre a mano.')))),
       nuc && alInstalar(h('article.cer.instala', h('button.entra', { type: 'button' }, h('b', T('Instalar en este computador')), h('span', T('Queda como un programa, con su ventana y su ícono.'))))),
       borrados.length > 0 && h('button.borrados', { type: 'button', onclick: () => cerebrosBorrados() }, T.n(borrados.length, '1 cerebro borrado', '{0} cerebros borrados')))));
-  v.scrollTop = op.y || 0; galeria.alDia(); let i = 0; for (const c of cartas.values()) { c.decir(); setTimeout(c.dibujar, 60 * i++); }
+  v.scrollTop = op.y || 0; galeria.alDia(); g.grande?.listo(); let i = 0; for (const c of cartas.values()) { c.decir(); setTimeout(c.dibujar, 60 * i++); }
   if (busca.value.trim()) hallar(); if (foco) { busca.focus(); busca.setSelectionRange(...foco); }
   vigilar();
 }
@@ -952,7 +980,7 @@ function pintarDeNuevo() { if (ed) return; soltarMapa(); if (st.pid && !DE_TODOS
 function alGusto() {
   if (proyectos.has('nucleo') && !st.muestra) hablarEn(nucleo().lengua || 'es');       // los datos de antes de que hubiera idiomas están en español
   const s = JSON.stringify([persona().nombre, miColor(), aspecto()]); if (s === gustoPuesto) return; gustoPuesto = s;
-  Gusto.poner(aspecto()); Md.firman(miNombre()); if (DE_TODOS.includes(st.vista)) pintarse(miColor()); retema();
+  Gusto.poner(aspecto()); Md.firman(miNombre()); if (DE_TODOS.includes(st.vista)) pintarse(miColor()); galeria?.grande?.forma(); retema();
 }
 document.fonts?.addEventListener?.('loadingdone', () => retema());
 let dejarYo = null, yoEn = '';
@@ -1028,7 +1056,7 @@ async function arrancar(antes) {
   verMuestra('visita');
 }
 const C = Copias.pantalla({ st, proyectos, nucleo, persona, escribir, aviso, ventana, porQue, miNombre, mem, ir, hoy, CLAVE, db: () => db, bajadas: () => bajadas, assets: () => assets, enlace: () => P.enlace, chat: t => P.chat(t), copiar: (t, dice) => P.copiar(t, dice) });
-const P = Personal({ C, sinNombre, hablarEn, $, st, proyectos, vistas, nucleo, persona, aspecto, miColor, miNombre, miNota, mio, elegir, escribir, aviso, ventana, porQue, ir, hoy, delProyecto, temaDe, puntosDe, dialogoCerebro, crearCerebro, abrirProyecto, libre, textoNucleo, instalarMotor, ponerSkill, alGusto, verMuestra, dejarMuestra, alInstalar, CLAVE, MUESTRA, alCambiarYo: null });
+const P = Personal({ C, sinNombre, hablarEn, $, st, proyectos, vistas, nucleo, persona, aspecto, miColor, miNombre, miNota, mio, elegir, escribir, aviso, ventana, porQue, ir, hoy, delProyecto, temaDe, puntosDe, dialogoCerebro, crearCerebro, abrirProyecto, libre, textoNucleo, instalarMotor, ponerSkill, alGusto, verMuestra, dejarMuestra, alInstalar, eleccionGrande, CLAVE, MUESTRA, alCambiarYo: null });
 window.claude?.hot?.snapshot?.(() => ({ pid: st.pid, vista: st.vista, nota: st.nota, hilo: st.hilo.filter(t => t.fin).map(({ q, r }) => ({ q, r })) }));
 if (window.claude?.hot?.ready) claude.hot.ready(arrancar); else arrancar(window.claude?.hot?.data ?? {});
 }
