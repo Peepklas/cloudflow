@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [idiomas nueva, notas copias versiones, grande juntos modelo, medidas red, zoom icono]
+        parte: [idiomas nueva, notas copias versiones, grande juntos modelo, medidas red, zoom icono ficha]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

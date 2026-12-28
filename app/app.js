@@ -374,6 +374,8 @@ function eleccionGrande() {
   const a = aspecto(), forma = typeof a.grande === 'string' && a.grande in Formas.FORMAS ? a.grande : 'cerebro';
   return { forma, lineas: typeof a.grandeLineas === 'string' && a.grandeLineas in Formas.LINEAS ? a.grandeLineas : Formas.FORMAS[forma].lineas };
 }
+/** La ficha de un punto va abajo. Si ahí lo taparía, va arriba: encima del punto le quita el mouse, y se abriría y cerraría sin parar. */
+function ubicarFicha(ficha, m, n) { ficha.classList.toggle('alta', n.py > m.h - (m.op.abajo || 0) - ficha.offsetHeight - 34 && Math.abs(n.px - m.w / 2) < ficha.offsetWidth / 2 + 24); }
 let rodada = -1e4; $('vista').addEventListener('scroll', () => { rodada = performance.now(); }, { passive: true });
 /** Los botones para acercar, alejar y volver a ver todo. El del medio dice cuánto está acercado. */
 function botonesZoom(de) {
@@ -392,7 +394,7 @@ function pintarGrande(nuevo) {
   const boton = h('button.abre', { type: 'button', 'aria-expanded': 'false', onclick: () => abrir(panel.hidden) }, icono('forma', 22), T('Forma'));
   const lupas = botonesZoom(() => m), lamina = h('div.lamina-grande', lienzo, h('div.controles', cuenta, h('div.derecha', lupas.e, boton)), panel, ficha);
   const e = h('section.macro', lamina, indice), ir2 = n => crecer(n.pid, () => n.nota ? abrirEn(n.pid, { id: n.nota }) : abrirProyecto(n.pid));
-  let sel = null, sobre = null, ultimos = [[], []], minis = []; st.ramas ||= new Set();
+  let sel = null, sobre = null, espera = 0, ultimos = [[], []], minis = []; st.ramas ||= new Set();
   const marcar = () => { const c = eleccionGrande(); lamina.dataset.forma = c.forma; lamina.dataset.lineas = c.lineas; for (const b of tira.children) b.setAttribute('aria-pressed', String(b.dataset.forma === c.forma)); for (const b of tipos.querySelectorAll('[data-lineas]')) b.setAttribute('aria-pressed', String(b.dataset.lineas === c.lineas)); return c; };
   const llenar = () => {       // las miniaturas, una por una para no trabar
     if (panel.hidden) return; if (!window.Cerebros) return addEventListener('cerebros', llenar, { once: true });
@@ -405,10 +407,13 @@ function pintarGrande(nuevo) {
   };
   tira.addEventListener('wheel', ev => { if (!ev.deltaX && tira.scrollWidth > tira.clientWidth) { tira.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });
   const verFicha = () => {
-    const n = sobre || sel; ficha.hidden = !n; if (!n) return; const p = proyectos.get(n.pid), c = n.c, carpeta = c && carpetaDe(c[0]);
-    ficha.replaceChildren(h('div', h('b', n.nombre || nombreDeCerebro(p)), h('span', [linajeDe(p), carpeta && rotulo(carpeta).replaceAll('/', ' › ')].filter(Boolean).join(' › ')), c?.[2] && h('span', c[2]), c?.[3]?.length > 0 && h('small', c[3].slice(0, 5).join(' · '))), h('button', { type: 'button', onclick: () => ir2(n) }, T('Abrir')));
+    clearTimeout(espera); const n = sobre || sel; ficha.hidden = !n; if (!n) return; const p = proyectos.get(n.pid), c = n.c, carpeta = c && carpetaDe(c[0]);
+    ficha.replaceChildren(h('div', h('b', n.nombre || nombreDeCerebro(p)), h('span', [linajeDe(p), carpeta && rotulo(carpeta).replaceAll('/', ' › ')].filter(Boolean).join(' › ')), c?.[2] && h('span', c[2]), c?.[3]?.length > 0 && h('small', c[3].slice(0, 5).join(' · '))), h('button', { type: 'button', onclick: () => ir2(n) }, T('Abrir'))); ubicarFicha(ficha, m, n);
   };
-  const m = new Mapa(lienzo, { ...marcar(), mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: miNombre(), arriba: 50, abajo: 18, junto: true, alZoom: lupas.pon, corrida: () => $('vista').scrollTop > 2 || performance.now() - rodada < 450, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; verFicha(); }, mirar: n => { sobre = n; verFicha(); } });
+  // con el mouse, la ficha espera un poco antes de cerrarse o de pasar a otro punto: así se alcanza a llegar a «Abrir»
+  const mirar = n => { clearTimeout(espera); if (n === sobre && !ficha.hidden === !!(n || sel)) return; const ya = () => { sobre = n; verFicha(); }; if (ficha.hidden) ya(); else espera = setTimeout(ya, n ? 130 : 320); };
+  ficha.addEventListener('pointerenter', () => clearTimeout(espera)); ficha.addEventListener('pointerleave', () => mirar(null));
+  const m = new Mapa(lienzo, { ...marcar(), mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: miNombre(), arriba: 50, abajo: 18, junto: true, alZoom: lupas.pon, corrida: () => $('vista').scrollTop > 2 || performance.now() - rodada < 450, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; sobre = null; verFicha(); }, mirar });
   const rama = ({ p, hondo }) => {
     const cs = conceptosDe(p.id), d = h('details.rama', { open: st.ramas.has(p.id) },
       h('summary', puntoDe(p), h('b', nombreDeCerebro(p)), h('span', cs ? cs.length ? T.n(cs.length, '1 concepto', '{0} conceptos') : T('Sin conceptos todavía') : T('Leyendo…'))),
@@ -744,7 +749,7 @@ function pintarMapa(v) {
   const abrir = si => { mem.pon('formas', si); panel.hidden = !si; boton.setAttribute('aria-expanded', String(si)); const alto = si ? panel.offsetHeight + 12 : 0; caja.style.setProperty('--panel', alto + 'px'); mapa?.espacio(alto); if (si) { llenar(); tira.querySelector(`[data-forma=${eleccion().forma}]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
   const lupas = botonesZoom(() => mapa);
   caja.append(h('div.controles', juego, todo, h('div.derecha', lupas.e, boton)), panel, ficha); v.replaceChildren(caja); v.scrollTop = 0; marcarForma(); abrir(mem.lee('formas') !== false && !st.nota);
-  mapa = new Mapa(lienzo, { ...eleccion(), grande: true, alZoom: lupas.pon, abajo: panel.hidden ? 0 : panel.offsetHeight + 12, tema: temaMapa, abrir: n => ir('nota', n.id), elegir: n => { ficha.hidden = !n; if (n) ficha.replaceChildren(h('div', h('b', n.nombre), h('span', [n.grupo, T.n(n.vecinos.size, '1 conexión', '{0} conexiones')].filter(Boolean).join(' · '))), h('button', { type: 'button', onclick: () => ir('nota', n.id) }, T('Abrir'))); } });
+  mapa = new Mapa(lienzo, { ...eleccion(), grande: true, alZoom: lupas.pon, abajo: panel.hidden ? 0 : panel.offsetHeight + 12, tema: temaMapa, abrir: n => ir('nota', n.id), elegir: n => { ficha.hidden = !n; if (n) ficha.replaceChildren(h('div', h('b', n.nombre), h('span', [n.grupo, T.n(n.vecinos.size, '1 conexión', '{0} conexiones')].filter(Boolean).join(' · '))), h('button', { type: 'button', onclick: () => ir('nota', n.id) }, T('Abrir'))); if (n) ubicarFicha(ficha, mapa, n); } });
   mapa.datos(...datos()); if (st.nota) mapa.centrar(st.nota);
 }
 

@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.4.2",
+    "fecha": "2026-12-28",
+    "es": [
+      "Arreglado: en el cerebro grande, el texto de un punto se abría y cerraba sin parar cuando el punto estaba abajo. Ahora aparece donde no lo tapa, y te espera para que alcances a tocar «Abrir»."
+    ],
+    "en": [
+      "Fixed: in the big brain, a dot's text kept opening and closing when the dot was near the bottom. Now it shows where it doesn't cover the dot, and it waits so you can reach “Open”."
+    ],
+    "pt": [
+      "Corrigido: no cérebro grande, o texto de um ponto abria e fechava sem parar quando o ponto estava embaixo. Agora aparece onde não o cobre, e espera para você alcançar «Abrir»."
+    ]
+  },
+  {
     "version": "1.4.1",
     "fecha": "2026-12-28",
     "es": [

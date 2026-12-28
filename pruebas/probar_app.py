@@ -3,7 +3,7 @@
 """Prueba la app como la usaría una persona: en los tres idiomas, desde cero, con notas, con copias y con versiones nuevas.
 
     python3 pruebas/probar_app.py             todo
-    python3 pruebas/probar_app.py copias      una parte: icono, idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo, zoom
+    python3 pruebas/probar_app.py copias      una parte: icono, idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo, zoom, ficha
     python3 pruebas/probar_app.py --fotos     deja además una foto de cada pantalla en pruebas/fotos
 """
 import base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -563,6 +563,39 @@ def modelo(pw):
         vista_personalizar(a); c2 = a.p.evaluate(CORTADOS); ok(not c and not c2 and a.errores == [], f"[{l}] a {ancho} px, letra ×{letra}: nada se corta {c or c2 or ''} {a.errores[:2]}"); a.fin()
 
 
+def ficha(pw):
+    """El texto de un punto, en el cerebro grande: no puede taparlo, porque le quitaría el mouse y se abriría y cerraría sin parar."""
+    print("\nEl texto de un punto")
+    G = "localStorage.setItem('cerebro:portada', JSON.stringify('grande'));"
+    MIRA = "()=>{document.getElementById('avisos').replaceChildren();const f=Mapa.prototype.pintar;Mapa.prototype.pintar=function(){if(this.op.alZoom)window.__m=this;return f.call(this)};window.__c=0;new MutationObserver(l=>{__c+=l.filter(x=>x.attributeName==='hidden').length}).observe(document.querySelector('.macro .ficha'),{attributes:true})}"
+    PUNTOS = "()=>__m.nodos.filter(n=>!n.atras&&n.py>70&&n.py<__m.h-4&&n.px>4&&n.px<__m.w-4&&__m.c.getBoundingClientRect().top+n.py*Gusto.escala()<innerHeight-6).map(n=>[n.id,n.px,n.py]).sort((a,b)=>b[2]-a[2])"
+    TAPA = "()=>{const r=document.querySelector('.macro .ficha').getBoundingClientRect(),c=document.querySelector('.lamina-grande>canvas').getBoundingClientRect(),z=Gusto.escala(),n=__m.sobre||__m.sel;if(!n)return null;const x=c.left+n.px*z,y=c.top+n.py*z;return x>r.left&&x<r.right&&y>r.top&&y<r.bottom}"
+    for forma, z, app in (("neurona", 0, 1), ("red", 0, 1), ("cerebro", 0, 1), ("red", 1, 1), ("neurona", 1, 1), ("neurona", 0, 1.4)):
+        d = semilla(pw, "es"); d["proyectos/nucleo"]["aspecto"] = {"grande": forma, "mueve": False}; a = App(pw, "es", 1280, 800, datos=d, previo=G + f"localStorage.setItem('cerebro:zoom','{app}')"); p = a.p; a.esperar(3500); p.evaluate(MIRA); a.esperar(100)
+        if z:
+            p.locator(".macro .lupas button").last.click()
+        else:
+            p.set_viewport_size({"width": 1281, "height": 800})
+        a.esperar(900); c = p.locator(".lamina-grande>canvas").bounding_box(); mal, tapados = [], 0; puntos = p.evaluate(PUNTOS)
+        for i, x, y in puntos:
+            p.mouse.move(c["x"] + 3, c["y"] + 3); a.esperar(360); p.evaluate("()=>{__c=0}")
+            for k in range(5):
+                p.mouse.move(c["x"] + (x + (k % 2) * .5) * app, c["y"] + y * app); a.esperar(35)
+            tapados += p.evaluate(TAPA) is not False; n = p.evaluate("()=>__c"); mal += [(i, n)] if n != 1 else []
+        ok(len(puntos) > 2 and not mal and not tapados and a.errores == [], f"[{forma}{', de cerca' if z else ''}{', app al 140 %' if app > 1 else ''}] el texto se abre una vez y no tapa su punto ({len(puntos)} puntos) {mal[:3]} {tapados or ''} {a.errores[:2]}"); a.fin()
+    # alcanza a llegar a «Abrir», y si se va a otra parte se cierra
+    d = semilla(pw, "es"); d["proyectos/nucleo"]["aspecto"] = {"grande": "neurona", "mueve": False}; a = App(pw, "es", 1280, 800, datos=d, previo=G); p = a.p; a.esperar(3500); p.evaluate(MIRA); p.set_viewport_size({"width": 1281, "height": 800}); a.esperar(900)
+    c = p.locator(".lamina-grande>canvas").bounding_box(); i, x, y = p.evaluate(PUNTOS)[-3]; f = p.locator(".macro .ficha"); p.mouse.move(c["x"] + x, c["y"] + y); a.esperar(200); quien = f.locator("b").inner_text(); b = f.locator("button").bounding_box()
+    p.mouse.move(b["x"] + 20, b["y"] + 15, steps=4); a.esperar(700); ok(f.is_visible() and f.locator("b").inner_text() == quien, "se puede llevar el mouse hasta «Abrir» sin que se cierre"); p.mouse.move(c["x"] + 3, c["y"] + 3); a.esperar(600); ok(f.is_hidden(), "y al irse a otra parte, se cierra")
+    p.mouse.move(c["x"] + x, c["y"] + y); a.esperar(150); p.mouse.move(b["x"] + 20, b["y"] + 15, steps=4); a.esperar(150); f.locator("button").click(); a.esperar(1500); ok(a.texto("#nota>h1") == quien and a.errores == [], f"«Abrir» abre esa nota {a.errores[:2]}"); a.fin()
+    # en teléfono: se toca un punto, se ve su texto sin taparlo, y se queda ahí
+    a = App(pw, "es", 390, 780, datos=d, previo=G, tactil=True); p = a.p; a.esperar(3500); p.evaluate(MIRA); p.set_viewport_size({"width": 391, "height": 780}); a.esperar(900); c = p.locator(".lamina-grande>canvas").bounding_box(); f = p.locator(".macro .ficha")
+    for i, x, y in p.evaluate(PUNTOS)[:4]:
+        p.evaluate("()=>{__c=0}"); p.touchscreen.tap(c["x"] + x, c["y"] + y); a.esperar(500); ok(f.is_visible() and p.evaluate(TAPA) is False and p.evaluate("()=>__c") <= 1, "en teléfono, al tocar un punto de abajo su texto no lo tapa y no parpadea")
+        p.touchscreen.tap(c["x"] + 8, c["y"] + c["height"] / 2); a.esperar(400)
+    ok(a.errores == [], f"sin errores {a.errores[:2]}"); a.fin()
+
+
 def zoom(pw):
     print("\nEl zoom")
     G = "localStorage.setItem('cerebro:portada', JSON.stringify('grande'));"
@@ -625,7 +658,7 @@ def zoom(pw):
         vista_personalizar(a); sobra_espanol(a, l, "zoom en personalizar"); sale["personalizar"] = p.evaluate(CORTADOS); p.keyboard.press("Alt+c"); a.esperar(500); sale = {k: v for k, v in sale.items() if v}; ok(not sale and a.errores == [] and p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] a {round(z * 100)} % nada se corta {sale or ''} {a.errores[:2]}"); a.fin()
 
 
-PARTES = {"icono": icono, "idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo, "zoom": zoom}
+PARTES = {"icono": icono, "idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo, "zoom": zoom, "ficha": ficha}
 if __name__ == "__main__":
     pide = [x for x in sys.argv[1:] if not x.startswith("--")] or list(PARTES)
     with abrir() as pw:

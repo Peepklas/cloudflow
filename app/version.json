@@ -1,13 +1,13 @@
 {
- "version": "1.4.1",
+ "version": "1.4.2",
  "fecha": "2026-12-28",
  "formato": 1,
  "motor": 15,
  "archivos": {
-  "app.css": "97c4103a8cd8a3ff4c415a461c2217c9c5f3b1b17bde2e1e5fc699b0aeb4542c",
-  "app.js": "6508a6324eeb87ec15cfdcf879c4f95eba9cabde8eb5fd13ec99c74b2a3e36ef",
+  "app.css": "971bf96317ea88e3abced31d2a35f51dadfc005aafddce778f20405b5e1472de",
+  "app.js": "81fa511ed9cfa106772cea055c1605145ec43de78e10a75d92dfb833eb658ac9",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "581525eb7e2a199882c308fe8f75491898ad0984005272cd945b0b1bf4774b88",
+  "copias.js": "bf024d4f6bc98f606747c06bde2750a0d62960bb7cc94e833aa7a2b1f6cb76b3",
   "formas.js": "5f20b96ce682ffcfe9ca194ccc845e10757c26c621e96a5445527c967ad17ab1",
   "gusto.js": "a41c5f6f868d23898b99d95ff33f2c41953dacb993aff9fc53f94ca06eababc5",
   "icono.js": "8902cb36242f20d1b947baeea86b965e93bbe771c18138aa53aed0e230b714f4",
@@ -54,6 +54,19 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.4.2",
+   "fecha": "2026-12-28",
+   "es": [
+    "Arreglado: en el cerebro grande, el texto de un punto se abría y cerraba sin parar cuando el punto estaba abajo. Ahora aparece donde no lo tapa, y te espera para que alcances a tocar «Abrir»."
+   ],
+   "en": [
+    "Fixed: in the big brain, a dot's text kept opening and closing when the dot was near the bottom. Now it shows where it doesn't cover the dot, and it waits so you can reach “Open”."
+   ],
+   "pt": [
+    "Corrigido: no cérebro grande, o texto de um ponto abria e fechava sem parar quando o ponto estava embaixo. Agora aparece onde não o cobre, e espera para você alcançar «Abrir»."
+   ]
+  },
   {
    "version": "1.4.1",
    "fecha": "2026-12-28",

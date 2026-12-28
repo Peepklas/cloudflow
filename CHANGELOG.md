@@ -1,5 +1,19 @@
 # Novedades · What's new · Novidades
 
+## 1.4.2 · 2026-12-28
+
+**Español**
+
+- Arreglado: en el cerebro grande, el texto de un punto se abría y cerraba sin parar cuando el punto estaba abajo. Ahora aparece donde no lo tapa, y te espera para que alcances a tocar «Abrir».
+
+**English**
+
+- Fixed: in the big brain, a dot's text kept opening and closing when the dot was near the bottom. Now it shows where it doesn't cover the dot, and it waits so you can reach “Open”.
+
+**Português**
+
+- Corrigido: no cérebro grande, o texto de um ponto abria e fechava sem parar quando o ponto estava embaixo. Agora aparece onde não o cobre, e espera para você alcançar «Abrir».
+
 ## 1.4.1 · 2026-12-28
 
 **Español**
