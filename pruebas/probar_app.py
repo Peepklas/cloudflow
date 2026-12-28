@@ -3,7 +3,7 @@
 """Prueba la app como la usaría una persona: en los tres idiomas, desde cero, con notas, con copias y con versiones nuevas.
 
     python3 pruebas/probar_app.py             todo
-    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo
+    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo, zoom
     python3 pruebas/probar_app.py --fotos     deja además una foto de cada pantalla en pruebas/fotos
 """
 import base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -556,7 +556,69 @@ def modelo(pw):
         vista_personalizar(a); c2 = a.p.evaluate(CORTADOS); ok(not c and not c2 and a.errores == [], f"[{l}] a {ancho} px, letra ×{letra}: nada se corta {c or c2 or ''} {a.errores[:2]}"); a.fin()
 
 
-PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo}
+def zoom(pw):
+    print("\nEl zoom")
+    G = "localStorage.setItem('cerebro:portada', JSON.stringify('grande'));"
+    ESPIA_Z = "()=>{const p=Mapa.prototype.pintar;Mapa.prototype.pintar=function(){if(this.op.alZoom)window.__m=this;return p.call(this)}}"
+    M = "()=>{const m=window.__m;return{s:m.s,k:m.k,dx:m.dx,dy:m.dy,dx0:m.dx0,dy0:m.dy0,w:m.w,h:m.h,az:m.az,toca:m.c.style.touchAction}}"
+    cien = lambda a: a.texto(".lupas .cien")
+    def abre(l="es", ancho=1280, alto=800, previo=G, **aspecto):
+        d = semilla(pw, l); d["proyectos/nucleo"]["aspecto"] = aspecto; a = App(pw, l, ancho, alto, datos=d, tactil=ancho < 700, previo=previo); a.p.evaluate(ESPIA_Z); a.esperar(3800); return a
+    # el cerebro grande, con la rueda: el punto bajo el cursor se queda en su lugar
+    for forma in ("cerebro", "red", "arbol"):
+        a = abre(grande=forma); p = a.p; c = p.locator(".lamina-grande>canvas").bounding_box(); x, y = c["width"] * .6, c["height"] * .5; p.mouse.move(c["x"] + x, c["y"] + y); m = p.evaluate(M)
+        ok(cien(a) == "100 %" and p.locator(".lupas button").first.is_disabled(), f"[{forma}] parte mostrando todo, y no se puede alejar más")
+        for _ in range(4):
+            p.mouse.wheel(0, -120); a.esperar(50)
+        a.esperar(500); n = p.evaluate(M); fijo = [(x - m["dx"]) / m["k"] - (x - n["dx"]) / n["k"], (y - m["dy"]) / m["k"] - (y - n["dy"]) / n["k"]]
+        ok(n["s"] > 1.9 and max(map(abs, fijo)) < .5 and cien(a) == f"{round(n['s'] * 100)} %", f"[{forma}] la rueda acerca donde está el cursor, y se ve cuánto ({cien(a)})")
+        # arrastrar: el dibujo se mueve y no se sale del lienzo; el cerebro gira
+        p.mouse.move(c["x"] + 30, c["y"] + c["height"] - 30); p.mouse.down(); p.mouse.move(c["x"] + 90, c["y"] + c["height"] - 70, steps=6); q = p.evaluate(M); p.mouse.move(c["x"] + 4000, c["y"] + 3000, steps=6); p.mouse.up(); z = p.evaluate(M)
+        ok(q["az"] != n["az"] if forma == "cerebro" else abs(q["dx"] - n["dx"]) > 20, f"[{forma}] de cerca se arrastra"); ok(z["dx"] <= z["dx0"] * z["s"] + .5 and z["dy"] <= z["dy0"] * z["s"] + .5, f"[{forma}] y no se puede sacar del lienzo")
+        p.mouse.move(c["x"] + x, c["y"] + y)
+        for _ in range(12):
+            p.mouse.wheel(0, 120); a.esperar(30)
+        a.esperar(300); z = p.evaluate(M); ok(cien(a) == "100 %" and abs(z["dx"] - z["dx0"]) < 1 and abs(z["dy"] - z["dy0"]) < 1 and p.evaluate("()=>document.getElementById('vista').scrollTop") == 0, f"[{forma}] al alejar del todo vuelve a su lugar, sin correr la página")
+        ok(a.errores == [], f"[{forma}] sin errores {a.errores[:2]}"); a.fin()
+    # la página sigue bajando con la rueda si ya se ve todo
+    a = abre(alto=620, ancho=1000); p = a.p; c = p.locator(".lamina-grande>canvas").bounding_box(); p.mouse.move(c["x"] + 200, c["y"] + 200); p.mouse.wheel(0, 300); a.esperar(600); baja = p.evaluate("()=>document.getElementById('vista').scrollTop")
+    ok(baja > 50 and cien(a) == "100 %", f"viendo todo, la rueda baja la página ({baja})"); p.mouse.wheel(0, -120); a.esperar(300); ok(p.evaluate("()=>document.getElementById('vista').scrollTop") < baja and cien(a) == "100 %", "y la sube, sin acercar"); a.fin()
+    # botones y teclas
+    a = abre(); p = a.p; mas = p.locator(".lupas button").last; mas.click(); mas.click(); a.esperar(900); ok(cien(a) == "225 %", f"dos toques en + acercan dos pasos ({cien(a)})")
+    p.locator(".lupas button").first.click(); a.esperar(900); ok(cien(a) == "150 %", f"y − devuelve uno ({cien(a)})"); p.locator(".lupas .cien").click(); a.esperar(1200); ok(cien(a) == "100 %", "el porcentaje vuelve a mostrar todo")
+    p.locator("body").press("+"); a.esperar(900); ok(cien(a) == "150 %", "la tecla + acerca"); p.keyboard.press("0"); a.esperar(1200); ok(cien(a) == "100 %", "y 0 muestra todo"); p.focus("#q-todo"); p.keyboard.type("2+0-1"); a.esperar(500); ok(p.input_value("#q-todo") == "2+0-1" and cien(a) == "100 %", "escribiendo, esas teclas solo escriben"); p.fill("#q-todo", "")
+    for _ in range(9):
+        mas.click()
+    a.esperar(1200); ok(mas.is_disabled(), "al llegar al tope, + se apaga"); p.locator(".macro .abre").click(); a.esperar(900); ok(cien(a) == "100 %", "abrir las formas vuelve a mostrar todo"); p.locator(".macro button.forma[data-forma=red]").click(); a.esperar(1500); ok(cien(a) == "100 %" and a.errores == [], f"y otra forma también {a.errores[:2]}")
+    # el mapa de un cerebro
+    boton(a, "Mosaico", ".arriba"); a.esperar(700); boton(a, SI["es"], "#vista"); a.esperar(900); p.locator("#irs button:has-text('Mapa')").click(); a.esperar(2200)
+    ok(cien(a) == "100 %", "el mapa de un cerebro también tiene su zoom"); p.keyboard.press("+"); a.esperar(900); ok(cien(a) == "150 %", "con las mismas teclas"); p.keyboard.press("-"); p.keyboard.press("-"); a.esperar(900); ok(cien(a) == "67 %", f"y ahí también se aleja ({cien(a)})"); ok(a.errores == [], "sin errores"); a.fin()
+    # con menos movimiento va de una vez
+    a = abre(mueve=False); a.p.locator(".lupas button").last.click(); a.esperar(60); ok(cien(a) == "150 %", "con menos movimiento, acerca de una vez"); a.fin()
+    # con dos dedos
+    a = abre(ancho=390, alto=780, grande="red"); p = a.p; ok(p.locator(".macro .lupas").is_hidden() and p.evaluate(M)["toca"] == "pan-y", "en teléfono no hay botones de más, y un dedo baja la página"); c = p.locator(".lamina-grande>canvas").bounding_box(); cdp = a.ctx.new_cdp_session(p); X, Y = c["x"] + c["width"] / 2, c["y"] + c["height"] / 2
+    toque = lambda tipo, d: cdp.send("Input.dispatchTouchEvent", {"type": tipo, "touchPoints": [] if d is None else [{"x": X - d, "y": Y, "id": 0}, {"x": X + d, "y": Y, "id": 1}]})
+    toque("touchStart", 30)
+    for d in range(35, 95, 5):
+        toque("touchMove", d); a.esperar(16)
+    toque("touchEnd", None); a.esperar(500); n = p.evaluate(M); ok(n["s"] > 2 and n["toca"] == "none" and p.locator(".macro .cien").is_visible() and not p.evaluate(CORTADOS), f"con dos dedos se acerca ({cien(a)}), y aparece cómo volver"); foto(a, "es-390-zoom"); p.locator(".macro .cien").tap(); a.esperar(1200); ok(p.evaluate(M)["s"] == 1 and p.locator(".macro .lupas").is_hidden() and a.errores == [], f"un toque y se ve todo {a.errores[:2]}"); a.fin()
+    # la app entera
+    a = abre(); p = a.p; Z = "()=>[Gusto.zoom(),Gusto.escala(),document.body.getBoundingClientRect().width]"; ancho = p.locator("#gusto").bounding_box()["width"]
+    p.keyboard.press("Control+Equal"); p.keyboard.press("Control+Equal"); a.esperar(400); r = p.evaluate(Z); ok(r == [1.2, 1.2, 1280] and abs(p.locator("#gusto").bounding_box()["width"] / ancho - 1.2) < .03 and "120 %" in a.texto("#avisos"), f"Ctrl + agranda todo, y avisa cuánto {r}")
+    c = p.locator(".lamina-grande>canvas").bounding_box(); x, y = c["width"] * .6 / 1.2, c["height"] * .5 / 1.2; p.mouse.move(c["x"] + x * 1.2, c["y"] + y * 1.2); m = p.evaluate(M); p.mouse.wheel(0, -300); a.esperar(500); n = p.evaluate(M); fijo = [(x - m["dx"]) / m["k"] - (x - n["dx"]) / n["k"], (y - m["dy"]) / m["k"] - (y - n["dy"]) / n["k"]]; ok(max(map(abs, fijo)) < .5, f"con la app agrandada, el mapa sigue acercando donde está el cursor {[round(v, 2) for v in fijo]}")
+    p.keyboard.down("Control"); p.mouse.wheel(0, -100); p.keyboard.up("Control"); a.esperar(300); ok(p.evaluate(Z)[0] == 1.2, "Ctrl y la rueda sobre el mapa acercan el mapa"); p.mouse.move(200, 30); p.keyboard.down("Control"); p.mouse.wheel(0, 100); p.keyboard.up("Control"); a.esperar(300); ok(p.evaluate(Z)[0] == 1.1, "y fuera de él, la app")
+    antes = p.evaluate("()=>window.__log.length"); p.reload(); a.esperar(1500); ok(p.evaluate(Z)[:2] == [1.1, 1.1], "queda así en este aparato"); vista_personalizar(a); a.esperar(300); e = ".lupas.sueltas "
+    p.locator(e + "button").last.click(); a.esperar(200); ok(a.texto(e + ".cien") == "120 %" and p.evaluate(Z)[0] == 1.2, "en «Personalizar» está el mismo zoom"); p.keyboard.press("Control+0"); a.esperar(300); ok(a.texto(e + ".cien") == "100 %" and p.evaluate(Z) == [1, 1, 1280], "Ctrl 0 vuelve a 100 %"); ok("zoom" not in json.dumps(a.doc("proyectos/nucleo")) and a.errores == [], f"y no se guarda con las notas {a.errores[:2]}"); a.fin()
+    for l, z in (("es", .6), ("es", 1.7), ("en", 1.4), ("pt", 1.7)):
+        a = App(pw, l, 1280, 800, datos=semilla(pw, l), previo=G + f"localStorage.setItem('cerebro:zoom','{z}')"); p = a.p; a.esperar(1800); sale = {"grande": p.evaluate(CORTADOS)}; sobra_espanol(a, l, "zoom"); foto(a, f"{l}-zoom-{z}")
+        p.locator(".arriba .juego button").first.click(); a.esperar(700); sale["mosaico"] = p.evaluate(CORTADOS); boton(a, SI[l], "#vista"); a.esperar(800)
+        sale["inicio"] = p.evaluate(CORTADOS); t = p.locator(".dicho h1").bounding_box(); ok(t["width"] > 200 * z, f"[{l}] a {round(z * 100)} % el nombre del cerebro no queda apretado"); foto(a, f"{l}-inicio-{z}")
+        for boton_ in ("#proyecto", "#mas"):
+            p.click(boton_); a.esperar(150); q = p.evaluate("b=>{const m=document.querySelector('.menu').getBoundingClientRect(),r=document.querySelector(b).getBoundingClientRect();return Math.max(-m.left,-m.top,m.right-innerWidth,m.bottom-innerHeight,Math.min(Math.abs(m.top-r.bottom),Math.abs(m.bottom-r.top))-14)}", boton_); ok(q <= 1, f"[{l}] a {round(z * 100)} % el menú se abre junto a su botón ({round(q)})"); p.keyboard.press("Escape")
+        vista_personalizar(a); sobra_espanol(a, l, "zoom en personalizar"); sale["personalizar"] = p.evaluate(CORTADOS); p.keyboard.press("Alt+c"); a.esperar(500); sale = {k: v for k, v in sale.items() if v}; ok(not sale and a.errores == [] and p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] a {round(z * 100)} % nada se corta {sale or ''} {a.errores[:2]}"); a.fin()
+
+
+PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo, "zoom": zoom}
 if __name__ == "__main__":
     pide = [x for x in sys.argv[1:] if not x.startswith("--")] or list(PARTES)
     with abrir() as pw:

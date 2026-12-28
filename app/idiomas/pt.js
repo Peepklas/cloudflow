@@ -1147,4 +1147,30 @@ Idioma.agregar('pt', {
     "Tudo é feito com o modelo que você tiver escolhido no chat.",
   "Quién elige el modelo":
     "Quem escolhe o modelo",
+  "Alejar":
+    "Afastar",
+  "Acercar":
+    "Aproximar",
+  "Ver todo":
+    "Ver tudo",
+  "Ver todo. Zoom: {0}":
+    "Ver tudo. Zoom: {0}",
+  "Zoom":
+    "Zoom",
+  "Zoom de toda la app. Con Ctrl 0 vuelve a 100 %":
+    "Zoom do app inteiro. Com Ctrl 0 volta a 100 %",
+  "Acercar o alejar el mapa. Con 0 se ve todo":
+    "Aproximar ou afastar o mapa. Com 0 se vê tudo",
+  "Zoom de la app: {0}":
+    "Zoom do app: {0}",
+  "Volver a 100 %":
+    "Voltar a 100 %",
+  "Zoom de la app":
+    "Zoom do app",
+  "Agranda o achica todo, solo en este computador. También con Ctrl + y Ctrl −, o con Ctrl y la rueda del ratón.":
+    "Aumenta ou diminui tudo, só neste computador. Também com Ctrl + e Ctrl −, ou com Ctrl e a roda do mouse.",
+  "Achicar":
+    "Diminuir",
+  "Agrandar":
+    "Aumentar",
 });

@@ -10,10 +10,10 @@ const TAPAN = [[-33, -18, 23, 27, 74, 42, 0], [-46, -15, -18, 15, 36, 15, 0], [3
 const CY = -18, CZ = 5;                          // centro del giro
 
 class Mapa {
-  /** op: {tema(), abrir(nodo), elegir(nodo|null), mirar(nodo|null), forma, lineas, mueve, nombre, grande, tope, abajo, arriba, junto, mini}   arriba y abajo: lo que tapan los botones que van encima del dibujo. junto: todo tiene que caber sin acercar, porque aquí no se puede */
+  /** op: {tema(), abrir(nodo), elegir(nodo|null), mirar(nodo|null), forma, lineas, mueve, nombre, grande, tope, abajo, arriba, junto, mini, alZoom(s, mas, menos), corrida()}   arriba y abajo: lo que tapan los botones que van encima del dibujo. junto: al abrir, todo tiene que caber; se puede acercar, pero no alejar más que eso. alZoom: cuánto está acercado, y si se puede más o menos. corrida: si la página que lo lleva se está moviendo */
   constructor(lienzo, op) {
     this.c = lienzo; this.g = lienzo.getContext('2d'); this.op = op; this.forma = op.forma in FORMAS ? op.forma : 'red'; this.lineas = op.lineas in Formas.LINEAS ? op.lineas : FORMAS[this.forma].lineas; this.mueve = op.mueve ?? !quieto.matches;
-    Object.assign(this, { nodos: [], lazos: [], pulsos: [], k: 1, dx: 0, dy: 0, az: 1.06, el: .2, vg: 0, al: 0, visible: true, dedos: new Map() });
+    Object.assign(this, { nodos: [], lazos: [], pulsos: [], k: 1, dx: 0, dy: 0, k0: 1, dx0: 0, dy0: 0, az: 1.06, el: .2, vg: 0, al: 0, visible: true, dedos: new Map() });
     if (op.mini) return;
     this.ro = new ResizeObserver(() => this.medir()); this.ro.observe(lienzo);
     this.io = new IntersectionObserver(e => { this.visible = e[e.length - 1].isIntersecting; if (this.visible) this.pedir(); }); this.io.observe(lienzo);
@@ -23,7 +23,8 @@ class Mapa {
     if (op.carta) return;
     lienzo.style.touchAction = op.grande ? 'none' : 'pan-y';
     for (const [e, f] of [['pointerdown', 'baja'], ['pointermove', 'mover'], ['pointerup', 'sube'], ['pointercancel', 'cancela'], ['pointerleave', 'sale']]) lienzo.addEventListener(e, ev => this[f](ev));
-    if (op.grande) lienzo.addEventListener('wheel', ev => { ev.preventDefault(); this.acercar(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0016)), ...this.donde(ev)); }, { passive: false });
+    if (op.grande || op.junto) lienzo.addEventListener('wheel', ev => this.rueda(ev), { passive: false });
+    if (op.junto) lienzo.addEventListener('touchstart', ev => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });       // con dos dedos se acerca; con uno, la página sigue bajando
   }
   destruir() { this.muerto = true; this.ro?.disconnect(); this.io?.disconnect(); cancelAnimationFrame(this.raf); clearTimeout(this.seguro); if (this.alVer) { document.removeEventListener('visibilitychange', this.alVer); for (const e of ['pointerdown', 'pointermove', 'scroll', 'keydown']) document.removeEventListener(e, this.alTocar, { capture: true }); } }
   static mini(lienzo, w, h, op, datos) { const m = new Mapa(lienzo, { ...op, mini: true, mueve: false }); Object.assign(m, { w, h, d: min(devicePixelRatio || 1, 2) }); lienzo.width = w * m.d; lienzo.height = h * m.d; m.datos(...datos); return m; }
@@ -32,6 +33,11 @@ class Mapa {
   /** Lo que hay que dejar libre arriba, donde van los botones. */
   get arriba() { return this.op.grande ? 56 : this.op.arriba || 0; }
   get lado() { return this.w / max(1, this.h - (this.op.abajo || 0) - this.arriba); }
+  /** Cuánto está acercado: 1 es el dibujo entero. */
+  get s() { return this.k / this.k0; }
+  get cerca() { return !this.op.mini && this.s > 1.02; }
+  /** Hasta dónde llegan los botones de arriba: de cerca, ningún nombre se escribe debajo de ellos. */
+  get techo() { return this.op.grande ? 54 : this.op.junto ? this.op.arriba : 0; }
   /** Si la red escribe el título de cada carpeta: en el mapa entero y en el cerebro grande. */
   get titulos() { return !!(this.op.grande || this.op.junto); }
 
@@ -49,9 +55,9 @@ class Mapa {
     if (habia) { this.arreglar(); this.pasar(600); } else { this.listo = false; this.medir(); }
   }
   medir() {
-    const r = this.c.getBoundingClientRect(), d = this.ligero ? 1 : min(devicePixelRatio || 1, 2); if (!r.width || !r.height) return;
-    const cambio = r.width !== this.w || r.height !== this.h; this.w = r.width; this.h = r.height; this.d = d;
-    this.c.width = Math.round(r.width * d); this.c.height = Math.round(r.height * d);
+    const r = this.c.getBoundingClientRect(), z = Gusto.escala(), w = r.width / z, h = r.height / z, d = (this.ligero ? 1 : min(devicePixelRatio || 1, 2)) * z; if (!w || !h) return;       // z: el zoom de la app entera. El mapa mide en las unidades de la página, y pinta con más o menos detalle
+    const cambio = abs(w - (this.w || 0)) > .01 || abs(h - (this.h || 0)) > .01; if (cambio) { this.w = w; this.h = h; } this.d = d;
+    this.c.width = Math.round(w * d); this.c.height = Math.round(h * d);
     if (this.cuerpo && !window.Cerebros) { if (!this.espera) { this.espera = true; addEventListener('cerebros', () => { this.espera = false; if (!this.muerto) this.medir(); }, { once: true }); } return; }
     if (!this.listo && this.nodos.length) { this.arreglar(); this.encuadrar(); this.listo = true; for (const n of this.nodos) n.ox = undefined; this.viejo = null; if (this.irA) { this.centrar(this.irA); this.irA = null; } if (this.op.carta) this.asomar(); else this.pasar(800); }
     else if (cambio && this.listo) { if (this.otroLado()) this.arreglar(); this.encuadrar(); this.pintar(); }
@@ -90,7 +96,9 @@ class Mapa {
     if (quieto.matches || document.hidden) { this.va = this.viejo = null; return this.pintar(); }
     this.va = { t0: performance.now(), ms, p: 0 }; clearTimeout(this.seguro); this.seguro = setTimeout(() => { if (this.va && !this.muerto) { this.va = this.viejo = null; this.pintar(); } }, ms + 700); this.pedir();
   }
-  encuadrar() {
+  /** Pone el dibujo entero en el lienzo. Desde ahí se cuenta el zoom. */
+  encuadrar() { this.encajar(); this.k0 = this.k; this.dx0 = this.dx; this.dy0 = this.dy; this.zm = null; this.alAcercar(); }
+  encajar() {
     if (!this.nodos.length || !this.plan) return;
     const { w, plan } = this, { grande, mini } = this.op, arriba = this.arriba, H = this.h - arriba - (this.op.abajo || 0), my = mini ? 4 : this.op.carta ? 10 : 18;
     if (this.cuerpo) {
@@ -113,21 +121,22 @@ class Mapa {
     this.sel = n; this.op.elegir?.(n);
     if (this.cuerpo) { this.az = Math.atan2(-n.nx, n.ny); this.el = entre(Math.asin(entre(n.nz, -1, 1)) * .7, -.3, 1.3); }
     else { this.k = max(this.k, 1.1); this.dx = this.w / 2 - n.x * this.k; this.dy = this.h / 2 - n.y * this.k; }
-    this.pedir();
+    this.alAcercar(); this.pedir();
   }
 
   // ---- el tiempo
   pedir() { if (!this.raf && !this.muerto && !this.op.mini) this.raf = requestAnimationFrame(t => this.cuadro(t)); }
   cuadro(t) {
     this.raf = 0; if (this.muerto || !this.listo) return;
-    const ambiente = this.mueve && this.visible && !document.hidden && t < this.hasta, activo = this.va || this.al > .01 || this.cogido || this.arrastra;
+    const ambiente = this.mueve && this.visible && !document.hidden && t < this.hasta, activo = this.va || this.al > .01 || this.cogido || this.arrastra || this.zm;
     if (ambiente && !activo && t - (this.ta || 0) < 26) return this.pedir();
     const real = this.ta ? (t - this.ta) / 1000 : .016, dt = min(.06, real); this.ta = t;
     if (real < .4) { this.ritmo = (this.ritmo || .03) * .94 + real * .06; if (this.ritmo > .055 && this.d > 1 && !this.va) { this.ligero = true; this.ritmo = .03; this.medir(); } }      // equipo lento: menos detalle
     if (this.va) { this.va.p = min(1, max(0, (performance.now() - this.va.t0) / this.va.ms)); if (this.va.p >= 1) { this.va = this.viejo = null; } }
     if (this.forma === 'red' && (this.al > .01 || this.cogido)) { const m = this.movida || { N: this.nodos, L: this.lazos }; if (!this.cogido) this.al *= .95; empuje(m.N, m.L, this.lado, this.al, this.cogido); for (const n of m.N) { n.redx = n.x; n.redy = n.y; } for (const l of this.lazos) trazar(l, this.lineas, 'red', this.plan); }
+    if (this.zm) this.pasoZoom(min(1, dt * 11));
     if (this.cuerpo) {
-      const libre = ambiente && !this.sobre && !this.sel && !this.dentro && !this.destacando && !this.dedos.size && t > (this.pausa || 0); this.vg += ((libre ? 1 : 0) - this.vg) * min(1, dt * 2.4); this.az += this.vg * .15 * dt;
+      const libre = ambiente && !this.cerca && !this.sobre && !this.sel && !this.dentro && !this.destacando && !this.dedos.size && t > (this.pausa || 0); this.vg += ((libre ? 1 : 0) - this.vg) * min(1, dt * 2.4); this.az += this.vg * .15 * dt;
       if (this.meta) { const m = this.meta, q = min(1, dt * 7); this.az += m.az * q; this.el += m.el * q; m.az *= 1 - q; m.el *= 1 - q; if (abs(m.az) + abs(m.el) < .004) this.meta = null; }
     }
     if (ambiente) this.latir(dt);
@@ -292,14 +301,16 @@ class Mapa {
     if (plan.textos) for (const t of plan.textos) this.texto(t, T, alfa * (foco && !(t.g && foco.g === t.g) ? .35 : 1));
     if (plan.puntos) for (const c of plan.puntos) { g.globalAlpha = alfa * (foco && foco.g !== c ? .3 : 1); g.fillStyle = T.modo === 'luz' ? T.linea : T.grupo(c.notas[0]); g.beginPath(); g.arc(c.px * this.k + this.dx, c.py * this.k + this.dy, 4.6 * esc, 0, TAU); g.fill(); }
     if (plan.rotulo === 'libre' || this.cuerpo && foco) return this.sueltos(T, foco, cerca, esc, alfa);
-    if (this.cuerpo) return this.avisos(T, alfa);
-    const px = entre((plan.rotulo === 'lado' ? 12.6 : 12) * this.k, 0, 14.5), todos = this.op.grande && px >= 7.6 && (plan.rotulo !== 'radial' || !this.sinNombres || this.k > this.kf * 1.35);
+    if (this.cuerpo) { this.avisos(T, alfa); if (this.titulos && this.s > 1.7) this.sueltos(T, foco, cerca, esc, alfa * entre((this.s - 1.7) * 4, 0, 1)); return; }      // de cerca, además de las carpetas se leen las notas
+    const px = entre((plan.rotulo === 'lado' ? 12.6 : 12) * this.k, 0, 14.5), todos = (this.op.grande || this.titulos && this.s > 1.15) && px >= 7.6 && (plan.rotulo !== 'radial' || !this.sinNombres || this.k > this.kf * 1.35);
     if (plan.rotulo === 'radial' && !todos) this.enArco(T, foco, alfa); if (!todos && !foco) return; g.textBaseline = 'middle';
     g.font = `500 ${todos ? px : 12.5}px ${T.letra}`; g.fillStyle = T.texto;
+    const justo = plan.rotulo === 'lado' && !this.op.grande;          // en el cerebro grande las notas del árbol van en varias columnas: se escribe el nombre que cabe, y más mientras más cerca
+    if (justo) this.bultos = this.nodos.map(n => { const r = this.radio(n); return [n.px - r, n.py - r, n.px + r, n.py + r]; });
     for (const n of this.nodos) {
       if (!todos && !cerca(n)) continue; if (n.px < -260 || n.px > this.w + 260 || n.py < -160 || n.py > this.h + 160) continue;
       g.globalAlpha = alfa * (cerca(n) ? 1 : .25); const r = this.radio(n) + 6;
-      if (plan.rotulo === 'lado') { g.textAlign = n.lado < 0 ? 'right' : 'left'; this.escribir(corta(n.nombre, 38), n.px + r * (n.lado || 1), n.py + .5, T); continue; }
+      if (plan.rotulo === 'lado') { if (justo) { const an = g.measureText(corta(n.nombre, 38)).width, x = n.px + r * (n.lado || 1); if (!this.cabe(n.lado < 0 ? x - an : x, n.py - 6, an, 12, true) && n !== foco) continue; } g.textAlign = n.lado < 0 ? 'right' : 'left'; this.escribir(corta(n.nombre, 38), n.px + r * (n.lado || 1), n.py + .5, T); continue; }
       g.save(); g.translate(n.px, n.py);
       if (plan.rotulo === 'radial') { const iz = cos(n.ang) < 0; g.rotate(iz ? n.ang + PI : n.ang); g.textAlign = iz ? 'right' : 'left'; g.fillText(corta(n.nombre, 22), (17 * this.k + 3) * (iz ? -1 : 1), .5); }
       else { g.rotate(-.92); g.textAlign = 'right'; g.fillText(corta(n.nombre, 25), -r - 1, 3); }
@@ -322,7 +333,7 @@ class Mapa {
   }
   cabe(x, y, an, al, limpio) {
     const c = [x - 3, y - 2, x + an + 3, y + al + 2], pisa = l => l.some(o => c[0] < o[2] && c[2] > o[0] && c[1] < o[3] && c[3] > o[1]);
-    if (c[0] < 2 || c[2] > this.w - 2 || c[1] < 0 || c[3] > this.h - (this.op.abajo || 0) || pisa(this.cajas) || limpio && pisa(this.bultos)) return false; this.cajas.push(c); return true;
+    if (c[0] < 2 || c[2] > this.w - 2 || c[1] < (this.cerca && this.titulos ? this.techo : 0) || c[3] > this.h - (this.op.abajo || 0) || pisa(this.cajas) || limpio && pisa(this.bultos)) return false; this.cajas.push(c); return true;
   }
   sueltos(T, foco, cerca, esc, alfa) {        // nombres junto a cada nota, sin que se tapen
     const { g, w } = this, { grande } = this.op, z = T.z || 1; this.bultos = this.nodos.filter(n => (!foco || cerca(n)) && !n.atras).map(n => { const r = n.r * esc * .8; return [n.px - r, n.py - r, n.px + r, n.py + r]; });
@@ -332,8 +343,8 @@ class Mapa {
     if (this.titulos && !foco && this.forma === 'red') {          // el título de cada carpeta, justo encima de su zona
       g.font = `700 ${16 * z}px ${T.titulo}`;
       const justos = this.plan.justos;                              // sin sitio guardado, van solo los que caben limpios, primero los de las islas más grandes
-      for (const o of justos ? [...this.plan.gs].sort((a, b) => b.notas.length - a.notas.length) : this.plan.gs) if (o.nombre && o.notas.length > 1) {
-        const an = g.measureText(o.nombre).width, x = o.tx * this.k + this.dx - an / 2, y = o.ty * this.k + this.dy, sitios = (justos ? [21] : [21, 41, 61, 81]).flatMap(b => (justos ? [0] : [0, 34, -34, 70, -70]).map(a => [min(w - an - 8, max(8, x + a)), max(4, y - b * z)]));
+      for (const o of justos ? [...this.plan.gs].sort((a, b) => b.notas.length - a.notas.length) : this.plan.gs) if (o.nombre && o.notas.length > 1 && (!this.cerca || this.asoma(o))) {
+        const techo = this.cerca ? this.techo + 6 : 4, an = g.measureText(o.nombre).width, x = o.tx * this.k + this.dx - an / 2, y = o.ty * this.k + this.dy, sitios = (justos ? [21] : [21, 41, 61, 81]).flatMap(b => (justos ? [0] : [0, 34, -34, 70, -70]).map(a => [min(w - an - 8, max(8, x + a)), max(techo, y - b * z)]));
         const s = sitios.find(([x, y]) => this.cabe(x, y, an, 17 * z, true)) || !justos && sitios.find(([x, y]) => this.cabe(x, y, an, 17 * z)); if (s) pon(o.nombre, ...s, T.modo === 'luz' ? T.texto : T.grupo(o.notas[0]));
       }
     }
@@ -352,13 +363,15 @@ class Mapa {
       poner(corta(n.nombre, 30), true) || poner(corta(n.nombre.replace(/\s*\(.*\)$/, ''), 16), true) || ((n === foco || w > 640 && puestos < 3) && poner(corta(n.nombre, 30)));
     }
   }
+  /** Si algo de una isla se ve en el lienzo: mirando de cerca, solo esas llevan título, pegado al borde si hace falta. */
+  asoma(o) { const { k, dx, dy, w, h } = this, x = (o.hx || 0) * 1.25 * k + dx, y = (o.hy || 0) * k + dy, r = (o.hr || 0) * k; return x + r * 1.25 > 0 && x - r * 1.25 < w && y + r > this.techo && y - r < h; }
   avisos(T, alfa) {            // carpetas señaladas alrededor del cerebro, como en una lámina de anatomía
     const { g, k, dx, dy, R, Ta, plan } = this, { grande } = this.op, z = T.z || 1, pocas = this.nodos.length <= 12, L = pocas ? this.nodos : plan.gs.filter(x => x.nombre), arriba = this.arriba + 8, abajo = this.h - (this.op.abajo || 0) - 10;
     const lista = L.map(o => { const e = o.notas ? o.guia ||= [...o.notas].sort((a, b) => hypot(a.x - o.c[0], a.y - o.c[1], a.z - o.c[2]) - hypot(b.x - o.c[0], b.y - o.c[1], b.z - o.c[2]))[0] : o, c = [e.x, e.y, e.z], q = [e.nx, e.ny, e.nz], x = c[0], y = c[1] - CY, z = c[2] - CZ; return { o, e, t: corta(o.nombre, 24), x: dx + k * (x * R[0] + y * R[1]), y: dy - k * (x * R[3] + y * R[4] + z * R[5]), f: q[0] * R[6] + q[1] * R[7] + q[2] * R[8], color: T.modo === 'luz' ? T.texto : T.grupo(o.notas ? o.notas[0] : o) }; });
     for (const a of lista) { const v = !a.e.atras && a.f > (a.o.va ? -.02 : .1) ? 1 : 0; a.o.va = v; a.o.aa = this.mueve ? (a.o.aa ?? 0) + (v - (a.o.aa ?? 0)) * .16 : v; if (abs(a.o.aa - v) > .02) this.quedan = true; }
     g.font = `600 ${(grande ? 14 : 13) * z}px ${T.titulo}`; g.textBaseline = 'middle';
-    if (!this.aire) {          // pantalla angosta: el nombre va encima de su zona
-      this.bultos = []; for (const a of lista.filter(a => a.o.aa > .05).sort((a, b) => b.f - a.f)) { const an = g.measureText(a.t).width, x = entre(a.x - an / 2, 6, this.w - an - 6), y = entre(a.y - 20 * z, arriba, abajo - 16 * z); if (!this.cabe(x, y, an, 15 * z)) continue; g.globalAlpha = alfa * a.o.aa; g.textAlign = 'left'; g.fillStyle = a.color; this.escribir(a.t, x, y + 8, T); }
+    if (!this.aire || this.s > 1.25) {          // pantalla angosta, o mirando de cerca: el nombre va encima de su zona
+      this.bultos = []; const dentro = a => !this.cerca || a.x > 0 && a.x < this.w && a.y > arriba && a.y < abajo; for (const a of lista.filter(a => a.o.aa > .05 && dentro(a)).sort((a, b) => b.f - a.f)) { const an = g.measureText(a.t).width, x = entre(a.x - an / 2, 6, this.w - an - 6), y = entre(a.y - 20 * z, arriba, abajo - 16 * z); if (!this.cabe(x, y, an, 15 * z)) continue; g.globalAlpha = alfa * a.o.aa; g.textAlign = 'left'; g.fillStyle = a.color; this.escribir(a.t, x, y + 8, T); }
       return;
     }
     for (const sg of [-1, 1]) {
@@ -374,35 +387,63 @@ class Mapa {
   }
 
   // ---- dedos y ratón
-  donde(ev) { const r = this.c.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+  donde(ev) { const r = this.c.getBoundingClientRect(), z = Gusto.escala(); return [(ev.clientX - r.left) / z, (ev.clientY - r.top) / z]; }
   cual(x, y, holgura = 7) { let m = null, md = 1e9; for (const n of this.nodos) { if (n.atras) continue; const e = hypot(n.px - x, n.py - y) - this.radio(n); if (e < holgura && e < md) { m = n; md = e; } } return m; }
-  acercar(f, x, y) { const [a, b] = this.cuerpo ? [.8, 16] : [.1, 5], k = min(b, max(a, this.k * f)); f = k / this.k; this.k = k; this.dx = x - (x - this.dx) * f; this.dy = y - (y - this.dy) * f; this.pedir(); }
+  /** Entre cuánto y cuánto se puede acercar. */
+  get topes() { const [a, b] = this.cuerpo ? [.8, 16] : [.1, 5]; return [this.op.junto ? this.k0 : min(a, this.k0 * .6), max(b, this.k0 * (this.op.junto ? 8 : 4))]; }
+  acercar(f, x, y) { this.zm = null; this.escalar(f, x, y); this.pedir(); }
+  escalar(f, x, y) {           // el punto x, y se queda donde está
+    const [a, b] = this.topes, k = min(b, max(a, this.k * f)); f = k / this.k; this.k = k; this.dx = x - (x - this.dx) * f; this.dy = y - (y - this.dy) * f; this.sujetar(); this.alAcercar();
+  }
+  /** Donde todo cabe al abrir, el dibujo no se puede sacar del lienzo: al alejarlo del todo vuelve solo a su lugar. */
+  sujetar() { if (!this.op.junto) return; const { s, w, h, dx0, dy0 } = this; this.dx = entre(this.dx, dx0 * s + w * (1 - s), dx0 * s); this.dy = entre(this.dy, dy0 * s + h * (1 - s), dy0 * s); }
+  alAcercar() {
+    if (this.op.junto) this.c.style.touchAction = this.cerca ? 'none' : 'pan-y';          // de cerca, el dedo mueve el dibujo y no la página
+    const s = Math.round(this.s * 100), [a, b] = this.topes; if (s === this.dicho) return; this.dicho = s; this.op.alZoom?.(s / 100, this.k < b * .999, this.k > a * 1.001);
+  }
+  /** Acerca o aleja desde el centro, como hacen los botones. Sin decir cuánto, vuelve a mostrar todo. */
+  zoom(f) {
+    if (!this.listo) return; const [a, b] = this.topes, k = f ? min(b, max(a, (this.zm?.k || this.k) * f)) : this.k0; this.meta = null; this.zm = { k, todo: !f || this.op.junto && k <= this.k0 * 1.001 };
+    if (quieto.matches || document.hidden) { this.pasoZoom(1); this.pintar(); } else this.pedir();
+  }
+  pasoZoom(q) {
+    const z = this.zm, f = (z.k / this.k) ** q, fin = q >= 1 || abs(Math.log(z.k / this.k)) < .004;
+    if (!z.todo) { this.escalar(fin ? z.k / this.k : f, this.w / 2, this.arriba + (this.h - this.arriba - (this.op.abajo || 0)) / 2); if (fin) this.zm = null; return; }
+    if (fin && (q >= 1 || hypot(this.dx - this.dx0, this.dy - this.dy0) < .6)) { this.k = this.k0; this.dx = this.dx0; this.dy = this.dy0; this.zm = null; } else { this.k *= f; this.dx += (this.dx0 - this.dx) * q; this.dy += (this.dy0 - this.dy) * q; }
+    this.alAcercar();
+  }
+  rueda(ev) {
+    const d = ev.deltaY * (ev.deltaMode === 1 ? 33 : 1), ya = performance.now();
+    // en la portada la rueda también baja la página: ahí solo acerca si la página está arriba y quieta, y al volver a verlo todo se la devuelve
+    if (this.op.junto && !ev.ctrlKey && !this.cerca) { if (d > 0) { if (ya - (this.rodo || 0) < 450) { this.rodo = ya; ev.preventDefault(); } return; } if (this.op.corrida?.()) return; }
+    ev.preventDefault(); this.rodo = ya; this.acercar(Math.exp(-d * (ev.ctrlKey ? .01 : .0016)), ...this.donde(ev));
+  }
   baja(ev) {
     const [x, y] = this.donde(ev); this.dedos.set(ev.pointerId, [x, y]); this.meta = null;
     if (this.dedos.size === 2) { this.cogido = null; this.arrastra = false; this.pellizco = this.separacion(); return; }
     this.ini = [x, y]; this.movio = false; this.tocado = this.cual(x, y, ev.pointerType === 'touch' ? 16 : 7);
-    if (this.op.grande || this.cuerpo && ev.pointerType === 'mouse') this.c.setPointerCapture(ev.pointerId);
-    this.arrastra = this.op.grande ? !this.tocado || this.forma !== 'red' : this.cuerpo;
+    if (this.op.grande || this.cerca || this.cuerpo && ev.pointerType === 'mouse') this.c.setPointerCapture(ev.pointerId);
+    this.arrastra = this.op.grande ? !this.tocado || this.forma !== 'red' : this.cuerpo || this.cerca; if (this.arrastra) this.zm = null;
   }
   separacion() { const [a, b] = [...this.dedos.values()]; return [hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
   mover(ev) {
     const [x, y] = this.donde(ev), p = this.dedos.get(ev.pointerId);
-    if (!p) { if (ev.pointerType === 'mouse') { this.dentro = true; const n = this.cual(x, y); if (n !== this.sobre) { this.sobre = n; this.c.style.cursor = n ? 'pointer' : this.op.grande || this.cuerpo ? 'grab' : ''; this.op.mirar?.(n); this.pedir(); } } return; }
+    if (!p) { if (ev.pointerType === 'mouse') { this.dentro = true; const n = this.cual(x, y); if (n !== this.sobre) { this.sobre = n; this.c.style.cursor = n ? 'pointer' : this.op.grande || this.cuerpo || this.cerca ? 'grab' : ''; this.op.mirar?.(n); this.pedir(); } } return; }
     this.dedos.set(ev.pointerId, [x, y]);
     if (this.pellizco && this.dedos.size === 2) { const s = this.separacion(), a = this.pellizco; this.dx += s[1] - a[1]; this.dy += s[2] - a[2]; this.pellizco = s; this.acercar(s[0] / (a[0] || 1), s[1], s[2]); this.movio = true; return; }
     if (!this.movio && hypot(x - this.ini[0], y - this.ini[1]) < 6) return;
     if (!this.movio) { this.movio = true; if (this.tocado && this.forma === 'red' && this.op.grande) { const g = this.tocado.g; this.cogido = this.tocado; this.al = .5; this.movida = { N: g.notas, L: this.lazos.filter(l => l.a.g === g && l.b.g === g) }; for (const n of g.notas) n.vx = n.vy = 0; } }          // al arrastrar una nota se mueve solo su isla: el resto del mapa se queda quieto
     if (this.cogido) { this.cogido.x = (x - this.dx) / this.k; this.cogido.y = (y - this.dy) / this.k; this.pedir(); }
     else if (this.arrastra) {
-      if (this.cuerpo) { this.az -= (x - p[0]) * .0078; this.el = entre(this.el + (y - p[1]) * (this.op.grande || ev.pointerType === 'mouse' ? .0065 : 0), -.5, 1.5); this.pausa = performance.now() + 3500; this.vg = 0; }
-      else { this.dx += x - p[0]; this.dy += y - p[1]; }
+      if (this.cuerpo && !(ev.shiftKey && this.cerca)) { const v = 1 / max(1, this.s) ** .8; this.az -= (x - p[0]) * .0078 * v; this.el = entre(this.el + (y - p[1]) * (this.op.grande || this.cerca || ev.pointerType === 'mouse' ? .0065 : 0) * v, -.5, 1.5); this.pausa = performance.now() + 3500; this.vg = 0; }
+      else { this.dx += x - p[0]; this.dy += y - p[1]; this.sujetar(); }
       if (this.sobre) { this.sobre = null; this.op.mirar?.(null); } this.c.style.cursor = 'grabbing'; this.pedir();
     }
   }
   sube(ev) {
     this.dedos.delete(ev.pointerId); const n = this.tocado, clic = !this.movio && !this.pellizco;
     if (!this.dedos.size) this.pellizco = null;
-    if (this.cogido) this.al = .5; this.cogido = null; this.arrastra = false; this.c.style.cursor = this.op.grande || this.cuerpo ? 'grab' : ''; this.pedir();
+    if (this.cogido) this.al = .5; this.cogido = null; this.arrastra = false; this.c.style.cursor = this.op.grande || this.cuerpo || this.cerca ? 'grab' : ''; this.pedir();
     if (!clic) return;
     if (n && (ev.pointerType !== 'touch' || !this.op.elegir || this.sel === n)) return this.op.abrir(n);
     if (this.op.elegir) { this.sel = n; this.op.elegir(n); if (n && this.cuerpo) { const g = Math.atan2(-n.nx, n.ny) - this.az; this.meta = { az: Math.atan2(sin(g), cos(g)) * .8, el: (entre(Math.asin(entre(n.nz, -1, 1)) * .6, -.3, 1.2) - this.el) * .8 }; } this.pedir(); }

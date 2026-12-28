@@ -46,6 +46,7 @@ Tudo isso se faz sozinho, sem esperar que peça e sem perguntar:
 - Antes de propor ou construir qualquer coisa, veja se os outros cérebros já têm algo parecido: `python3 cerebro.py donde "tema"`. Repita com duas ou três palavras relacionadas (para um site: "site", "capa", "design"), porque busca por palavras. Dos que aparecerem, peça `proyectos/<outro>/notas`, `traer`, e `python3 cerebro.py ideas "tema"` para ler os dados. Só lê.
 - Use o que encontrar e diga em uma ou duas linhas o que pegou e de qual cérebro. Se não houver nada parecido, siga sem comentar.
 - O que servir salve no cérebro deste chat, nunca nos outros.
+- Durante todo o projeto, não só no começo, diga em uma linha qual modelo basta cada vez que o trabalho ou a etapa mudar: «Peso médio: basta o Sonnet». `cargar` explica como pesar e qual modelo {{NOMBRE}} escolheu para cada peso; se não aparecer «El modelo que basta», está desligado e você não diz.
 
 ## 3. Salvar
 

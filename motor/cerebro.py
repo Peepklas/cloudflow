@@ -36,7 +36,7 @@ from urllib.request import Request, urlopen
 RAIZ = Path(os.environ.get("CEREBRO_RAIZ") or Path(__file__).resolve().parent / "cerebro").resolve()
 
 TOPE_BAJADA = 4 * 1024 * 1024      # ningún archivo de la app pesa más que esto
-VERSION = 14            # la app instala este motor sola cuando el suyo es más viejo
+VERSION = 15            # la app instala este motor sola cuando el suyo es más viejo
 FORMATO = 1             # cómo están guardados los datos: es el mismo número de copias.js. Con datos más nuevos que él, el motor no escribe
 REPO = "Peepklas/cloudflow"
 ORIGEN = os.environ.get("CEREBRO_ORIGEN") or f"https://raw.githubusercontent.com/{REPO}"       # para probar sirve una carpeta con {rama}/app/
@@ -496,7 +496,7 @@ def texto_modelos() -> str:
         return ""
     q = quien()
     t = ["# El modelo que basta", "",
-         "Antes de cada trabajo, pésalo por cuánto hay que pensar y cuánto cuesta equivocarse, no por lo largo que es. Hazlo solo, sin que te lo pida, y dilo en una línea. Las preguntas rápidas no se pesan.", ""]
+         f"Vale en todo el chat, no solo al empezar. Cada vez que {q} te pide un trabajo, o el proyecto pasa a otra etapa, pésalo por cuánto hay que pensar y cuánto cuesta equivocarse, no por lo largo que es. Hazlo solo, sin que te lo pida, y dilo en una línea antes de partir: «Peso medio: basta {MODELOS[modelo_de('medio')]}». Si el que sigue pesa lo mismo que el anterior, no lo repitas. Las preguntas rápidas no se pesan.", ""]
     t += [f"- {k.capitalize()}: {MODELOS[modelo_de(k)]}, esfuerzo {v[2]}. {v[3]}" for k, v in PESOS.items()]
     t += ["", f"- El modelo de este chat lo elige {q} en el selector: tú no lo cambias ni digas que lo cambiaste.",
           "- Si el trabajo pide uno mayor que el de este chat, dilo antes de empezar y espera su respuesta. Si te dice que sigas así, sigue."]
@@ -506,9 +506,16 @@ def texto_modelos() -> str:
         t += [f"- Si una parte es más liviana que el modelo de este chat y es grande (diez acciones o varias páginas), se entiende sola y se comprueba barato, pásala a un ayudante con el modelo y el esfuerzo de su peso. {quien(True)} lo eligió así en su app: no hace falta preguntarle. Nunca uno más caro que el de este chat. Si aquí no puedes lanzar ayudantes o elegirles modelo, hazla tú.",
               "- Lo chico hazlo tú: lanzar un ayudante ya cuesta más que la tarea.",
               "- Nunca se reparte: entender qué quiere, el plan, las decisiones, publicar, enviar, pagar, borrar, guardar en su app, lo que lleva claves y la revisión final. Lo que vuelve se comprueba antes de darlo por bueno."]
-    t += ["- Si todo era liviano y este chat corre en un modelo grande, dile al final, una sola vez, con cuál basta la próxima.",
+    t += ["- Al terminar una etapa, di en una línea qué viene y con qué modelo basta. Si es más liviano que el de este chat, propón cambiarlo en el selector; si es más pesado, avísalo ahora y no a mitad de camino.",
           f"- Si {q} corrige qué modelo va para algo, guárdalo: «gusto modelo_medio=opus», o «gusto --regla» si es un caso puntual."]
     return "\n".join(t)
+
+
+def recordar_modelo() -> str:
+    """Una línea que sale cada vez que se guarda. En un chat largo, lo que se leyó al abrir queda lejos: así Claude lo sigue diciendo."""
+    if persona().get("modelo") == "no":
+        return ""
+    return f"El próximo trabajo, pésalo antes de partir y dile a {quien()} qué modelo basta, si cambió: " + ", ".join(f"{k} {MODELOS[modelo_de(k)]}" for k in PESOS) + "."
 
 
 def sin_firma(t: str) -> str:
@@ -1911,7 +1918,7 @@ def llevado() -> str:
     guardar_json("base.json", {r: d for r, d in base.items() if "/versiones/" not in r})
     for n in ("pendiente.json", "borrar.json", "sin_version.json"):
         (RAIZ / ".app" / n).unlink(missing_ok=True)
-    return "Listo: la copia y la app dicen lo mismo."
+    return "\n".join(x for x in ("Listo: la copia y la app dicen lo mismo.", recordar_modelo()) if x)
 
 
 def base36(n: int) -> str:

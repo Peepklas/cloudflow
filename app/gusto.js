@@ -88,6 +88,20 @@ function poner(a) {
 }
 chico.addEventListener('change', () => poner(puesto));
 
+// ---------------------------------------------------------------- el zoom de la app entera
+// Va aparte del tamaño de la letra: agranda todo, como el zoom de un navegador. Se queda en este aparato, y app.css lo aplica en body.
+const ZOOM = [.6, 1.7]; let lupa = 1;
+/** Cambia el zoom de la app. Devuelve el que quedó. */
+function zoom(v) {
+  if (v !== undefined) {
+    lupa = Math.round(Math.min(ZOOM[1], Math.max(ZOOM[0], +v || 1)) * 20) / 20; const r = document.documentElement; lupa === 1 ? r.style.removeProperty('--zoom') : r.style.setProperty('--zoom', lupa);
+    try { localStorage.setItem('cerebro:zoom', JSON.stringify(lupa)); } catch { /* vale mientras esté abierta */ }
+  }
+  return lupa;
+}
+/** Cuántos píxeles de pantalla mide un píxel de la página: lo que hay que descontarle a la posición del ratón. En un navegador que no sabe de zoom es 1. */
+const escala = () => { if (lupa === 1 || !document.body) return 1; const b = document.body, e = b.getBoundingClientRect().width / (b.offsetWidth || 1); return Math.abs(e - lupa) < .04 ? lupa : 1; };
+
 // ---------------------------------------------------------------- cómo le habla Claude
 /** Sin signos que confundan la firma de un dato, como «(Ana, 2026-12-26)». */
 const nombreLimpio = n => String(n || '').replace(/[()[\]{}|,;:*_#<>`"\\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
@@ -126,6 +140,7 @@ function ejemplo(p = {}) {
 /** Reglas que mucha gente pide. Se agregan con un toque y quedan como si las hubiera escrito ella. */
 const REGLAS = T.tabla(['Explicar simple: estoy aprendiendo.', 'Hacer el trabajo completo y preguntar poco.', 'Mostrarme un plan corto antes de empezar.', 'No publicar ni enviar nada sin mi permiso.', 'No usar apps de pago.', 'Decirme claro cuando una idea es mala.', 'No usar emojis.', 'Dejarme siempre el paso que sigue.']);
 
-window.Gusto = { COLORES, MODOS, FONDOS, LETRAS, TEMAS, IDIOMAS, TRATOS, TONOS, LARGOS, REGLAS, par, contraste, ES_HEX, poner, quieto, tamano, cargarLetras, habla, estilo, ejemplo, nombreLimpio, get puesto() { return puesto; }, get sello() { return sello; }, letra: () => LETRAS[puesto.letra] || LETRAS.clara };
+window.Gusto = { COLORES, MODOS, FONDOS, LETRAS, TEMAS, IDIOMAS, TRATOS, TONOS, LARGOS, REGLAS, par, contraste, ES_HEX, poner, quieto, tamano, zoom, escala, cargarLetras, habla, estilo, ejemplo, nombreLimpio, get puesto() { return puesto; }, get sello() { return sello; }, letra: () => LETRAS[puesto.letra] || LETRAS.clara };
+try { zoom(JSON.parse(localStorage.getItem('cerebro:zoom')) || 1); } catch { /* parte en 100 % */ }
 try { poner(JSON.parse(localStorage.getItem('cerebro:aspecto')) || {}); } catch { poner({}); }       // lo de la última vez, para no parpadear mientras llegan los datos
 }

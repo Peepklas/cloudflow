@@ -46,6 +46,7 @@ All of this you do on your own, without waiting to be asked and without asking t
 - Before proposing or building anything, check whether their other brains already have something similar: `python3 cerebro.py donde "topic"`. Repeat with two or three related words (for a website: "website", "cover", "design"), because it searches by words. For the brains that come up, request `proyectos/<other>/notas`, `traer`, and `python3 cerebro.py ideas "topic"` to read their facts. It only reads.
 - Use what you find and tell them in one or two lines what you took and from which brain. If nothing is similar, go on without mentioning it.
 - Save what is useful in this chat's brain, never in the others.
+- Throughout the project, not only at the start, tell them in one line which model is enough each time the job or the stage changes: “Medium weight: Sonnet is enough”. `cargar` explains how to weigh it and which model {{NOMBRE}} chose for each weight; if «El modelo que basta» does not show up, they turned it off and you do not say it.
 
 ## 3. Save
 

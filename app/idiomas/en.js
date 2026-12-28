@@ -1147,4 +1147,30 @@ Idioma.agregar('en', {
     "Everything is done with the model you have set in the chat.",
   "Quién elige el modelo":
     "Who picks the model",
+  "Alejar":
+    "Zoom out",
+  "Acercar":
+    "Zoom in",
+  "Ver todo":
+    "See everything",
+  "Ver todo. Zoom: {0}":
+    "See everything. Zoom: {0}",
+  "Zoom":
+    "Zoom",
+  "Zoom de toda la app. Con Ctrl 0 vuelve a 100 %":
+    "Zoom for the whole app. Ctrl 0 goes back to 100 %",
+  "Acercar o alejar el mapa. Con 0 se ve todo":
+    "Zoom the map in or out. 0 shows everything",
+  "Zoom de la app: {0}":
+    "App zoom: {0}",
+  "Volver a 100 %":
+    "Back to 100 %",
+  "Zoom de la app":
+    "App zoom",
+  "Agranda o achica todo, solo en este computador. También con Ctrl + y Ctrl −, o con Ctrl y la rueda del ratón.":
+    "Makes everything bigger or smaller, only on this computer. Also with Ctrl + and Ctrl −, or with Ctrl and the mouse wheel.",
+  "Achicar":
+    "Smaller",
+  "Agrandar":
+    "Bigger",
 });

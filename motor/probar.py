@@ -567,7 +567,9 @@ class ParaCadaPersona(Base):
         t = c.abrir("videos"); self.assertIn("# El modelo que basta", t); self.assertIn("- Liviano: Haiku, esfuerzo bajo.", t); self.assertIn("- Pesado: Opus, esfuerzo alto.", t); self.assertIn("pásala a un ayudante", t); self.assertLess(len(c.texto_modelos()), 3000)
         c.gusto(["modelo_pesado=Fable", "modelo=avisa"]); p = c.ficha("nucleo")["persona"]; self.assertEqual((p["modeloPesado"], p["modelo"]), ("fable", "avisa"))
         t = c.abrir("videos"); self.assertIn("- Pesado: Fable, esfuerzo alto.", t); self.assertIn("No lances ayudantes", t); self.assertNotIn("pásala a un ayudante", t)
-        c.gusto(["modelo=no"]); self.assertNotIn("El modelo que basta", c.abrir("videos")); self.assertIn("- modelo = no", c.gusto([])); self.assertIn("- modelo_medio = sonnet", c.gusto([]))
+        self.assertIn("Vale en todo el chat, no solo al empezar", t); self.assertIn("Al terminar una etapa", t); self.assertIn("liviano Haiku, medio Sonnet, pesado Fable", c.recordar_modelo())
+        c.guardar_json("pendiente.json", {"pone": {}, "borra": []}); self.assertIn("qué modelo basta", c.llevado())        # se acuerda cada vez que guarda, no solo al abrir
+        c.gusto(["modelo=no"]); self.assertNotIn("El modelo que basta", c.abrir("videos")); c.guardar_json("pendiente.json", {"pone": {}, "borra": []}); self.assertEqual(c.llevado(), "Listo: la copia y la app dicen lo mismo."); self.assertIn("- modelo = no", c.gusto([])); self.assertIn("- modelo_medio = sonnet", c.gusto([]))
         self.falla("puede ser: haiku", c.gusto, ["modelo_medio=gpt"]); self.falla("puede ser: auto", c.gusto, ["modelo=siempre"])
         self.persona(nombre="Ana", modeloMedio="inventado"); self.assertEqual(c.modelo_de("medio"), "sonnet")
 

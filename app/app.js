@@ -17,7 +17,7 @@ const { h, icono, fecha, pintar, pelar, resaltar } = Md;
 const $ = id => document.getElementById(id);
 const { COLORES, par, quieto } = Gusto;
 const CARPETAS = [['#0d7a68', '#5bdcc0'], ['#a86400', '#f3bd56'], ['#4a7a0c', '#acd95f'], ['#1565b8', '#74b7ff'], ['#6d3bc4', '#bba0ff'], ['#c0332b', '#ff8f85'], ['#ad2a7e', '#f58ccb'], ['#5b6470', '#b3bcc8']];
-const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 14;      // MOTOR es la VERSION de motor/cerebro.txt
+const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 15;      // MOTOR es la VERSION de motor/cerebro.txt
 const PARTEN = ['cerebro', 'malla', 'capas', 'nube', 'cortes', 'neurona'];      // la forma de cada cerebro nuevo, para que no se vean iguales
 
 const st = { pid: null, vista: 'cerebros', nota: null, pila: [], pos: -1, abiertas: null, mapaPor: 'carpeta', hilo: [], yo: null };
@@ -101,8 +101,10 @@ const ctx = { yo: true, existe: n => notaDe(n), imagen: n => { const a = adjunto
 function aviso(t, accion, fn) {
   const e = h('div', h('span', t), accion && h('button', { type: 'button', onclick: () => { e.remove(); fn(); } }, accion));
   $('avisos').append(e); while ($('avisos').children.length > 3) $('avisos').firstChild.remove();
-  setTimeout(() => e.remove(), accion ? 9000 : 4500);
+  setTimeout(() => e.remove(), accion ? 9000 : 4500); return e;
 }
+/** Dónde está algo, y cuánto mide la ventana, en las unidades de la página: descuenta el zoom de la app. */
+function sitio(e) { const r = e.getBoundingClientRect(), z = Gusto.escala(); return { left: r.left / z, top: r.top / z, bottom: r.bottom / z, ancho: innerWidth / z, alto: innerHeight / z }; }
 let menuVivo = null;
 function cerrarMenu() { menuVivo?.remove(); menuVivo = null; }
 function menu(ancla, items) {
@@ -110,9 +112,9 @@ function menu(ancla, items) {
   const m = h('div.menu', { role: 'menu' }, items.filter(Boolean).map(x => x === '-' ? h('hr') : h('button' + (x.rojo ? '.rojo' : ''), { type: 'button', role: 'menuitem', onclick: () => { cerrarMenu(); x.fn(); } }, x.color ? h('i.color') : icono(x.ic), x.t, x.nota && h('small', x.nota))));
   items.filter(x => x && x !== '-').forEach((x, i) => { if (x.color) m.querySelectorAll('button')[i].firstChild.style.background = par(x.color)[0]; });
   m.ancla = ancla; document.body.append(m); menuVivo = m;
-  const r = ancla.getBoundingClientRect(), a = m.offsetWidth, l = m.offsetHeight;
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - a - 8)) + 'px';
-  m.style.top = (r.bottom + l + 8 > innerHeight && r.top - l - 6 > 0 ? r.top - l - 6 : Math.min(r.bottom + 6, Math.max(8, innerHeight - l - 8))) + 'px';
+  const r = sitio(ancla), a = m.offsetWidth, l = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.left, r.ancho - a - 8)) + 'px';
+  m.style.top = (r.bottom + l + 8 > r.alto && r.top - l - 6 > 0 ? r.top - l - 6 : Math.min(r.bottom + 6, Math.max(8, r.alto - l - 8))) + 'px';
   m.querySelector('button')?.focus();
 }
 addEventListener('pointerdown', e => { if (menuVivo && !menuVivo.contains(e.target) && !menuVivo.ancla.contains(e.target)) cerrarMenu(); }, true);
@@ -372,6 +374,13 @@ function eleccionGrande() {
   const a = aspecto(), forma = typeof a.grande === 'string' && a.grande in Formas.FORMAS ? a.grande : 'cerebro';
   return { forma, lineas: typeof a.grandeLineas === 'string' && a.grandeLineas in Formas.LINEAS ? a.grandeLineas : Formas.FORMAS[forma].lineas };
 }
+let rodada = -1e4; $('vista').addEventListener('scroll', () => { rodada = performance.now(); }, { passive: true });
+/** Los botones para acercar, alejar y volver a ver todo. El del medio dice cuánto está acercado. */
+function botonesZoom(de) {
+  const b = (ic, t, f) => h('button', { type: 'button', 'aria-label': t, title: t, onclick: () => de()?.zoom(f) }, icono(ic, 20)), menos = b('menos', T('Alejar'), 1 / 1.5), mas = b('mas', T('Acercar'), 1.5), cien = h('button.cien', { type: 'button', title: T('Ver todo'), onclick: () => de()?.zoom() });
+  const pon = (s, puedeMas, puedeMenos) => { const t = Math.round(s * 100) + ' %'; cien.textContent = t; cien.setAttribute('aria-label', T('Ver todo. Zoom: {0}', t)); mas.disabled = !puedeMas; menos.disabled = !puedeMenos; e.classList.toggle('de-cerca', t !== '100 %'); };
+  const e = h('div.lupas', { role: 'group', 'aria-label': T('Zoom') }, menos, cien, mas); pon(1, true, true); return { e, pon };
+}
 /** La portada como un solo cerebro: cada cerebro es una zona, cada nota un punto, y al lado el índice general. */
 function pintarGrande(nuevo) {
   const lienzo = h('canvas', { role: 'img', 'aria-label': T('El cerebro grande: todos tus cerebros en uno') }), ficha = h('div.ficha', { hidden: true }), cuenta = h('p.cuenta-grande'), indice = h('div.indice');
@@ -381,7 +390,7 @@ function pintarGrande(nuevo) {
   const tipos = h('div.tipos', { role: 'group', 'aria-label': T('Tipo de línea') }, h('span', T('Líneas')), Object.entries(Formas.LINEAS).map(([id, t]) => h('button', { type: 'button', 'data-lineas': id, onclick: () => cambiar({ grandeLineas: id }) }, icono(id, 22), t)));
   const panel = h('div.formas', { role: 'region', 'aria-label': T('Forma y líneas del cerebro grande'), hidden: true }, tira, h('div.fila-lineas', tipos, h('button.cerrar', { type: 'button', onclick: () => abrir(false) }, T('Listo'))));
   const boton = h('button.abre', { type: 'button', 'aria-expanded': 'false', onclick: () => abrir(panel.hidden) }, icono('forma', 22), T('Forma'));
-  const lamina = h('div.lamina-grande', lienzo, h('div.controles', cuenta, boton), panel, ficha);
+  const lupas = botonesZoom(() => m), lamina = h('div.lamina-grande', lienzo, h('div.controles', cuenta, h('div.derecha', lupas.e, boton)), panel, ficha);
   const e = h('section.macro', lamina, indice), ir2 = n => crecer(n.pid, () => n.nota ? abrirEn(n.pid, { id: n.nota }) : abrirProyecto(n.pid));
   let sel = null, sobre = null, ultimos = [[], []], minis = []; st.ramas ||= new Set();
   const marcar = () => { const c = eleccionGrande(); lamina.dataset.forma = c.forma; lamina.dataset.lineas = c.lineas; for (const b of tira.children) b.setAttribute('aria-pressed', String(b.dataset.forma === c.forma)); for (const b of tipos.querySelectorAll('[data-lineas]')) b.setAttribute('aria-pressed', String(b.dataset.lineas === c.lineas)); return c; };
@@ -399,7 +408,7 @@ function pintarGrande(nuevo) {
     const n = sobre || sel; ficha.hidden = !n; if (!n) return; const p = proyectos.get(n.pid), c = n.c, carpeta = c && carpetaDe(c[0]);
     ficha.replaceChildren(h('div', h('b', n.nombre || nombreDeCerebro(p)), h('span', [linajeDe(p), carpeta && rotulo(carpeta).replaceAll('/', ' › ')].filter(Boolean).join(' › ')), c?.[2] && h('span', c[2]), c?.[3]?.length > 0 && h('small', c[3].slice(0, 5).join(' · '))), h('button', { type: 'button', onclick: () => ir2(n) }, T('Abrir')));
   };
-  const m = new Mapa(lienzo, { ...marcar(), mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: miNombre(), arriba: 50, abajo: 18, junto: true, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; verFicha(); }, mirar: n => { sobre = n; verFicha(); } });
+  const m = new Mapa(lienzo, { ...marcar(), mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: miNombre(), arriba: 50, abajo: 18, junto: true, alZoom: lupas.pon, corrida: () => $('vista').scrollTop > 2 || performance.now() - rodada < 450, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; verFicha(); }, mirar: n => { sobre = n; verFicha(); } });
   const rama = ({ p, hondo }) => {
     const cs = conceptosDe(p.id), d = h('details.rama', { open: st.ramas.has(p.id) },
       h('summary', puntoDe(p), h('b', nombreDeCerebro(p)), h('span', cs ? cs.length ? T.n(cs.length, '1 concepto', '{0} conceptos') : T('Sin conceptos todavía') : T('Leyendo…'))),
@@ -669,8 +678,8 @@ function ofrecer() {
   if (!l.length) return;
   const elegir = n => () => { const ini = i - m[1].length, sigue = a.value.slice(i, i + 2) === ']]' ? 2 : 0, t = nombreDe(n.ruta) + ']]'; a.focus(); poner(a, ini, i + sigue, t, ini + t.length); cerrarOferta(); };
   const o = h('div', { id: 'ofrece' }, l.map(({ n }, k) => h('button' + (k ? '' : '.sel'), { type: 'button', onpointerdown: e => e.preventDefault(), onclick: elegir(n) }, nombreDe(n.ruta), carpetaDe(n.ruta) && h('small', rotulo(carpetaDe(n.ruta))))));
-  document.body.append(o); const r = a.getBoundingClientRect(), p = posicion(a, i), y = r.top + p.y + 28;
-  o.style.left = Math.max(8, Math.min(r.left + p.x - 20, innerWidth - o.offsetWidth - 8)) + 'px'; o.style.top = (y + o.offsetHeight > innerHeight - 8 ? Math.max(8, r.top + p.y - o.offsetHeight - 4) : y) + 'px';
+  document.body.append(o); const r = sitio(a), p = posicion(a, i), y = r.top + p.y + 28;
+  o.style.left = Math.max(8, Math.min(r.left + p.x - 20, r.ancho - o.offsetWidth - 8)) + 'px'; o.style.top = (y + o.offsetHeight > r.alto - 8 ? Math.max(8, r.top + p.y - o.offsetHeight - 4) : y) + 'px';
 }
 async function pegar(e) {
   const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (!f || !assets || st.muestra) return;
@@ -733,8 +742,9 @@ function pintarMapa(v) {
   tira.addEventListener('wheel', e => { if (!e.deltaX && tira.scrollWidth > tira.clientWidth) { tira.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   const boton = h('button.abre', { type: 'button', onclick: () => abrir(panel.hidden) }, icono('forma', 22), T('Forma'));
   const abrir = si => { mem.pon('formas', si); panel.hidden = !si; boton.setAttribute('aria-expanded', String(si)); const alto = si ? panel.offsetHeight + 12 : 0; caja.style.setProperty('--panel', alto + 'px'); mapa?.espacio(alto); if (si) { llenar(); tira.querySelector(`[data-forma=${eleccion().forma}]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
-  caja.append(h('div.controles', juego, todo, boton), panel, ficha); v.replaceChildren(caja); v.scrollTop = 0; marcarForma(); abrir(mem.lee('formas') !== false && !st.nota);
-  mapa = new Mapa(lienzo, { ...eleccion(), grande: true, abajo: panel.hidden ? 0 : panel.offsetHeight + 12, tema: temaMapa, abrir: n => ir('nota', n.id), elegir: n => { ficha.hidden = !n; if (n) ficha.replaceChildren(h('div', h('b', n.nombre), h('span', [n.grupo, T.n(n.vecinos.size, '1 conexión', '{0} conexiones')].filter(Boolean).join(' · '))), h('button', { type: 'button', onclick: () => ir('nota', n.id) }, T('Abrir'))); } });
+  const lupas = botonesZoom(() => mapa);
+  caja.append(h('div.controles', juego, todo, h('div.derecha', lupas.e, boton)), panel, ficha); v.replaceChildren(caja); v.scrollTop = 0; marcarForma(); abrir(mem.lee('formas') !== false && !st.nota);
+  mapa = new Mapa(lienzo, { ...eleccion(), grande: true, alZoom: lupas.pon, abajo: panel.hidden ? 0 : panel.offsetHeight + 12, tema: temaMapa, abrir: n => ir('nota', n.id), elegir: n => { ficha.hidden = !n; if (n) ficha.replaceChildren(h('div', h('b', n.nombre), h('span', [n.grupo, T.n(n.vecinos.size, '1 conexión', '{0} conexiones')].filter(Boolean).join(' · '))), h('button', { type: 'button', onclick: () => ir('nota', n.id) }, T('Abrir'))); } });
   mapa.datos(...datos()); if (st.nota) mapa.centrar(st.nota);
 }
 
@@ -888,7 +898,7 @@ $('proyecto').onclick = () => menu($('proyecto'), [{ t: T('Ver todos los cerebro
 $('cerebros').prepend(icono('rejilla', 21)); $('cerebros').onclick = () => aCerebros();
 $('mas').onclick = async () => {
   const ins = await seInstala() ? 'available' : 'unavailable';
-  menu($('mas'), [{ t: T('Papelera'), ic: 'tacho', fn: papelera }, bajadas && { t: T('Descargar una copia'), ic: 'bajar', nota: '.zip', fn: C.copia }, { t: T('Traer una copia'), ic: 'subir', nota: '.zip', fn: () => C.pedir() }, { t: T('Personalizar'), ic: 'gusto', fn: () => ir('personalizar') }, ins === 'available' && { t: T('Instalar en este computador'), ic: 'pc', fn: instalar }, !chico.matches && { t: T('Teclas rápidas'), ic: 'listo', fn: () => ventana(T('Teclas rápidas'), h('div.tabla', h('table', h('tbody', [['Ctrl K', T('Buscar')], ['Ctrl E', T('Editar o terminar')], ['Alt N', T('Nota nueva')], ['Alt C', T('Tus cerebros')], [T('Alt ← y Alt →'), T('Volver y avanzar')], ['[[', T('Enlazar otra nota mientras escribes')], [T('Doble clic'), T('Editar justo en esa línea')]].map(([a, b]) => h('tr', h('td', h('code', a)), h('td', b))))))) }]);
+  menu($('mas'), [{ t: T('Papelera'), ic: 'tacho', fn: papelera }, bajadas && { t: T('Descargar una copia'), ic: 'bajar', nota: '.zip', fn: C.copia }, { t: T('Traer una copia'), ic: 'subir', nota: '.zip', fn: () => C.pedir() }, { t: T('Personalizar'), ic: 'gusto', fn: () => ir('personalizar') }, ins === 'available' && { t: T('Instalar en este computador'), ic: 'pc', fn: instalar }, !chico.matches && { t: T('Teclas rápidas'), ic: 'listo', fn: () => ventana(T('Teclas rápidas'), h('div.tabla', h('table', h('tbody', [['Ctrl K', T('Buscar')], ['Ctrl E', T('Editar o terminar')], ['Alt N', T('Nota nueva')], ['Alt C', T('Tus cerebros')], ['Ctrl + / Ctrl −', T('Zoom de toda la app. Con Ctrl 0 vuelve a 100 %')], ['+ / −', T('Acercar o alejar el mapa. Con 0 se ve todo')], [T('Alt ← y Alt →'), T('Volver y avanzar')], ['[[', T('Enlazar otra nota mientras escribes')], [T('Doble clic'), T('Editar justo en esa línea')]].map(([a, b]) => h('tr', h('td', h('code', a)), h('td', b))))))) }]);
 };
 $('opciones').onclick = () => { const n = notas.get(st.nota), fija = n.ruta === 'MEMORY' || st.pid === 'nucleo' && n.ruta === miNota(); menu($('opciones'), [{ t: T('Preguntar por esta nota'), ic: 'hablar', fn: () => { st.hilo = []; st.sobre = n.id; ir('preguntar'); } }, { t: T('Ver en el mapa'), ic: 'red', fn: () => ir('mapa', n.id) }, { t: T('Versiones anteriores'), ic: 'reloj', fn: () => { if (ed) terminar(); versiones(n); } }, !fija && { t: T('Copiar enlace'), ic: 'enlace', nota: '[[ ]]', fn: async () => { try { await navigator.clipboard.writeText(`[[${nombreDe(n.ruta)}]]`); aviso(T('Copiado.')); } catch { aviso(T('No se pudo copiar.')); } } }, !fija && '-', !fija && { t: T('Cambiar nombre o carpeta'), ic: 'carpeta', fn: () => { if (ed) terminar(); dialogoNota(T('Cambiar nombre o carpeta'), { nombre: nombreDe(n.ruta), carpeta: carpetaDe(n.ruta) }, T('Guardar'), ({ ruta }) => cambiarRuta(notas.get(n.id), ruta), n.id); } }, !fija && { t: T('Borrar'), ic: 'tacho', rojo: true, fn: () => { cerrarEdicion(); borrar(notas.get(n.id)); } }]); };
 $('vista').addEventListener('click', e => {
@@ -899,8 +909,23 @@ $('vista').addEventListener('click', e => {
 });
 $('vista').addEventListener('change', e => { const l = e.target.dataset.tarea; if (l == null || st.vista !== 'nota') return; const n = notas.get(st.nota), s = separar(n.texto), ls = s.cuerpo.split('\n'); ls[l] = ls[l].replace(/\[[ xX]\]/, e.target.checked ? '[x]' : '[ ]'); guardarNota(n, s.cab + ls.join('\n'), { version: false }).catch(() => { e.target.checked = !e.target.checked; }); });
 $('vista').addEventListener('dblclick', e => { const b = e.target.closest('#nota [data-l]'); if (b && !ed && !e.target.closest('a,input,button,summary')) { getSelection()?.removeAllRanges(); editar(+b.dataset.f - 1); } });
+/** El zoom de la app entera: con Ctrl y + − 0, con Ctrl y la rueda, o en «Personalizar». Si ya no da más, la tecla queda para el navegador. */
+let avisoZoom = null;
+function zoomApp(v, callado) {
+  const era = Gusto.zoom(), z = Gusto.zoom(v); if (z === era) return false;
+  cerrarMenu(); cerrarOferta(); for (const m of [mapa, galeria?.grande?.mapa, ...[...galeria?.cartas.values() || []].map(c => c.mapa)]) m?.medir(); P.repintar(); dispatchEvent(new Event('zoom-app'));
+  avisoZoom?.remove(); if (!callado) avisoZoom = z === 1 ? aviso(T('Zoom de la app: {0}', '100 %')) : aviso(T('Zoom de la app: {0}', Math.round(z * 100) + ' %'), T('Volver a 100 %'), () => zoomApp(1)); return true;
+}
+let rueda = 0; addEventListener('wheel', e => {
+  if (!e.ctrlKey || e.defaultPrevented) return; rueda = Math.sign(rueda) === Math.sign(-e.deltaY) ? rueda - e.deltaY * (e.deltaMode === 1 ? 33 : 1) : -e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+  if (Math.abs(rueda) < 40) return e.preventDefault(); if (zoomApp(Gusto.zoom() + .1 * Math.sign(rueda))) e.preventDefault(); rueda = 0;
+}, { passive: false });
+const SIGNO = { '+': 1, '=': 1, '-': -1, '_': -1, '0': 0 };
 addEventListener('keydown', e => {
-  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if (document.querySelector('dialog[open]')) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && !e.altKey && k in SIGNO) { if (k === '0' ? zoomApp(1) || true : zoomApp(Gusto.zoom() + .1 * SIGNO[k])) e.preventDefault(); return; }
+  if (document.querySelector('dialog[open]')) return;
+  if (!mod && !e.altKey && k in SIGNO && !e.target.closest?.('input,textarea,select,[contenteditable]')) { const m = st.vista === 'mapa' ? mapa : st.vista === 'cerebros' ? galeria?.grande?.mapa : null; if (m) { e.preventDefault(); return m.zoom(SIGNO[k] && 1.5 ** SIGNO[k]); } }
   if (st.vista === 'hola') return;
   if (!DE_TODOS.includes(st.vista) && mod && (k === 'k' || k === 'o') && !e.shiftKey) { e.preventDefault(); if (chico.matches) ir('notas'); $('q').focus(); $('q').select(); }
   else if (st.vista === 'cerebros' && mod && k === 'k' && !e.shiftKey && $('q-todo')) { e.preventDefault(); $('q-todo').focus(); $('q-todo').select(); }
@@ -1081,7 +1106,7 @@ async function arrancar(antes) {
   verMuestra('visita');
 }
 const C = Copias.pantalla({ st, proyectos, nucleo, persona, escribir, aviso, ventana, porQue, miNombre, mem, ir, hoy, CLAVE, db: () => db, bajadas: () => bajadas, assets: () => assets, enlace: () => P.enlace, chat: t => P.chat(t), copiar: (t, dice) => P.copiar(t, dice) });
-const P = Personal({ C, sinNombre, hablarEn, $, st, proyectos, vistas, nucleo, persona, aspecto, miColor, miNombre, miNota, mio, elegir, escribir, aviso, ventana, porQue, ir, hoy, delProyecto, temaDe, puntosDe, dialogoCerebro, crearCerebro, abrirProyecto, libre, textoNucleo, instalarMotor, ponerSkill, alGusto, verMuestra, dejarMuestra, alInstalar, eleccionGrande, CLAVE, MUESTRA, alCambiarYo: null });
+const P = Personal({ C, sinNombre, hablarEn, $, st, proyectos, vistas, nucleo, persona, aspecto, miColor, miNombre, miNota, mio, elegir, escribir, aviso, ventana, porQue, ir, hoy, delProyecto, temaDe, puntosDe, dialogoCerebro, crearCerebro, abrirProyecto, libre, textoNucleo, instalarMotor, ponerSkill, alGusto, verMuestra, dejarMuestra, alInstalar, eleccionGrande, zoomApp, CLAVE, MUESTRA, alCambiarYo: null });
 window.claude?.hot?.snapshot?.(() => ({ pid: st.pid, vista: st.vista, nota: st.nota, hilo: st.hilo.filter(t => t.fin).map(({ q, r }) => ({ q, r })) }));
 if (window.claude?.hot?.ready) claude.hot.ready(arrancar); else arrancar(window.claude?.hot?.data ?? {});
 }

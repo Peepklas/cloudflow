@@ -70,11 +70,18 @@ En la forma «Red» cada carpeta es una isla con su zona de color y su título. 
 
 Con las mismas notas el dibujo sale siempre igual. Al arrastrar una nota se mueve solo su isla. Si el lienzo cambia mucho de proporción, las islas se reparten de nuevo. En el cerebro grande las islas son los cerebros.
 
+## El zoom
+
+Hay dos, y no se mezclan:
+
+- **Del mapa.** `Mapa` cuenta desde el dibujo entero (`s` es 1). Se acerca con la rueda, con dos dedos, con los botones o con `+`, `−` y `0`. En la portada (`junto`) no se aleja más que eso ni se puede sacar del lienzo (`sujetar`), y la rueda le devuelve la página a quien ya ve todo (`rueda`). De cerca aparecen los nombres de las notas y el cerebro deja de girar solo.
+- **De la app entera.** `Gusto.zoom` pone `--zoom`, y `app.css` lo aplica con `zoom` en `body`. Va con Ctrl y `+`, `−` o `0`, con Ctrl y la rueda, o en «Personalizar». Se guarda en cada aparato, no con las notas. Lo que se mide en la pantalla hay que dividirlo por `Gusto.escala()`: así lo hacen `sitio` y `Mapa.donde`. Los topes en `vh` se dividen por `--zoom`.
+
 ## El modelo que basta
 
 Hay tres pesos (liviano, medio y pesado) y cada uno tiene su modelo. Se usan en tres lugares:
 
-- En los chats: al abrir un cerebro, el motor muestra cómo pesar un trabajo y cuándo pasarle una parte a un modelo más liviano (`texto_modelos`). Va en el motor y no en la skill, así vale para quien guardó una skill anterior.
+- En los chats: al abrir un cerebro, el motor muestra cómo pesar un trabajo y cuándo pasarle una parte a un modelo más liviano (`texto_modelos`). Va en el motor y no en la skill, así vale para quien guardó una skill anterior. Vale durante todo el proyecto: como en un chat largo lo leído al abrir queda lejos, `llevado` lo recuerda en una línea cada vez que se guarda (`recordar_modelo`).
 - En el inicio de un cerebro: la persona escribe qué quiere hacer y lo clasifica el modelo más chico. Si Claude no está, se pesa por las palabras (`porPalabras`).
 - En «Preguntar»: `honda` decide si la pregunta va al modelo más capaz.
 

@@ -148,6 +148,7 @@ function pintarPersonalizar(v, op = {}) {
   ordenar(); const medida = h('div.a-medida');
   v.replaceChildren(h('div.gusto', h('section.tu', lienzo, h('div', nombre, datos)), h('div.ajustes',
     h('section', { id: 'g-ve' }, h('h2', T('Cómo se ve')), fila(T('Idioma de la app'), lenguas()), ts, fila(T('Luz'), modo), fila(T('Fondo'), fs), fila(T('Letra'), letra), fila(chico ? T('Tamaño en este teléfono') : T('Tamaño en este computador'), h('div.porte', h('span', { 'aria-hidden': 'true' }, 'A'), porte, h('span', { 'aria-hidden': 'true' }, 'A'))),
+      !chico && fila(T('Zoom de la app'), zoom(), h('p.nota-chica', T('Agranda o achica todo, solo en este computador. También con Ctrl + y Ctrl −, o con Ctrl y la rueda del ratón.'))),
       fila(T('Tu color'), color, h('p.nota-chica', T('Pinta esta pantalla y «Tus cerebros». Cada cerebro tiene además el suyo.'))), fila(T('Al abrir la app'), opciones('inicio', { cerebros: T('Ver tus cerebros'), ultimo: T('Seguir en el último') }, x.inicio || 'cerebros', k => cambia({ inicio: k }), T('Al abrir la app'))),
       h('div.fila-op.dos', h('div', h('h3', h('label', { for: 'titulo' }, T('Título de la portada'))), titulo), h('div', h('h3', T('Movimiento')), mueve)), medida),
     h('section', { id: 'g-claude' }, h('h2', T('Cómo te habla Claude')), g, h('div.fila-op.dos', h('div', h('h3', h('label', { for: 'minombre' }, T('Te llama'))), yo), h('div', h('h3', h('label', { for: 'idioma' }, T('Te responde en'))), idioma, otro)), conTrato(() => g.poner()),
@@ -164,6 +165,12 @@ function pintarPersonalizar(v, op = {}) {
     const css = !!a.css; medida.replaceChildren(h('p', css ? T('Claude le hizo cambios a tu medida.') : T('¿Quieres algo que no está aquí? Claude puede cambiar cualquier cosa de cómo se ve, solo para ti.')), h('div.botones', css && h('button', { type: 'button', onclick: () => { const era = a.css; cambia({ css: '' }); aviso(T('Quitados.'), T('Deshacer'), () => cambia({ css: era })); } }, T('Quitarlos')), h('button', { type: 'button', onclick: original }, T('Volver al original')), h('a', { href: chat('/cloudflow ' + T('Quiero cambiar cómo se ve mi app:') + ' '), target: '_blank', rel: 'noopener' }, T('Pedírselo a Claude'))));
   };
   vivo = firma(); refrescar(); dibujar(lienzo, app.eleccionGrande()); v.scrollTop = op.y || 0;       // todos los cerebros juntos, con la forma que tiene el cerebro grande
+}
+/** El zoom de la app entera, igual que con las teclas. */
+function zoom() {
+  const b = (ic, t, d) => h('button', { type: 'button', 'aria-label': t, title: t, onclick: () => app.zoomApp(Gusto.zoom() + d, true) }, icono(ic, 20)), menos = b('menos', T('Achicar'), -.1), mas = b('mas', T('Agrandar'), .1), cien = h('button.cien', { type: 'button', title: T('Volver a 100 %'), onclick: () => app.zoomApp(1, true) });
+  const pon = () => { if (e.puesto && !e.isConnected) return removeEventListener('zoom-app', pon); const z = Gusto.zoom(); cien.textContent = Math.round(z * 100) + ' %'; menos.disabled = z <= .6; mas.disabled = z >= 1.7; };
+  const e = h('div.lupas.sueltas', { role: 'group', 'aria-label': T('Zoom de la app') }, menos, cien, mas); addEventListener('zoom-app', pon); pon(); setTimeout(() => { e.puesto = true; }); return e;
 }
 /** Si Claude elige el modelo solo, y cuál va para cada peso. */
 function quienElige() {
@@ -226,6 +233,6 @@ function pintarHola(v) {
 function listo() { paso = 0; if (nuevo.id) { const id = nuevo.id; nuevo.id = null; abrirProyecto(id); } else ir('cerebros'); }
 
 function soltar() { dibujo?.destruir(); dibujo = null; cajaReglas = null; refrescar = () => {}; }
-return { plantilla: ESTA_ES, enlace, chat, copiar, pintarPersonalizar, pintarHola, conectar, quieroLaMia, tirita, colores, skill, alLlegar, alCambiarYo: () => cajaReglas?.pon(), soltar, repintar: () => { dibujo?.pintar(); refrescar(); }, empezar: () => { paso = 0; } };
+return { plantilla: ESTA_ES, enlace, chat, copiar, pintarPersonalizar, pintarHola, conectar, quieroLaMia, tirita, colores, skill, alLlegar, alCambiarYo: () => cajaReglas?.pon(), soltar, repintar: () => { dibujo?.medir(); refrescar(); }, empezar: () => { paso = 0; } };
 };
 }

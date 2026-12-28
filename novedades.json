@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.4.0",
+    "fecha": "2026-12-28",
+    "es": [
+      "Zoom en los mapas: acerca y aleja el cerebro grande y el mapa de cada cerebro con la rueda, con dos dedos o con los botones − y +. Toca el porcentaje para volver a ver todo.",
+      "De cerca se leen los nombres de las notas, y el dibujo se mueve arrastrándolo.",
+      "Zoom de toda la app en el computador: Ctrl + y Ctrl −, o Ctrl y la rueda. Ctrl 0 la deja como estaba. También está en «Personalizar».",
+      "Claude te dice qué modelo basta durante todo el proyecto, cada vez que cambia el trabajo, y no solo al empezar."
+    ],
+    "en": [
+      "Zoom in the maps: move closer to or away from the big brain and each brain's map with the wheel, two fingers or the − and + buttons. Tap the percentage to see everything again.",
+      "Up close you can read the names of the notes, and you move the drawing by dragging it.",
+      "Zoom for the whole app on a computer: Ctrl + and Ctrl −, or Ctrl and the wheel. Ctrl 0 puts it back. It is in “Personalize” too.",
+      "Claude tells you which model is enough throughout the project, each time the job changes, and not only at the start."
+    ],
+    "pt": [
+      "Zoom nos mapas: aproxime e afaste o cérebro grande e o mapa de cada cérebro com a roda, com dois dedos ou com os botões − e +. Toque na porcentagem para ver tudo de novo.",
+      "De perto dá para ler os nomes das notas, e o desenho se move arrastando.",
+      "Zoom do app inteiro no computador: Ctrl + e Ctrl −, ou Ctrl e a roda. Ctrl 0 deixa como estava. Também está em «Personalizar».",
+      "O Claude diz qual modelo basta durante todo o projeto, cada vez que o trabalho muda, e não só no começo."
+    ]
+  },
+  {
     "version": "1.3.0",
     "fecha": "2026-12-28",
     "es": [

@@ -1,33 +1,33 @@
 {
- "version": "1.3.0",
+ "version": "1.4.0",
  "fecha": "2026-12-28",
  "formato": 1,
- "motor": 14,
+ "motor": 15,
  "archivos": {
-  "app.css": "9b0f4835f6345d6ab52c2592f764f7446bbbfaa542572412577671c6f2d0a296",
-  "app.js": "861eb9f7d7cd78685482816f2d095e43c2bf38cbfa2e2fc472f251e80d17b93a",
+  "app.css": "97c4103a8cd8a3ff4c415a461c2217c9c5f3b1b17bde2e1e5fc699b0aeb4542c",
+  "app.js": "579fd594320a0cc1df2eb40ecaf006845359878c58eb565de112ac59d78e7050",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "c0912043e190361c9fff8f19a404168e12f43aa96e4c7a4038ef7a2bc11e53ea",
+  "copias.js": "8b8d7e9c64df738373c1e1982ff401be3ca283d814435af6256fb43eefaada3e",
   "formas.js": "5f20b96ce682ffcfe9ca194ccc845e10757c26c621e96a5445527c967ad17ab1",
-  "gusto.js": "7b6acf0ecd158343b8e2d81da184764b614eec613ddde6ee1a47f78b4a53341f",
+  "gusto.js": "a41c5f6f868d23898b99d95ff33f2c41953dacb993aff9fc53f94ca06eababc5",
   "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
-  "idiomas/en.js": "84056477a687d845121c325d0eddf1268e6a77b424ddc5eea50d8febc9d73887",
-  "idiomas/pt.js": "fc65f1f09375a4b9587f3c1beada11b3c73b1939c8386f7e69580c87aadc3e3d",
+  "idiomas/en.js": "2d4289b6709dc6e901511151cdec9db44edd6b8c55553fac790795aca342b87b",
+  "idiomas/pt.js": "148a9a6340999423a3186c642d5e6bc034c698e0b4675b51fb41f02a517f1659",
   "index.html": "86455bafe375d74a344d15fc9cbd8f34e11ab6ed2e53a10e6249d72fb3f3ba3b",
   "licencia-freesurfer.txt": "cd0c255599ad24a7a6ea0b125f89e2e52c2a4ab7084a9dc33fee71b9f1f17953",
   "licencia.txt": "464fb583d3b9f79d806b4c2b16d8e4eb354a03f273629d98ba91c51975d70cc5",
-  "mapa.js": "0f475c65ecbe18579019bbecfc2b168b0e707175d74104bce703bcc9d5b5bbf2",
-  "md.js": "063ce0e40a2e95415f59986a8d79531ffa96e720a4b3afe58d7c6e485b7f2fde",
+  "mapa.js": "2383d124948ff92aad8b1b671eaa478f6d43dab9fdbd5d2cbcfa4a825c5323cf",
+  "md.js": "e55764e0a5a3bb01c8e773cb61c8cb50b15a7debc7bbf140fed180aef3b3e132",
   "modelo.js": "e0bb680195dc0c084a4015a5cd15acbf82de0a148e02fba1d7f723f1ca54f246",
-  "motor/cerebro.txt": "8c816b96c245d3277fbb7fc2a3b3ba116b36150808ee314effb800e1de8bd307",
-  "motor/skill.en.txt": "e1c4fe7337cae69b370dde47f8f18c0d8e3c9c8e44ebdf074f35484ef0a5f9ac",
-  "motor/skill.es.txt": "2dc50b3ef588f8da894ce3a6854b7920eaa6ebc862bcd509044938e707e87636",
-  "motor/skill.pt.txt": "ace8541ff1e504f13c7b20ac33cba951633d1b11a1679617b258ba369e158403",
+  "motor/cerebro.txt": "e05ea1223d062b07caf6d5ee7dd212096a17879a0c653eaffe39a68bacdbb899",
+  "motor/skill.en.txt": "bea570dbe9442527a4c8d0904b3cb7aff281dc84b3a49e37cb2d65bf4543aa21",
+  "motor/skill.es.txt": "38f69e0341b869c6e0d3b0267cdf5788c73258260d6a28f410754685bd149c09",
+  "motor/skill.pt.txt": "6ef892de710359e9bfd99359afe45cd92d3bb667266e7cfe9094a40de9b89d22",
   "muestra.js": "f39f1f88cab36eac7479bce168be80ad4d1869f76cf568bf34b362d8e634f59c",
   "muestras/en.js": "2476915c8da8f2e01d1e0f4d274ca1697a674a99a629189a085d71d8f62d906b",
   "muestras/es.js": "3835dc661b74656d89be15b63e1ea90aa5b6e5e16db514e4f3e23e03deb01b0d",
   "muestras/pt.js": "1dc02a3e08549fe2a62ab1dc7315ec8c02b9f3e06e350f760650c12fa060fcc4",
-  "personal.js": "164a4c2507ca217f1fe0e2dc487140f25077d3c371429a4c41c337736d1a29b6",
+  "personal.js": "6c2cf4c7076e59612e72684cf6cf6661fccba764ddfa6c555dfea48b1b28796e",
   "texto.js": "a29eac4c2148473c31e82cf65f571ec47addd07985f611612894024c66c20684"
  },
  "permisos": {
@@ -53,6 +53,28 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.4.0",
+   "fecha": "2026-12-28",
+   "es": [
+    "Zoom en los mapas: acerca y aleja el cerebro grande y el mapa de cada cerebro con la rueda, con dos dedos o con los botones − y +. Toca el porcentaje para volver a ver todo.",
+    "De cerca se leen los nombres de las notas, y el dibujo se mueve arrastrándolo.",
+    "Zoom de toda la app en el computador: Ctrl + y Ctrl −, o Ctrl y la rueda. Ctrl 0 la deja como estaba. También está en «Personalizar».",
+    "Claude te dice qué modelo basta durante todo el proyecto, cada vez que cambia el trabajo, y no solo al empezar."
+   ],
+   "en": [
+    "Zoom in the maps: move closer to or away from the big brain and each brain's map with the wheel, two fingers or the − and + buttons. Tap the percentage to see everything again.",
+    "Up close you can read the names of the notes, and you move the drawing by dragging it.",
+    "Zoom for the whole app on a computer: Ctrl + and Ctrl −, or Ctrl and the wheel. Ctrl 0 puts it back. It is in “Personalize” too.",
+    "Claude tells you which model is enough throughout the project, each time the job changes, and not only at the start."
+   ],
+   "pt": [
+    "Zoom nos mapas: aproxime e afaste o cérebro grande e o mapa de cada cérebro com a roda, com dois dedos ou com os botões − e +. Toque na porcentagem para ver tudo de novo.",
+    "De perto dá para ler os nomes das notas, e o desenho se move arrastando.",
+    "Zoom do app inteiro no computador: Ctrl + e Ctrl −, ou Ctrl e a roda. Ctrl 0 deixa como estava. Também está em «Personalizar».",
+    "O Claude diz qual modelo basta durante todo o projeto, cada vez que o trabalho muda, e não só no começo."
+   ]
+  },
   {
    "version": "1.3.0",
    "fecha": "2026-12-28",
