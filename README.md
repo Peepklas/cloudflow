@@ -30,7 +30,7 @@ Open a brain and Claude knows where you left off: what was decided, what is miss
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/en-busca-todo.webp" alt="Searching “market” in all the brains: four notes from three brains, with their dots highlighted on the big brain"><p><b>Search them all at once</b><br>Type a word on the cover and it tells you which brain and which note it is in. Claude uses the same index to know where to look.</p></td>
-<td width="50%" valign="top"><img src="docs/imagenes/en-inicio.webp" alt="The home of a brain: a question to answer, where it stands, what's next and the latest changes"><p><b>Your whole project at a glance</b><br>Where it stands, what's next and what changed last. If Claude has a question, it leaves it there for you to answer.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-inicio.webp" alt="The home of a brain: the “What do you want to do?” box, a question to answer and the latest changes"><p><b>The right-sized model</b><br>Write what you want to do and it tells you which model fits: a light one to change some text, a big one to build an app. You also see where things stand and what's next.</p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/en-nota.webp" alt="A note with its links, a fact to confirm and the notes that mention it"><p><b>Notes written by you and Claude</b><br>Markdown text with links between notes. Every fact carries its source and its date.</p></td>

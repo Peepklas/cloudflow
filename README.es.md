@@ -30,7 +30,7 @@ Abres un cerebro y Claude sabe en qué iban: qué se decidió, qué falta y qué
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/es-busca-todo.webp" alt="Buscar «feria» en todos los cerebros: cuatro notas de tres cerebros, con sus puntos marcados en el cerebro grande"><p><b>Busca en todos a la vez</b><br>Escribes una palabra en la portada y te dice en qué cerebro y en qué nota está. Claude usa el mismo índice para saber dónde buscar.</p></td>
-<td width="50%" valign="top"><img src="docs/imagenes/es-inicio.webp" alt="El inicio de un cerebro: una pregunta por responder, en qué va, qué sigue y lo último que cambió"><p><b>Todo el proyecto de un vistazo</b><br>En qué va, qué sigue y lo último que cambió. Si Claude tiene una duda, te la deja ahí para que la respondas.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/es-inicio.webp" alt="El inicio de un cerebro: la caja «¿Qué quieres hacer?», una pregunta por responder y lo último que cambió"><p><b>El modelo que basta</b><br>Escribe qué quieres hacer y te dice qué modelo conviene: uno liviano para cambiar un texto, uno grande para armar una app. Y ves en qué va todo y qué sigue.</p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/es-nota.webp" alt="Una nota con sus enlaces, un dato por confirmar y las notas que la mencionan"><p><b>Notas que escriben tú y Claude</b><br>Texto en Markdown con enlaces entre notas. Cada dato lleva su fuente y su fecha.</p></td>
