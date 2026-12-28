@@ -36,17 +36,20 @@ from urllib.request import Request, urlopen
 RAIZ = Path(os.environ.get("CEREBRO_RAIZ") or Path(__file__).resolve().parent / "cerebro").resolve()
 
 TOPE_BAJADA = 4 * 1024 * 1024      # ningún archivo de la app pesa más que esto
-VERSION = 11            # la app instala este motor sola cuando el suyo es más viejo
+VERSION = 12            # la app instala este motor sola cuando el suyo es más viejo
 FORMATO = 1             # cómo están guardados los datos: es el mismo número de copias.js. Con datos más nuevos que él, el motor no escribe
 REPO = "Peepklas/cloudflow"
 ORIGEN = os.environ.get("CEREBRO_ORIGEN") or f"https://raw.githubusercontent.com/{REPO}"       # para probar sirve una carpeta con {rama}/app/
 TOPE_ARRANQUE = 8000    # caracteres; es el mismo tope que muestra la app
 TOPE_NUCLEO = 2000
 TOPE_BUSQUEDA = 2500
+TOPE_MACRO = 6000       # el mapa de todos los cerebros, en caracteres
 MAX_TROZOS = 5
 TOPE_NOTA = 12000       # sobre esto conviene partir la nota
 CAMBIOS_MANTENCION = 30
 TOPE_DOC = 240 * 1024   # la base acepta 256 KB por nota
+V_INDICE = 1            # cómo se escribe el índice de un cerebro: es el mismo número de app/texto.js
+MAX_CLAVES, MAX_SECCIONES, MAX_CONCEPTOS = 12, 8, 300
 YO = "Claude"
 COLORES = "violeta petroleo rojo azul bosque naranja magenta grafito turquesa vino cafe noche".split()
 
@@ -482,6 +485,47 @@ def mapa() -> list[Proyecto]:
     return [p for _, p in sorted(out, key=lambda x: (x[0], x[1].nombre))]
 
 
+def padres(p: Proyecto) -> list[Proyecto]:
+    """Los cerebros dentro de los que va este, del más cercano al más general."""
+    if p is NUCLEO:
+        return []
+    ps, out, vistos = {x.carpeta: x for x in mapa()}, [], {p.carpeta}
+    d = ficha(p.carpeta).get("dentro")
+    while d and d in ps and d not in vistos:
+        out.append(ps[d])
+        vistos.add(d)
+        d = ficha(d).get("dentro")
+    return out
+
+
+def hijos(p: Proyecto) -> list[Proyecto]:
+    """Los cerebros que van dentro de este."""
+    return [] if p is NUCLEO else [x for x in mapa() if x.carpeta != p.carpeta and ficha(x.carpeta).get("dentro") == p.carpeta]
+
+
+def poner_dentro(nombre: str, donde: str | None) -> str:
+    """Mete un cerebro dentro de otro, o lo deja suelto. No mueve ni mezcla notas: solo dice de quién hereda."""
+    p = buscar_proyecto(nombre)
+    if p is NUCLEO:
+        raise Aviso("El Núcleo ya vale para todos: no va dentro de otro.")
+    d = ficha(p.carpeta)
+    if not donde:
+        if not d.get("dentro"):
+            return f"{p.nombre} ya está suelto, directo en el cerebro grande."
+        d.pop("dentro")
+        poner_ficha(p.carpeta, d)
+        return f"{p.nombre} quedó suelto, directo en el cerebro grande. Falta «llevar»."
+    q = buscar_proyecto(donde)
+    if q is NUCLEO:
+        raise Aviso("Nada va dentro del Núcleo: lo que tiene ya vale para todos.")
+    if q.carpeta == p.carpeta or p.carpeta in {x.carpeta for x in padres(q)}:
+        raise Aviso(f"{q.nombre} va dentro de {p.nombre}: no pueden quedar uno dentro del otro.")
+    d["dentro"] = q.carpeta
+    poner_ficha(p.carpeta, d)
+    return (f"{p.nombre} ahora va dentro de {q.nombre}. Sus notas siguen separadas: lo de {q.nombre} también vale en {p.nombre}, "
+            f"y lo que sirva para todo {q.nombre} se guarda en {q.nombre}. Falta «llevar».")
+
+
 def pendientes() -> list[tuple[str, str, list[str]]]:
     """Proyectos que ya salen en la app, pero con sus notas todavía en otra parte."""
     fs = [ficha(f.parent.name) for f in RAIZ.glob("*/.proyecto.json")]
@@ -621,13 +665,17 @@ def abrir(nombre: str) -> str:
              "Si pide cambiar cómo le hablas o cómo se ve su app: «gusto».")
     if antes and antes.carpeta != p.carpeta:
         aviso += f"\n\nAntes estaba abierto {antes.nombre}. Lo que leíste de ahí ya no cuenta."
-    return "\n\n".join(x for x in (aviso, t, aviso_version()) if x)
+    return "\n\n".join(x for x in (aviso, t, texto_familia(p), falta_indice(), aviso_version()) if x)
 
 
 def del_activo(nombre: str) -> Proyecto:
     """Un chat trabaja con un cerebro a la vez. Aquí se corta lo que sea de otro."""
     p, a = buscar_proyecto(nombre), activo()
     if p is NUCLEO or (a and a.carpeta == p.carpeta):
+        return p
+    if a and p.carpeta in {x.carpeta for x in padres(a)}:      # uno de los que van arriba: lo de toda la familia se guarda ahí
+        if not (p.dir / "MEMORY.md").exists():                  # sin sus notas aquí se escribiría encima de lo que ya tiene
+            raise Aviso(f"Falta traer las notas de {p.nombre}, que va arriba de {a.nombre}: pide proyectos/{p.carpeta}/notas (db_query con as_file), «traer» y repite.")
         return p
     if a:
         raise Aviso(f"Este chat está con el cerebro {a.nombre}, y eso es de {p.nombre}. No se mezclan. "
@@ -639,8 +687,20 @@ def del_activo(nombre: str) -> Proyecto:
 def texto_cargar(nombre: str | None) -> str:
     partes = [texto_nucleo()]
     if not nombre:
-        filas = [f"- **{p.nombre}** ({p.carpeta}): {ficha(p.carpeta).get('que_es') or 'sin descripción'}" for p in mapa()]
+        filas, vistos = [], set()
+
+        def fila(p: Proyecto, nivel: int) -> None:
+            if p.carpeta not in vistos:
+                vistos.add(p.carpeta)
+                filas.append(f"{'  ' * nivel}- **{p.nombre}** ({p.carpeta}): {ficha(p.carpeta).get('que_es') or 'sin descripción'}")
+                for h in hijos(p):
+                    fila(h, nivel + 1)
+
+        for p in [x for x in mapa() if not padres(x)] + mapa():
+            fila(p, 0)
         partes.append("# Cerebros\n" + ("\n".join(filas) or "Todavía no hay ninguno."))
+        if filas:
+            partes.append("Qué conceptos tiene cada uno: «macro». En cuál hay algo sobre un tema: «donde \"pregunta\"».")
         if filas:
             u = abierto_en_la_app()
             partes.append("Se trabaja con uno a la vez, y ese es la memoria del chat. " + (
@@ -675,16 +735,288 @@ def texto_cargar(nombre: str | None) -> str:
     return t
 
 
+# ---------------------------------------------------------------- el cerebro grande
+
+def para_que(memoria: str) -> dict[str, str]:
+    """De la sección «Índice» del resumen: nombre de la nota, sin tildes → para qué sirve."""
+    out, en_indice = {}, False
+    for linea in separar(memoria)[2].split("\n"):
+        m = re.match(r"(#{1,6})\s+(.*)", linea)
+        if m:
+            en_indice = es_titulo(m[2], "indice")
+            continue
+        m = en_indice and re.search(r"\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]\s*[:—–-]?\s*(.*)$", linea)
+        if m:
+            out.setdefault(plano(m[1].strip().split("/")[-1]), m[2].strip()[:140])
+    return out
+
+
+def conceptos(pid: str) -> dict | None:
+    """Lo que el cerebro grande sabe de un cerebro: sus conceptos, uno por nota, sin los datos.
+
+    Cada concepto es [ruta, apodos, para qué sirve, secciones, palabras clave, cuántos datos tiene].
+    La app arma el mismo en Texto.conceptos, y pruebas/iguales.js revisa que salgan iguales."""
+    carpeta = RAIZ / pid
+    rutas = {f.relative_to(carpeta).with_suffix("").as_posix(): f for f in carpeta.rglob("*.md")} if carpeta.is_dir() else {}
+    if "MEMORY" not in rutas and not (pid == "nucleo" and rutas):       # sus notas no están aquí: no se puede saber qué tiene
+        return None
+    para, lista = para_que(leer(rutas["MEMORY"])) if "MEMORY" in rutas else {}, []
+    for ruta in sorted(rutas):
+        if any(x.startswith(".") for x in ruta.split("/")) or ruta in ("MEMORY", "examen") or ruta.startswith(("diario/", "archivo/")):
+            continue
+        f = rutas[ruta]
+        trozos = [t for t in trozar(f) if not t.antigua]
+        titulo, apodos = ruta.split("/")[-1], (separar(leer(f))[0].get("aliases") or "").strip()[:120]
+        secciones = [s[:60] for s in list(dict.fromkeys(t.seccion for t in trozos if t.seccion))[:MAX_SECCIONES]]
+        pq = para.get(plano(titulo), "")
+        cuenta = Counter(raiz(x) for t in trozos for x in fichas(t.texto) if len(x) >= 4 and x.isalpha() and x not in reglas().vacias)
+        ya = {raiz(x) for campo in (titulo, apodos, pq, *secciones) for x in fichas(campo)}
+        claves = [r for r, _ in sorted(cuenta.items(), key=lambda x: (-x[1], x[0])) if r not in ya][:MAX_CLAVES]
+        lista.append([ruta, apodos, pq, secciones, claves, len(trozos)])
+    total = len(lista)
+    if total > MAX_CONCEPTOS:           # un cerebro enorme pasa los que más dicen: primero los que el resumen explica, después los que tienen más datos
+        lista = sorted(sorted(lista, key=lambda c: (not c[2], -c[5], c[0]))[:MAX_CONCEPTOS], key=lambda c: c[0])
+    return {"v": V_INDICE, "n": total, "conceptos": json.dumps(lista, ensure_ascii=False, separators=(",", ":"))}
+
+
+def mismo_indice(a: dict | None, b: dict | None) -> bool:
+    try:
+        return bool(a and b) and a.get("v") == b.get("v") and a.get("n") == b.get("n") and json.loads(a.get("conceptos") or "[]") == json.loads(b.get("conceptos") or "[]")
+    except ValueError:
+        return False
+
+
+def indice_de(pid: str) -> list | None:
+    """Los conceptos de un cerebro: recién sacados si sus notas están aquí; si no, lo último que guardó la app."""
+    d = conceptos(pid) or (leer_base().get(f"indice/{pid}") or {}).get("d") or {}
+    try:
+        l = json.loads(d.get("conceptos") or "null")
+    except ValueError:
+        return None
+    return [c for c in l if isinstance(c, list) and len(c) >= 6] if isinstance(l, list) else None
+
+
+def hay_indice() -> bool:
+    """¿Ya se pidió a la app la colección «indice»? Sin eso no se sabe qué versión tiene cada uno, y no se escribe."""
+    return bool(leer_json("indice.json").get("traido"))
+
+
+def falta_indice() -> str:
+    return "" if hay_indice() else ("Para buscar en todos los cerebros de una vez y dejar al día el índice general: pide la colección «indice» "
+                                    "(db_query con as_file y limit 1000) y «traer». Si viene vacía: «traer @indice=-».")
+
+
+def linaje(p: Proyecto) -> str:
+    return " › ".join(x.nombre for x in [*reversed(padres(p)), p])
+
+
+def titulos_de(pid: str, n: int = 12) -> str:
+    idx = indice_de(pid)
+    if idx is None:
+        return ""
+    ts = [str(c[0]).split("/")[-1] for c in idx]
+    return " · ".join(ts[:n]) + (f" · y {len(ts) - n} más" if len(ts) > n else "") if ts else "sin notas todavía"
+
+
+def texto_macro() -> str:
+    """El cerebro grande: todos los cerebros, cuál va dentro de cuál y qué conceptos tiene cada uno."""
+    ps = mapa()
+    if not ps:
+        return "Todavía no hay cerebros."
+    ids, de = {p.carpeta for p in ps}, {}
+    for p in ps:
+        d = ficha(p.carpeta).get("dentro")
+        de.setdefault(d if d in ids and d != p.carpeta else "", []).append(p)
+
+    def armar(n: int) -> str:
+        lineas, vistos = [], set()
+
+        def poner(p: Proyecto, nivel: int) -> None:
+            if p.carpeta in vistos:
+                return
+            vistos.add(p.carpeta)
+            sangria, ts = "  " * nivel, titulos_de(p.carpeta, n)
+            lineas.append(f"{sangria}- **{p.nombre}** ({p.carpeta}): {corto(ficha(p.carpeta).get('que_es') or 'sin descripción', 110)}")
+            lineas.append(f"{sangria}  Conceptos: {ts}" if ts else f"{sangria}  Sin índice todavía.")
+            for h in de.get(p.carpeta, []):
+                poner(h, nivel + 1)
+
+        for p in de.get("", []):
+            poner(p, 0)
+        for p in ps:                # si dos quedaron uno dentro del otro por error, igual salen
+            poner(p, 0)
+        return "\n".join(lineas)
+
+    cuerpo = next((t for t in map(armar, (12, 6, 3)) if len(t) <= TOPE_MACRO), armar(1))
+    nuc = titulos_de("nucleo")
+    return "\n\n".join(x for x in (
+        f"# Cerebro grande: {len(ps)} cerebros y el Núcleo",
+        "El Núcleo vale para todos" + (f" ({nuc})" if nuc else "") + ". Cada cerebro guarda solo lo suyo. Lo del que va arriba también vale en los de adentro.",
+        cuerpo,
+        "Para saber en cuál hay algo: «donde \"pregunta\"». Un concepto es una nota; sus datos se leen con «buscar» o «ideas».",
+        falta_indice()) if x)
+
+
+def pesos_concepto(c: list) -> dict[str, float]:
+    """Cuánto pesa cada palabra de un concepto: su nombre y apodos más que para qué sirve, y eso más que sus secciones y palabras clave."""
+    ruta, apodos, pq, secciones, claves = str(c[0]), str(c[1] or ""), str(c[2] or ""), c[3] or [], c[4] or []
+    w: dict[str, float] = {}
+
+    def pon(texto: str, peso: float) -> None:
+        for f in fichas(texto):
+            r = raiz(f)
+            if w.get(r, 0) < peso:
+                w[r] = peso
+
+    partes = ruta.split("/")
+    pon(partes[-1], 4); pon(apodos, 4); pon(pq, 3)
+    for s in secciones:
+        pon(str(s), 2)
+    for k in claves:
+        w[str(k)] = max(w.get(str(k), 0), 1.5)
+    for x in partes[:-1]:
+        pon(x, 1)
+    return w
+
+
+def donde(pregunta: str, omitir: frozenset[str] = frozenset()) -> list[tuple[float, Proyecto, list[tuple[float, list, list[str]]]]]:
+    """En qué cerebros y en qué conceptos hay algo sobre la pregunta. Mira solo el índice: no abre ninguno.
+
+    Devuelve [(puntos, cerebro, [(puntos, concepto, palabras que calzan)])], el mejor primero."""
+    rs = raices(pregunta)
+    if not rs:
+        raise Aviso("La pregunta no tiene palabras para buscar.")
+    ps = [p for p in [NUCLEO, *mapa()] if p.carpeta not in omitir]
+    de = {p.carpeta: [(c, pesos_concepto(c)) for c in indice_de(p.carpeta) or []] for p in ps}
+    total = sum(len(v) for v in de.values()) or 1
+    df = [sum(1 for v in de.values() for _, w in v if r in w) for r in rs]
+    idf = [math.log(1 + (total - d + 0.5) / (d + 0.5)) for d in df]
+    todo = sum(idf) or 1
+    sal = []
+    for p in ps:
+        f, wb = ficha(p.carpeta), {}
+        for texto, peso in ((p.nombre, 3.0), (" ".join(p.apodos), 3.0), (f.get("que_es") or "", 1.5)):
+            for x in fichas(texto):
+                wb[raiz(x)] = max(wb.get(raiz(x), 0), peso)
+        suyo = sum(i * wb.get(r, 0) for r, i in zip(rs, idf)) * 0.5
+        cs = []
+        for c, w in de[p.carpeta]:
+            calza = [r for r in rs if r in w]
+            if calza:
+                pts = sum(i * w[r] for r, i in zip(rs, idf) if r in w) * (0.4 + 0.6 * sum(i for r, i in zip(rs, idf) if r in w) / todo)
+                cs.append((pts, c, calza))
+        cs.sort(key=lambda x: (-x[0], str(x[1][0])))
+        pts = (cs[0][0] + 0.25 * sum(x[0] for x in cs[1:3]) if cs else 0) + suyo
+        if pts > 0:
+            sal.append((pts, p, [x for x in cs if x[0] >= 0.3 * cs[0][0]][:3]))
+    sal.sort(key=lambda x: (-x[0], x[1].carpeta))
+    return [x for x in sal if x[0] >= 0.25 * sal[0][0]]
+
+
+def linea_concepto(c: list, calza: list[str]) -> str:
+    de_que = str(c[2] or "") or ", ".join(str(s) for s in (c[3] or [])[:4])
+    return f"- {c[0]}" + (f": {corto(de_que, 110)}" if de_que else "") + f" · {c[5]} datos"
+
+
+def texto_donde(pregunta: str, n: int = 4) -> str:
+    a, lista = activo(), donde(pregunta)[:n]
+    if not lista:
+        return ("Nada sobre eso en el índice de ningún cerebro. Prueba con otras palabras: el índice busca por palabras, no por idea."
+                + ("\n\n" + falta_indice() if falta_indice() else ""))
+    sal, pedir = [], []
+    for _, p, cs in lista:
+        aqui = (p.dir / "MEMORY.md").exists()
+        cab = f"## {linaje(p)} ({p.carpeta})" + (" · es el de este chat" if a and a.carpeta == p.carpeta else "")
+        cuerpo = "\n".join(linea_concepto(c, calza) for _, c, calza in cs) or "- Calza por su nombre o por lo que es, no por una nota."
+        if aqui and p is not NUCLEO and cs:
+            t = texto_buscar(p.carpeta, pregunta, n=2, tope=700)
+            if not t.startswith("Nada en ") and not t.endswith("todavía no tiene notas."):
+                cuerpo += "\n\n" + t
+        elif not aqui:
+            pedir.append(f"proyectos/{p.carpeta}/notas")
+        sal.append(f"{cab}\n\n{cuerpo}")
+    pie = []
+    if pedir:
+        pie.append("Para leer los datos de los que no están aquí: pide " + ", ".join(pedir) + " (db_query con as_file), «traer», y «ideas» o repite esto.")
+    pie.append(f"Aquí solo se lee. Si usas algo de otro cerebro, dile a {quien()} de cuál sale, y guarda lo que sirva en el de este chat.")
+    if falta_indice():
+        pie.append(falta_indice())
+    return "\n\n".join([*sal, *pie])
+
+
+def texto_familia(p: Proyecto) -> str:
+    """Lo que un cerebro recibe de los que van arriba, y a quiénes tiene adentro."""
+    if p is NUCLEO:
+        return ""
+    partes = []
+    for a in padres(p):
+        t = f"## Va dentro de {a.nombre}\n\n" + (ficha(a.carpeta).get("que_es") or "").strip()
+        mem = a.dir / "MEMORY.md"
+        if mem.exists():
+            cuerpo = separar(leer(mem))[2]
+            m = next((x for x in re.finditer(r"(?m)^##\s+(.*?)\s*$", cuerpo) if es_titulo(x[1], "reglas")), None)
+            if m:
+                sig = re.search(r"(?m)^## ", cuerpo[m.end():])
+                suya = {plano(PALABRAS[l]["solo"].format(a.nombre)).strip(" .") for l in PALABRAS}       # «Este cerebro es solo de …» es del de arriba y no baja
+                reglas_ = "\n".join(x for x in cuerpo[m.end(): m.end() + sig.start() if sig else len(cuerpo)].splitlines()
+                                    if plano(x.lstrip("-*+ ").strip()).strip(" .") not in suya).strip()
+                if reglas_:
+                    t += f"\n\nSus reglas también valen aquí:\n{corto_bloque(reglas_, 900)}"
+            t += (f"\n\nTiene: {titulos_de(a.carpeta)}. «buscar {p.carpeta} …» también busca ahí. "
+                  f"Lo que sirva para todo {a.nombre} se guarda en {a.nombre}; lo propio de {p.nombre}, aquí.")
+        else:
+            ts = titulos_de(a.carpeta)
+            t += ((f"\n\nTiene: {ts}." if ts else "") + f"\n\nSus notas no están aquí y también valen en {p.nombre}: "
+                  f"pide proyectos/{a.carpeta}/notas (db_query con as_file), «traer» y repite «cargar {p.carpeta}».")
+        partes.append(t)
+    hs = hijos(p)
+    if hs:
+        partes.append("## Adentro van\n\n" + "\n".join(f"- **{h.nombre}** ({h.carpeta}): {corto(ficha(h.carpeta).get('que_es') or 'sin descripción', 120)}" for h in hs)
+                      + f"\n\nLo que sirve para todos ellos se guarda aquí, en {p.nombre}. Lo propio de cada uno va en el suyo: ábrelo con «cargar».")
+    return "\n\n".join(partes)
+
+
+def corto_bloque(t: str, n: int) -> str:
+    """Las primeras líneas de un bloque, sin cortar ninguna por la mitad."""
+    out, largo = [], 0
+    for linea in t.split("\n"):
+        if largo + len(linea) > n and out:
+            out.append("- […hay más en su resumen]")
+            break
+        out.append(linea)
+        largo += len(linea) + 1
+    return "\n".join(out)
+
+
+def texto_buscar_arriba(nombre: str, pregunta: str, historia: bool = False, n: int = MAX_TROZOS, tope: int = TOPE_BUSQUEDA) -> str:
+    """Busca en un cerebro y, además, en los que van arriba de él: lo general baja a lo particular."""
+    p = buscar_proyecto(nombre)
+    sal = [texto_buscar(p.carpeta, pregunta, historia, n, tope)]
+    for a in padres(p):
+        if not (a.dir / "MEMORY.md").exists():
+            sal.append(f"(No se buscó en {a.nombre}, que va arriba: faltan sus notas. Pide proyectos/{a.carpeta}/notas, «traer» y repite.)")
+            continue
+        t = texto_buscar(a.carpeta, pregunta, historia, 2, 900)
+        if not t.startswith("Nada en ") and not t.endswith("todavía no tiene notas."):
+            sal.append(f"## De {a.nombre}, que va arriba de {p.nombre}\n\n{t}")
+    return "\n\n".join(sal)
+
+
 def texto_ideas(pregunta: str, de: list[str] | None = None) -> str:
     """Lo que ya se aprendió en los otros cerebros sobre algo, para no partir de cero. Solo lee: no abre ni cambia ninguno."""
     a = activo()
     otros = [p for p in ([buscar_proyecto(x) for x in de] if de else mapa()) if p is not NUCLEO and not (a and p.carpeta == a.carpeta)]
     if not otros:
         return "No hay otros cerebros donde buscar."
-    sal, faltan = [], []
-    for p in otros:
+    sal, faltan, pedir = [], [], []
+    orden = {p.carpeta: (i, cs) for i, (_, p, cs) in enumerate(donde(pregunta, frozenset({"nucleo", a.carpeta} if a else {"nucleo"})))}
+    for p in sorted(otros, key=lambda p: orden.get(p.carpeta, (len(orden),))[0]):
         if not (p.dir / "MEMORY.md").exists():
-            faltan.append(p)
+            if indice_de(p.carpeta) is None:
+                faltan.append(p)                   # ni notas ni índice: no se sabe si tiene algo
+            elif p.carpeta in orden and orden[p.carpeta][1] and len(pedir) < 3:
+                pedir.append(p)
+                sal.append(f"## En {p.nombre} ({p.carpeta}) hay algo, según el índice\n\n" + "\n".join(linea_concepto(c, calza) for _, c, calza in orden[p.carpeta][1]))
             continue
         t = texto_buscar(p.carpeta, pregunta, n=2, tope=800)
         if not t.startswith("Nada en ") and not t.endswith("todavía no tiene notas."):
@@ -696,9 +1028,13 @@ def texto_ideas(pregunta: str, de: list[str] | None = None) -> str:
                       if a else "Lo que sirva se guarda en el cerebro de este chat, y en los otros no se escribe nada."))
     else:
         pie.append("Nada sobre eso en los cerebros que hay aquí." if len(faltan) < len(otros) else "")
+    if pedir:
+        pie.append("Para leer sus datos: pide " + ", ".join(f"proyectos/{p.carpeta}/notas" for p in pedir) + " (db_query con as_file), «traer» y repite.")
     if faltan:
         pie.append("Sin sus notas aquí: " + ", ".join(f"{p.nombre} (proyectos/{p.carpeta}/notas)" for p in faltan)
                    + ". Si pueden servir, pide esas colecciones, «traer» y repite.")
+    if falta_indice() and (faltan or not sal):
+        pie.append(falta_indice())
     return "\n\n".join(x for x in [*sal, *pie] if x)
 
 
@@ -1065,7 +1401,7 @@ def plantilla_memoria(nombre: str, que_es: str) -> str:
             f"## {w('sigue')}\n\n- {w('definir')}\n\n## {w('reglas')}\n\n- {w('solo', nombre)}\n\n## {w('indice')}\n")
 
 
-def nuevo(nombre: str, que_es: str = "", apodos: str = "", lugares: str = "", otro: bool = False) -> str:
+def nuevo(nombre: str, que_es: str = "", apodos: str = "", lugares: str = "", otro: bool = False, dentro_de: str = "") -> str:
     n = nombre.strip()
     c = "-".join(f for f in fichas(n) if f[0] != "#")
     if not c or c == "nucleo":
@@ -1078,13 +1414,17 @@ def nuevo(nombre: str, que_es: str = "", apodos: str = "", lugares: str = "", ot
     revisar_texto(" ".join([n, que_es, apodos, lugares]))
     if (RAIZ / c).exists():
         raise Aviso(f"Ya existe algo con el id «{c}».")
+    arriba = buscar_proyecto(dentro_de) if dentro_de.strip() else None
+    if arriba is NUCLEO:
+        raise Aviso("Nada va dentro del Núcleo: lo que tiene ya vale para todos.")
     usados = {ficha(f.parent.name).get("color") for f in RAIZ.glob("*/.proyecto.json")}
     poner_ficha(c, {"nombre": n, "que_es": " ".join(que_es.split()), "color": next((x for x in COLORES if x not in usados), COLORES[0]),
-                    "apodos": [a.strip() for a in apodos.split(",") if a.strip()], "lugares": lugares.strip(), "orden": 1 + max((ficha(p.carpeta).get("orden", 0) for p in ps), default=0)})
+                    "apodos": [a.strip() for a in apodos.split(",") if a.strip()], "lugares": lugares.strip(), "orden": 1 + max((ficha(p.carpeta).get("orden", 0) for p in ps), default=0)}
+               | ({"dentro": arriba.carpeta} if arriba else {}))
     escribir(RAIZ / c / "MEMORY.md", plantilla_memoria(n, que_es.strip().rstrip(".") + "." if que_es.strip() else ""))
     anotar(buscar_proyecto(c), f"**{n}**: {palabra('proyecto')}")
     guardar_json("activo.json", {"id": c})
-    return f"Cerebro «{n}» creado con el id {c}. Es el de este chat."
+    return f"Cerebro «{n}» creado con el id {c}. Es el de este chat." + (f" Va dentro de {arriba.nombre}: lo de ese también vale aquí." if arriba else "")
 
 
 def olvidar(nombre: str, frase: str, seguro: bool = False, viejas: list[str] | None = None) -> str:
@@ -1246,12 +1586,12 @@ def recientes() -> list[str]:
             d = json.loads(f.read_text(encoding="utf-8").split("\n", 1)[0])["data"]
         except (OSError, ValueError, KeyError, TypeError):
             continue
-        clave = d.get("p") if "ruta" in d and "texto" in d else "proyectos" if "nombre" in d and "orden" in d else None
+        clave = d.get("p") if "ruta" in d and "texto" in d else "proyectos" if "nombre" in d and "orden" in d else "@indice" if "conceptos" in d and "v" in d else None
         if clave:
             out.setdefault(clave, str(f))
     if not out:
         raise Aviso("No encontré archivos recientes de db_query. Pide las colecciones con as_file, o pásalos a mano: traer proyectos=archivo tienda=archivo")
-    return [f"{k}={v}" for k, v in sorted(out.items(), key=lambda x: x[0] != "proyectos")]
+    return [f"{k}={v}" for k, v in sorted(out.items(), key=lambda x: (x[0] != "proyectos", x[0]))]
 
 
 def ident(t: str) -> str:
@@ -1376,13 +1716,22 @@ def traer(partes: list[str]) -> str:
         pid, _, arch = parte.partition("=")
         if not arch:
             raise Aviso("Se escribe así: traer proyectos=archivo tienda=archivo nucleo=archivo")
-        docs = leer_volcado(arch)
+        docs = leer_volcado(arch) if pid != "@indice" else []
         if pid == "proyectos":
             for o in docs:
                 r = f"proyectos/{o['id']}"
                 poner_ficha(o["id"], unir_ficha(base.get(r, {}).get("d") or {}, ficha(o["id"]), o["data"]))
                 base[r] = {"v": o["version"], "d": o["data"]}
             sal.append(f"{len(docs)} proyectos")
+            continue
+        if pid == "@indice":                  # lo que el cerebro grande sabe de cada cerebro. «-» es que se pidió y vino vacía
+            docs = [] if arch == "-" else leer_volcado(arch)
+            for r in [r for r in base if r.startswith("indice/")]:
+                del base[r]
+            for o in docs:
+                base[f"indice/{o['id']}"] = {"v": o["version"], "d": o["data"]}
+            guardar_json("indice.json", {"traido": True})
+            sal.append(f"el índice de {len(docs)} cerebros")
             continue
         if pid.startswith("adjuntos:"):
             guardar_json("adjuntos.json", leer_json("adjuntos.json") | {pid.split(":", 1)[1]: [o["data"].get("nombre", "") for o in docs]})
@@ -1430,7 +1779,7 @@ def traer(partes: list[str]) -> str:
     return t
 
 
-def llevar() -> str:
+def llevar(sin_indice: bool = False) -> str:
     """Compara la copia con la app y deja listos los archivos para db_write_files."""
     grave, _, _ = revisar()
     if grave:
@@ -1441,6 +1790,7 @@ def llevar() -> str:
     act, sin = ahora.strftime("%Y-%m-%dT%H:%M:%S.000Z"), set(leer_json("sin_version.json", []))
     manda: list[tuple[str, dict, int | None]] = []
     borra = {r: v for r, v in leer_json("borrar.json").items()}
+    aparte = set(leer_json("indice.json").get("aparte") or [])      # cerebros cuyo índice cambió en la app mientras tanto: este chat ya no lo manda
     for carpeta in sorted(d for d in RAIZ.iterdir() if d.is_dir() and not d.name.startswith(".")):
         pid = carpeta.name
         fd = ficha(pid)
@@ -1474,6 +1824,15 @@ def llevar() -> str:
                 ids.add(i)
                 manda.append((pre + i, {"p": pid, "ruta": ruta, "texto": t, "act": act, "por": YO}, None))
         borra |= {k: base[k]["v"] for k in por_ruta.values() if k not in vistas}
+        idx, tenia = conceptos(pid) if hay_indice() and pid not in aparte else None, base.get(f"indice/{pid}", {})
+        # el cerebro grande se entera de lo que cambió. No se pisa el índice de una app más nueva, ni se manda uno que no cabe
+        if idx and ((tenia.get("d") or {}).get("v") or 0) <= V_INDICE and len(idx["conceptos"].encode()) <= TOPE_DOC and not mismo_indice(tenia.get("d"), idx):
+            if sin_indice:
+                aparte.add(pid)             # la app lo rehace sola. Vuelve a mandarse cuando se pida de nuevo la colección «indice»
+            else:
+                manda.append((f"indice/{pid}", idx, tenia.get("v")))
+    if sin_indice and hay_indice():
+        guardar_json("indice.json", {"traido": True, "aparte": sorted(aparte)})
     if not manda and not borra:
         return "No hay nada que llevar: la app ya tiene lo mismo."
     env = RAIZ / ".app" / "envio"
@@ -1491,7 +1850,8 @@ def llevar() -> str:
         sal.append("db_write_files, files:\n" + json.dumps(ops[i:i + 45], ensure_ascii=False))
     if borra:
         sal.append("db_write, ops:\n" + json.dumps([{"op": "delete", "path": r, "ifVersion": v} for r, v in borra.items()], ensure_ascii=False))
-    return "\n\n".join(sal) + "\n\nSi resulta: «llevado». Si dice que algo cambió: pide de nuevo la colección, «traer» y «llevar»."
+    return ("\n\n".join(sal) + "\n\nSi resulta: «llevado». Si dice que algo cambió: pide de nuevo la colección, «traer» y «llevar»."
+            + (" Si lo único que cambió es indice/…, basta repetir con «llevar --sin-indice»: la app lo rehace sola." if any(r.startswith("indice/") for r, _, _ in manda) else ""))
 
 
 def llevado() -> str:
@@ -1657,6 +2017,11 @@ def armar_ordenes() -> argparse.ArgumentParser:
     s.add_argument("proyecto"); s.add_argument("pregunta", nargs="+")
     s.add_argument("--historia", action="store_true", help="incluye el diario, el archivo y lo que ya no vale")
     s.add_argument("--mas", action="store_true", help="el doble de resultados")
+    orden("macro", "El cerebro grande: todos los cerebros, cuál va dentro de cuál y qué conceptos tiene cada uno.")
+    s = orden("donde", "En qué cerebros y en qué notas hay algo sobre un tema. Mira el índice general, sin abrir ninguno. Solo lee.")
+    s.add_argument("pregunta", nargs="+")
+    s = orden("mover", "Mete un cerebro dentro de otro, o lo deja suelto. Las notas no se mezclan: lo de arriba también vale adentro.")
+    s.add_argument("proyecto"); s.add_argument("--dentro", metavar="CEREBRO", help="el cerebro que lo contiene; sin esto queda suelto")
     s = orden("ideas", "Lo que dicen los otros cerebros sobre algo, para empezar un proyecto con lo ya aprendido. Solo lee.")
     s.add_argument("pregunta", nargs="+")
     s.add_argument("--de", nargs="+", metavar="CEREBRO", help="solo en estos cerebros; si falta, en todos los otros")
@@ -1679,6 +2044,7 @@ def armar_ordenes() -> argparse.ArgumentParser:
     s.add_argument("nombre"); s.add_argument("--que-es", default="", dest="que_es")
     s.add_argument("--apodos", default="", help="separados por comas"); s.add_argument("--lugares", default="", help="carpetas o enlaces fuera del cerebro")
     s.add_argument("--otro", action="store_true", help="créalo aunque se parezca a uno que falta pasar")
+    s.add_argument("--dentro", default="", metavar="CEREBRO", help="el cerebro que lo contiene, si es parte de una familia (un juego más, otro sitio)")
     s = orden("gusto", "Cómo quiere la persona que trabajes y que se vea la app. Sin nada más, muestra las opciones.")
     s.add_argument("pares", nargs="*", metavar="clave=valor")
     s.add_argument("--regla", help="algo que siempre o nunca hay que hacer, en una línea")
@@ -1694,7 +2060,8 @@ def armar_ordenes() -> argparse.ArgumentParser:
     s.add_argument("proyecto"); s.add_argument("--detalle", action="store_true")
     s = orden("traer", "Deja en la copia lo que se pidió a la app con db_query y as_file.")
     s.add_argument("partes", nargs="*", metavar="ID=ARCHIVO", help="si faltan, usa los archivos recién pedidos")
-    orden("llevar", "Prepara lo que cambió para escribirlo en la app.")
+    s = orden("llevar", "Prepara lo que cambió para escribirlo en la app.")
+    s.add_argument("--sin-indice", action="store_true", dest="sin_indice", help="no manda el índice general: sirve si la app lo cambió mientras tanto")
     orden("llevado", "Confirma que db_write_files resultó.")
     s = orden("actualizar", "Mira si hay una versión nueva de la app y la prepara. No toca las notas.")
     s.add_argument("--si", action="store_true", help="la persona dijo que sí: baja los archivos y muestra los pasos")
@@ -1711,7 +2078,13 @@ def main(argv: list[str] | None = None) -> int:
             print(abrir(a.proyecto) if a.proyecto else texto_cargar(None))
         elif a.orden == "buscar":
             k = 2 if a.mas else 1
-            print(texto_buscar(del_activo(a.proyecto).carpeta, " ".join(a.pregunta), a.historia, MAX_TROZOS * k, TOPE_BUSQUEDA * k))
+            print(texto_buscar_arriba(del_activo(a.proyecto).carpeta, " ".join(a.pregunta), a.historia, MAX_TROZOS * k, TOPE_BUSQUEDA * k))
+        elif a.orden == "macro":
+            print(texto_macro())
+        elif a.orden == "donde":
+            print(texto_donde(" ".join(a.pregunta)))
+        elif a.orden == "mover":
+            print(poner_dentro(a.proyecto, a.dentro))
         elif a.orden == "ideas":
             print(texto_ideas(" ".join(a.pregunta), a.de))
         elif a.orden == "guardar":
@@ -1725,7 +2098,7 @@ def main(argv: list[str] | None = None) -> int:
             anotar(p, " ".join(a.texto_libre))
             print(f"Anotado en el diario de {p.nombre}.")
         elif a.orden == "nuevo":
-            print(nuevo(a.nombre, a.que_es, a.apodos, a.lugares, a.otro))
+            print(nuevo(a.nombre, a.que_es, a.apodos, a.lugares, a.otro, a.dentro))
         elif a.orden == "gusto":
             print(gusto(a.pares, a.regla, a.cambia, a.quita, a.css))
         elif a.orden == "olvidar":
@@ -1742,7 +2115,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.orden == "traer":
             print(traer(a.partes))
         elif a.orden == "llevar":
-            print(llevar())
+            print(llevar(a.sin_indice))
         elif a.orden == "llevado":
             print(llevado())
         elif a.orden == "actualizar":

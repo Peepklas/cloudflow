@@ -35,5 +35,48 @@ let mal = 0, van = 0; const ok = (cumple, dice) => { van++; if (!cumple) { mal++
   for (const [k, [a, b]] of Object.entries(Gusto.COLORES)) { ok(Gusto.contraste(a, '#ffffff') >= 5.5, `${k} con letra blanca`); ok(Gusto.contraste(a, b) >= 4.6, `${k} con su acento`); ok(Gusto.contraste(b, '#17131f') >= 9, `texto sobre el acento de ${k}`); }
   for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) { const x = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''), [p, q] = Gusto.par(x); ok(Gusto.contraste(p, '#ffffff') >= 6.5 && Gusto.contraste(p, q) >= 4.5 && Gusto.contraste(q, '#17131f') >= 9, `el color ${x} queda ilegible`); }
   for (const x of Object.values(Gusto.TEMAS)) ok(x.modo in Gusto.MODOS && x.fondo in Gusto.FONDOS && x.letra in Gusto.LETRAS && x.color in Gusto.COLORES, 'tema ' + x.nombre);
+  // el cerebro grande: el índice de cada cerebro y la búsqueda en todos, con los cerebros de muestra de cada idioma
+  const firma = q => d => `(${q}, 2026-12-${String(10 + d % 18).padStart(2, '0')})`, armado = { A: firma('Ana'), C: firma('Claude'), P: firma('prueba'), dia: d => `2026-12-${String(10 + d % 18).padStart(2, '0')}` };
+  for (const l of ['es', 'en', 'pt']) {
+    corre(`muestras/${l}.js`); Texto.hablar(l); const m = Muestras[l](armado), cerebros = { ...Object.fromEntries(Object.entries(m.cerebros).map(([id, [ficha, notas]]) => [id, { ficha: { apodos: ['el ' + id.split('-')[0]], ...ficha }, notas: notas.map(([ruta, , , texto]) => [ruta, texto]) }])), nucleo: { ficha: { nombre: 'Núcleo', que_es: '', orden: 0, apodos: [] }, notas: m.nucleo.map(([ruta, , , texto]) => [ruta, texto]) } };
+    cerebros[Object.keys(m.cerebros)[0]].notas.push(['notas/Con apodos', '---\naliases: [uno, dos tres]\nestado: vigente\n---\n# Con apodos\n\n## Sección A\n\n- Un dato sobre ballenas azules.\n- Otro dato sobre ballenas grises.\n\n| Mes | Ballenas |\n|---|---|\n| enero | 12 |\n\n## ' + Texto.PALABRAS[l].antes + '\n\n- Un dato viejo sobre delfines.\n'], ['diario/2026-12-20', '- Algo que pasó con tiburones.'], ['.oculta/x', 'no cuenta']);
+    // un cerebro enorme, para el tope de 300, y nombres con emojis y letras anchas, que JavaScript y Python ordenan distinto si no se cuida
+    const muchas = Array.from({ length: 320 }, (_, i) => [`notas/N${String(i).padStart(3, '0')}`, `# N${i}\n\n` + Array.from({ length: 1 + i * 7 % 5 }, (_, k) => `- Dato ${k} del tema ${i % 40} sobre faros y mareas.`).join('\n') + '\n']);
+    cerebros.enorme = { ficha: { nombre: 'Enorme', que_es: 'Prueba de tamaño', orden: 9, apodos: [] }, notas: [['MEMORY', `# Enorme\n\n## ${Texto.PALABRAS[l].indice}\n\n` + [3, 77, 150, 311].map(i => `- [[N${String(i).padStart(3, '0')}]]: nota elegida ${i}`).join('\n') + '\n'], ...muchas] };
+    cerebros.raros = { ficha: { nombre: 'Raros', que_es: 'Nombres difíciles', orden: 10, apodos: [] }, notas: [['MEMORY', '# Raros\n'], ...['😀 Emoji', '\uff21ncho', '中文', 'zeta', '🧠 Cerebro', '\ufb01n', 'Árbol', 'a/😀 dentro', 'a/\uff5a'].map(r => [r, `# ${r}\n\n- Un dato sobre ${r} y sus cosas.\n`])] };
+    const mios = Object.fromEntries(Object.entries(cerebros).map(([id, x]) => [id, Texto.conceptos(x.notas.map(([ruta, texto]) => ({ ruta, texto })))]));
+    ok(mios.enorme.n === 320 && JSON.parse(mios.enorme.conceptos).length === 300 && ['N003', 'N077', 'N150', 'N311'].every(n => JSON.parse(mios.enorme.conceptos).some(c => c[0] === 'notas/' + n)), `el cerebro enorme pasa 300 conceptos y dice que tiene 320, en ${l}`);
+    ok(JSON.parse(mios.raros.conceptos).length === 9, `los nombres raros entran todos, en ${l}`);
+    const suyos = py(`import tempfile, pathlib
+c.lengua = lambda: d["l"]
+c.RAIZ = pathlib.Path(tempfile.mkdtemp())
+for pid, x in d["cerebros"].items():
+    c.poner_ficha(pid, x["ficha"])
+    for ruta, texto in x["notas"]:
+        c.escribir(c.RAIZ / pid / (ruta + ".md"), texto)
+c.lengua = lambda: d["l"]
+o = {"indices": {pid: c.conceptos(pid) for pid in d["cerebros"]}, "donde": []}
+for q in d["preguntas"]:
+    o["donde"].append([[p.carpeta, round(pts, 6), [[x[0], round(s, 6), calza] for s, x, calza in cs]] for pts, p, cs in c.donde(q)])
+print(json.dumps(o))`, { l, cerebros, preguntas: [] });
+    for (const id in mios) { igual(JSON.parse(mios[id].conceptos), JSON.parse(suyos.indices[id].conceptos), `conceptos de ${id} en ${l}`); igual([mios[id].v, mios[id].n], [suyos.indices[id].v, suyos.indices[id].n], `índice de ${id} en ${l}`); ok(Texto.mismoIndice(mios[id], suyos.indices[id]), `mismoIndice de ${id} en ${l}`); }
+    const primero = JSON.parse(mios[Object.keys(m.cerebros)[0]].conceptos), apodada = primero.find(c => c[0] === 'notas/Con apodos');
+    ok(apodada && apodada[1] === '[uno, dos tres]' && apodada[3].length === 1 && apodada[5] === 3 && apodada[4].includes(Texto.raiz('ballenas')) && !apodada[4].includes(Texto.raiz('delfines')), `la nota con apodos en ${l}: ${JSON.stringify(apodada)}`);
+    ok(!primero.some(c => /diario|oculta|MEMORY/.test(c[0])), `ni diario ni ocultas en el índice en ${l}`); ok(primero.some(c => c[2]), `el índice trae para qué sirve cada nota en ${l}`);
+    // las preguntas salen de los mismos cerebros: nombres de notas, palabras clave y lo que es cada uno
+    const todos = Object.entries(cerebros).map(([id, x]) => ({ id, nombre: id === 'nucleo' ? 'Núcleo' : x.ficha.nombre, apodos: id === 'nucleo' ? ['núcleo', 'nucleo', 'trucos', 'core', 'tricks', 'truques'] : x.ficha.apodos, que_es: x.ficha.que_es, conceptos: Texto.leerIndice(mios[id]) }));
+    const preguntas = ['ballenas', 'zzzz nada', ...todos.flatMap(p => [p.que_es, p.nombre, ...p.conceptos.slice(0, 4).flatMap(c => [c[0].split('/').at(-1), c[4].slice(0, 2).join(' '), c[2]])]).filter(q => q && Texto.raices(q).length)];
+    const de = py(`import tempfile, pathlib
+c.lengua = lambda: d["l"]
+c.RAIZ = pathlib.Path(tempfile.mkdtemp())
+for pid, x in d["cerebros"].items():
+    c.poner_ficha(pid, x["ficha"])
+    for ruta, texto in x["notas"]:
+        c.escribir(c.RAIZ / pid / (ruta + ".md"), texto)
+print(json.dumps([[[p.carpeta, round(pts, 6), [[x[0], round(s, 6), calza] for s, x, calza in cs]] for pts, p, cs in c.donde(q)] for q in d["preguntas"]]))`, { l, cerebros, preguntas });
+    preguntas.forEach((q, i) => igual(Texto.donde(todos, q).map(x => [x.id, +x.pts.toFixed(6), x.cs.map(y => [y.c[0], +y.pts.toFixed(6), y.calza])]), de[i], `dónde está «${q}» en ${l}`));
+    ok(Texto.donde(todos, 'ballenas')[0]?.cs[0]?.c[0] === 'notas/Con apodos', `«ballenas» lleva a su nota en ${l}`); ok(!Texto.donde(todos, 'zzzz nada').length, `lo que no está no aparece en ${l}`);
+  }
+  Texto.hablar('es');
   console.log(`${van} comparaciones. FALLAS: ${mal || 'ninguna'}`); process.exit(mal ? 1 : 0);
 })();

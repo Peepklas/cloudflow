@@ -3,11 +3,14 @@
 """Prueba la app como la usaría una persona: en los tres idiomas, desde cero, con notas, con copias y con versiones nuevas.
 
     python3 pruebas/probar_app.py             todo
-    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, copias, versiones, medidas
+    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas
     python3 pruebas/probar_app.py --fotos     deja además una foto de cada pantalla en pruebas/fotos
 """
-import base64, io, json, re, sys, zipfile
-from base import App, abrir, malas, ok, semilla, terminar
+import base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+from base import App, RAIZ, abrir, malas, ok, semilla, terminar
+
+MOTOR = int(re.search(r"^VERSION = (\d+)", (RAIZ / "motor" / "cerebro.py").read_text(encoding="utf-8"), re.M)[1])       # el motor que la app tiene que dejar instalado
 
 VISTAS = {"es": ["Inicio", "Notas", "Mapa", "Preguntar"], "en": ["Home", "Notes", "Map", "Ask"], "pt": ["Início", "Notas", "Mapa", "Perguntar"]}
 # palabras que solo existen en español: si salen en la app en otro idioma, algo quedó sin traducir
@@ -103,7 +106,7 @@ def nueva(pw):
         t = a.doc(f"proyectos/{cerebro.lower()}/notas/memory")["texto"]
         ok({"es": "## En qué va", "en": "## Where it stands", "pt": "## Como está"}[l] in t, f"[{l}] el resumen nace en su idioma"); s = a.doc("motor/skill")["texto"]
         ok(nombre in s and "{{" not in s and {"es": "## 1. Abrir", "en": "## 1. Open", "pt": "## 1. Abrir"}[l] in s, f"[{l}] y las instrucciones para Claude también")
-        ok(a.doc("motor/cerebro")["version"] == p.evaluate("()=>11") if "version" in a.doc("motor/cerebro") else "VERSION = " in a.doc("motor/cerebro")["texto"], f"[{l}] queda instalado el motor")
+        ok(a.doc("motor/cerebro")["version"] == MOTOR if "version" in a.doc("motor/cerebro") else "VERSION = " in a.doc("motor/cerebro")["texto"], f"[{l}] queda instalado el motor")
         ok(a.errores == [] and p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] sin errores {a.errores[:3]}"); a.fin()
     a = App(pw, "es", datos={}); a.p.locator(".lenguas [lang=pt]").click(); a.esperar(700); ok("Qual é o seu nome" in a.texto(".hola h1"), "cambia el idioma en la bienvenida"); a.p.fill("#h-nombre", "Ana"); a.p.keyboard.press("Enter"); a.esperar(700)
     ok(a.doc("proyectos/nucleo")["lengua"] == "pt" and a.doc("proyectos/nucleo")["nombre"] == "Núcleo", "y ese es el que queda"); a.fin()
@@ -169,12 +172,15 @@ def notas_de(d):
 def copias(pw):
     print("\nCopias")
     for l in ("es", "en", "pt"):
-        d = semilla(pw, l); a = App(pw, l, datos=d); vista_personalizar(a); z = baja(a); a.fin(); nombres = zipfile.ZipFile(io.BytesIO(z)).namelist()
+        d = semilla(pw, l); ids = sorted(k.split("/")[1] for k in d if k.count("/") == 1 and k != "proyectos/nucleo")
+        sueltos = [i for i in ids if not d[f"proyectos/{i}"].get("dentro")]; d[f"proyectos/{sueltos[1]}"]["dentro"] = sueltos[0]       # la muestra ya trae uno dentro de otro: aquí va uno más
+        a = App(pw, l, datos=d); vista_personalizar(a); z = baja(a); a.fin(); nombres = zipfile.ZipFile(io.BytesIO(z)).namelist()
         ok(zipfile.ZipFile(io.BytesIO(z)).testzip() is None and "Cloudflow/cloudflow.json" in nombres and f"Cloudflow/{SI[l]}/MEMORY.md" in nombres, f"[{l}] baja un .zip sano, con una carpeta por cerebro")
         ok(any(x.startswith(f"Cloudflow/{SI[l]}/{ {'es': 'Diario', 'en': 'Diary', 'pt': 'Diário'}[l]}/") or "/diario/" in x for x in nombres), f"[{l}] el diario va en su idioma")
         b = App(pw, l, datos={}); trae(b, z, ".hola .nota-chica button, .hola .nota-chica a"); foto(b, f"{l}-traer"); sobra_espanol(b, l, "traer una copia"); b.p.locator("dialog .si").click(); b.esperar(1500); sobra_espanol(b, l, "copia traída"); foto(b, f"{l}-traida")
         x = b.todo(); ok("1.0.0" not in b.texto("#avisos"), f"[{l}] sin avisar de una versión que no cambió"); ok(notas_de(x) == notas_de(d), f"[{l}] en una app vacía quedan las mismas {len(notas_de(d))} notas, letra por letra")
         ok(all(x[k].get(c) == d[k].get(c) for k in d if k.count("/") == 1 for c in ("nombre", "color", "forma", "que_es")), f"[{l}] con sus colores y formas"); ok(all(x[k]["por"] == d[k]["por"] and x[k]["act"] == d[k]["act"] for k in d if "/notas/" in k), f"[{l}] y quién y cuándo escribió cada una")
+        ok(sum(1 for i in ids if d[f"proyectos/{i}"].get("dentro")) == 2 and all(x[f"proyectos/{i}"].get("dentro") == d[f"proyectos/{i}"].get("dentro") for i in ids), f"[{l}] y los que iban dentro de otro siguen dentro del mismo")
         ok(b.errores == [], f"[{l}] sin errores {b.errores[:3]}"); b.fin()
     b = App(pw, "pt", datos={}); trae(b, de_antes(z), ".hola .nota-chica button, .hola .nota-chica a"); b.p.locator("dialog .si").click(); b.esperar(1500); x = b.todo()
     ok(notas_de(x) == notas_de(d) and all(x[k].get(c) == d[k].get(c) for k in d if k.count("/") == 1 for c in ("nombre", "color", "forma", "que_es")) and all(x[k]["por"] == d[k]["por"] and x[k]["act"] == d[k]["act"] for k in d if "/notas/" in k),
@@ -238,7 +244,10 @@ def medidas(pw):
             a = App(pw, l, ancho, 740, datos=d, tactil=ancho < 700); sale = {}
             if letra > 1:
                 a.p.evaluate("z=>document.documentElement.style.setProperty('--z',z)", str(letra)); a.esperar(100)
-            sale["cerebros"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-cerebros"); boton(a, SI[l], "#vista"); a.esperar(600); sale["inicio"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-inicio")
+            sale["cerebros"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-cerebros")
+            a.p.locator(".arriba .juego button").nth(1).click(); a.esperar(1500); a.p.locator(".rama summary").nth(1).click(); a.esperar(200); sale["cerebro grande"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-grande")
+            a.p.fill("#q-todo", SI[l].split()[0]); a.esperar(500); sale["buscar en todos"] = a.p.evaluate(CORTADOS); a.p.fill("#q-todo", ""); a.p.locator(".arriba .juego button").nth(0).click(); a.esperar(900)
+            boton(a, SI[l], "#vista"); a.esperar(600); sale["inicio"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-inicio")
             for v in VISTAS[l][1 if ancho < 700 else 2:]:
                 a.p.locator(f":is(#tabs,#irs) button:visible:has-text('{v}')").first.click(); a.esperar(700); sale[v] = a.p.evaluate(CORTADOS)
             a.p.locator(f":is(#tabs,#irs) button:visible:has-text('{VISTAS[l][0]}')").first.click(); a.esperar(400); vista_personalizar(a); sale["personalizar"] = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-personalizar")
@@ -246,7 +255,168 @@ def medidas(pw):
             sale = {k: v for k, v in sale.items() if v}; ok(not sale, f"[{l}] a {ancho} px, letra ×{letra}: nada se corta {sale or ''}")
 
 
-PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "copias": copias, "versiones": versiones, "medidas": medidas}
+GRANDE = {"es": "Cerebro grande", "en": "Big brain", "pt": "Cérebro grande"}
+
+
+def grande(pw):
+    print("\nEl cerebro grande")
+    for l in ("es", "en", "pt"):
+        d = semilla(pw, l); ids = sorted(k.split("/")[1] for k in d if k.count("/") == 1 and k != "proyectos/nucleo")
+        a = App(pw, l, datos=d); p = a.p; a.esperar(5600)
+        ok(a.docs("indice/") == sorted("indice/" + i for i in ids + ["nucleo"]), f"[{l}] cada cerebro le pasa sus conceptos al grande, sin que nadie lo pida")
+        primero = next(i for i in ids if d[f"proyectos/{i}"].get("orden") == 1); uno = a.doc("indice/" + primero); cs = json.loads(uno["conceptos"])
+        suyas = [x["ruta"] for k, x in d.items() if k.startswith(f"proyectos/{primero}/notas/") and x["ruta"] != "MEMORY" and not x["ruta"].startswith(("diario/", "archivo/"))]
+        ok(uno["v"] == 1 and uno["n"] == len(cs) == len(suyas) and sorted(c[0] for c in cs) == sorted(suyas) and all(len(c) == 6 for c in cs), f"[{l}] un concepto por nota, sin el resumen ni el diario")
+        ok(any(c[2] for c in cs) and any(c[4] for c in cs) and "texto" not in json.dumps(uno), f"[{l}] con para qué sirve y sus palabras clave, sin los datos")
+        ok(len(json.loads(a.doc("vistas/" + primero)["dibujo"])["n"][0]) == 4, f"[{l}] la galería sabe qué nota es cada punto")
+        sobra_espanol(a, l, "la portada con buscador")
+        con = next(c for c in cs if c[2]); nombre = con[0].split("/")[-1]
+        p.fill("#q-todo", nombre); a.esperar(500); ok(a.texto(".hallado b") == nombre and SI[l] in a.texto(".hallado .de"), f"[{l}] el buscador de la portada dice en qué cerebro está cada cosa")
+        sobra_espanol(a, l, "lo que encuentra"); foto(a, f"{l}-busca-todo")
+        p.locator(".mas-hondo").click(); a.esperar(900); ok(p.locator(".hondo .hallado").count() > 0 and p.locator(".hondo mark").count() > 0, f"[{l}] y si se le pide, busca dentro de las notas de todos"); sobra_espanol(a, l, "dentro de las notas")
+        p.fill("#q-todo", "zzqqzz"); a.esperar(1700); ok(p.locator(".hallado").count() == 0 and p.locator(".hondo .nota-chica").count() == 1, f"[{l}] lo que no está, no aparece"); sobra_espanol(a, l, "nada encontrado")
+        p.fill("#q-todo", nombre); a.esperar(400); p.keyboard.press("Enter"); a.esperar(1500); ok(a.texto("#nota>h1") == nombre, f"[{l}] Enter abre la nota dentro de su cerebro")
+        p.keyboard.press("Alt+c"); a.esperar(900); ok(p.input_value("#q-todo") == nombre and p.locator(".hallado").count() > 0, f"[{l}] al volver, la búsqueda sigue ahí")
+        p.fill("#q-todo", ""); p.locator(f".arriba .juego button:has-text('{GRANDE[l]}')").click(); a.esperar(2600)
+        ok(p.locator(".macro canvas").count() == 1 and p.locator(".rama").count() == len(ids) + 1 and p.locator(".mosaico").count() == 0, f"[{l}] el cerebro grande muestra todos los cerebros y el Núcleo")
+        sobra_espanol(a, l, "el cerebro grande"); foto(a, f"{l}-grande")
+        fila = p.locator(f'.rama:has(summary b:text-is("{SI[l]}"))'); fila.locator("summary").click(); a.esperar(250)       # por su nombre exacto: otro cerebro puede nombrarlo en lo que es
+        ok(fila.locator(".concepto").count() == len(cs) and nombre in fila.inner_text() and con[2] in fila.inner_text(), f"[{l}] y cada uno abre sus conceptos"); sobra_espanol(a, l, "el índice general")
+        fila.locator(".concepto", has_text=nombre).first.click(); a.esperar(1500); ok(a.texto("#nota>h1") == nombre, f"[{l}] un concepto abre su nota")
+        p.keyboard.press("Alt+c"); a.esperar(900); ok(p.locator(".macro").count() == 1 and p.locator(".rama[open]").count() == 1, f"[{l}] la portada recuerda cómo la dejaste")
+        ok(sum(1 for o in p.evaluate("()=>window.__log") if o[1].startswith("indice/")) == len(ids) + 1, f"[{l}] el índice se escribe una vez por cerebro, no cada vez que se mira")
+        ok(a.errores == [] and p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] sin errores {a.errores[:3]}"); a.fin()
+    # un cerebro dentro de otro
+    a = App(pw, "es", datos=semilla(pw, "es")); p = a.p; a.esperar(5600); T = "proyectos/tesis/notas/"
+    boton(a, "Pódcast del barrio", "#vista"); a.esperar(900); p.click("#proyecto"); p.click(".menu button:has-text('Cambiar nombre')"); a.esperar(300)
+    ok(p.locator("#p-dentro option").count() == 5 and "Viaje al sur" in a.texto("#p-dentro") and "Feria de plantas" in a.texto("#p-dentro"), "al cambiar un cerebro se puede elegir dentro de cuál va")
+    p.select_option("#p-dentro", "tesis"); p.click("dialog .si"); a.esperar(900)
+    ok(a.doc("proyectos/podcast").get("dentro") == "tesis" and "Tesis" in a.texto(".sube"), "queda guardado, y arriba del nombre dice dentro de cuál va")
+    ok("Va dentro de Tesis" in a.texto(".tablero"), "y que lo de ese cerebro también vale aquí")
+    p.locator(".sube button").first.click(); a.esperar(1200); ok(a.texto(".dicho h1") == "Tesis" and "Pódcast del barrio" in a.texto(".adentro"), "desde ahí se sube al de arriba, que muestra los que lleva adentro")
+    p.click("#proyecto"); p.click(".menu button:has-text('Cambiar nombre')"); a.esperar(300)
+    ok("podcast" not in p.evaluate("()=>[...document.querySelectorAll('#p-dentro option')].map(o=>o.value)"), "un cerebro no puede ir dentro de uno que ya va dentro de él"); p.keyboard.press("Escape")
+    a.claude("proyectos/viaje", {**a.doc("proyectos/viaje"), "dentro": "podcast"}); p.keyboard.press("Alt+c"); a.esperar(1500)
+    ok("En Tesis" in a.texto(".cer:has-text('Pódcast del barrio')") and "En Pódcast del barrio" in a.texto(".cer:has-text('Viaje al sur')"), "en el mosaico cada carta dice dentro de cuál va, también si lo cambió Claude")
+    orden = [x.strip().split("\n")[-1] for x in p.locator(".otros .cer b").all_inner_texts()]; ok(orden.index("Pódcast del barrio") + 1 == orden.index("Viaje al sur"), f"y los de adentro van después del suyo {orden}")
+    p.locator(".arriba .juego button:has-text('Cerebro grande')").click(); a.esperar(2500)
+    hondos = p.evaluate("()=>[...document.querySelectorAll('.rama')].map(e=>[e.querySelector('b').textContent,+e.style.getPropertyValue('--hondo')])")
+    ok(dict(map(tuple, hondos)) == {"Núcleo": 0, "Tienda de plantas": 0, "Feria de plantas": 1, "Tesis": 0, "Pódcast del barrio": 1, "Viaje al sur": 2}, f"el índice general los muestra uno dentro de otro {hondos}")
+    p.fill("#q-todo", "ruta"); a.esperar(500); ok("Tesis › Pódcast del barrio › Viaje al sur" in a.texto(".hallado .de"), "y la búsqueda dice toda la familia")
+    p.fill("#q-todo", ""); p.locator(".indice .nuevo").click(); a.esperar(300); p.fill("#p-nombre", "Capítulo uno"); p.select_option("#p-dentro", "tesis"); p.click("dialog .si"); a.esperar(1500)
+    ok(a.doc("proyectos/capitulo-uno").get("dentro") == "tesis" and "Tesis" in a.texto(".sube"), "un cerebro nuevo puede nacer dentro de otro")
+    # el índice se mantiene solo
+    antes = a.doc("indice/tesis")
+    p.keyboard.press("Alt+c"); a.esperar(900); k = next(k for k in a.docs(T) if not k.endswith("/memory")); nota = a.doc(k)
+    a.claude(k, {**nota, "texto": nota["texto"] + "\n\n## Ballenas\n\n- Las ballenas jorobadas cantan. Las ballenas azules no tanto.\n", "act": "2099-01-01T00:00:00.000Z", "por": "Claude"}); a.esperar(1800)
+    ok("Ballenas" in a.doc("indice/tesis")["conceptos"] and a.doc("indice/tesis") != antes, "si Claude cambia una nota con la app abierta, el índice se pone al día")
+    p.fill("#q-todo", "ballenas"); a.esperar(500); ok(a.texto(".hallado b") == nota["ruta"].split("/")[-1], "y la portada ya lo encuentra")
+    a.claude("indice/tesis", {"v": 2, "n": 0, "conceptos": "[]"}); a.claude(k, {**nota, "texto": nota["texto"] + "\n- Otra cosa sobre focas.\n", "act": "2099-01-02T00:00:00.000Z", "por": "Claude"}); a.esperar(1800)
+    ok(a.doc("indice/tesis")["v"] == 2, "el índice que escribió una app más nueva no se pisa")
+    a.claude("proyectos/podcast", {**a.doc("proyectos/podcast"), "dentro": "viaje"}); a.esperar(900)       # un círculo mal guardado: Pódcast dentro de Viaje y Viaje dentro de Pódcast
+    ok(p.locator(".rama").count() == 7 and a.errores == [], f"un círculo mal guardado no cuelga la app ni esconde cerebros {a.errores[:3]}"); a.fin()
+    # quien mira la app de otra persona ve la muestra, también con su cerebro grande, y en la base del dueño no se escribe nada
+    a = App(pw, "en", datos=semilla(pw, "es"), previo="window.__manda=false;localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"); a.esperar(7500)
+    ok(a.p.locator(".macro canvas").count() == 1 and a.p.locator(".rama").count() >= 5 and "concepts" in a.texto(".indice") and "Reading" not in a.texto(".indice"), "la muestra también trae su cerebro grande, con su índice")
+    a.p.fill("#q-todo", "shipping"); a.esperar(600); ok(a.p.locator(".hallado").count() > 0 and "Plant shop" in a.texto(".hallazgos"), "y su buscador")
+    ok(a.p.evaluate("()=>window.__log") == [] and a.docs("indice/") == [] and a.errores == [], f"y la visita no escribe nada en la base del dueño {a.errores[:3]}"); a.fin()
+    # con menos movimiento, el cerebro grande no gira, y al buscar se vuelve de una vez hacia lo encontrado
+    a = App(pw, "es", datos=semilla(pw, "es"), previo="localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"); a.p.emulate_media(reduced_motion="reduce"); a.p.reload(); a.esperar(6500)
+    uno = a.p.locator(".lamina-grande canvas").screenshot(); a.esperar(1500); dos = a.p.locator(".lamina-grande canvas").screenshot(); ok(uno == dos, "con menos movimiento, el cerebro grande se queda quieto")
+    a.p.fill("#q-todo", "riego"); a.esperar(700); ok(a.p.locator(".hallado").count() > 0 and a.p.locator(".lamina-grande canvas").screenshot() != dos and a.errores == [], f"y al buscar marca lo encontrado {a.errores[:3]}"); a.fin()
+    # en teléfono
+    a = App(pw, "es", 390, 780, datos=semilla(pw, "es"), tactil=True, previo="localStorage.setItem('cerebro:portada', JSON.stringify('grande'))"); a.esperar(5600)
+    ok(a.p.evaluate(CORTADOS) == [] or not a.p.evaluate(CORTADOS), f"en teléfono el cerebro grande no corta nada {a.p.evaluate(CORTADOS) or ''}"); foto(a, "es-390-grande")
+    ok(a.errores == [], f"sin errores en teléfono {a.errores[:3]}"); a.fin()
+
+
+class Chat:
+    """Lo que hace Claude en un chat, con el motor de verdad: pide colecciones a la app, corre órdenes y escribe lo que «llevar» prepara."""
+
+    def __init__(s, a):
+        s.a, s.tmp = a, Path(tempfile.mkdtemp()).resolve(); (s.tmp / "res").mkdir()
+
+    def C(s, *orden):
+        r = subprocess.run([sys.executable, str(RAIZ / "motor" / "cerebro.py"), *orden], capture_output=True, text=True, encoding="utf-8",
+                           env={**os.environ, "CEREBRO_RAIZ": str(s.tmp / "cerebro"), "CEREBRO_RESULTADOS": str(s.tmp / "res"), "CEREBRO_SIN_RED": "1", "PYTHONIOENCODING": "utf-8"})
+        return r.stdout + r.stderr
+
+    def pide(s, *colecciones):
+        """db_query con as_file: un archivo por colección. Si viene vacía, no deja archivo."""
+        for f in (s.tmp / "res").glob("*"):
+            f.unlink()
+        for col in colecciones:
+            docs = s.a.p.evaluate("c=>window.__volcar(c)", col)
+            if docs:
+                (s.tmp / "res" / (col.replace("/", "_") + ".txt")).write_text("\n".join(json.dumps({"notice": "datos", **d}, ensure_ascii=False) for d in docs), encoding="utf-8")
+        return s.C("traer")
+
+    def lleva(s, *mas):
+        """db_write_files con lo que prepara «llevar». Devuelve cuántos documentos escribió, o el que había cambiado."""
+        sale = s.C("llevar", *mas); ops = [o for l in sale.splitlines() if l.startswith("[") for o in json.loads(l)]
+        if not ops:
+            return sale.strip()
+        r = s.a.p.evaluate("o=>window.__lleva(o)", [{"path": o["path"], "ifVersion": o.get("ifVersion"), "data": json.loads(Path(o["file_path"]).read_text(encoding="utf-8"))} for o in ops])
+        if "listo" in r:
+            s.C("llevado"); return [o["path"] for o in ops]
+        return r["cambio"]
+
+    def fin(s):
+        shutil.rmtree(s.tmp, ignore_errors=True)
+
+
+def juntos(pw):
+    print("\nLa app y el motor, juntos")
+    escritos = lambda a, col: [o[1] for o in a.p.evaluate("()=>window.__log") if o[1].startswith(col)]
+    for l in ("es", "en", "pt"):
+        d = semilla(pw, l); ids = sorted(k.split("/")[1] for k in d if k.count("/") == 1 and k != "proyectos/nucleo")
+        (uno, dos), (hijo, padre) = [i for i in ids if not d[f"proyectos/{i}"].get("dentro")][:2], next((i, d[f"proyectos/{i}"]["dentro"]) for i in ids if d[f"proyectos/{i}"].get("dentro"))
+        N = lambda i: d[f"proyectos/{i}"]["nombre"]
+        a = App(pw, l, datos=d); a.esperar(5600); c = Chat(a); todas = ["proyectos", "indice", "proyectos/nucleo/notas", *[f"proyectos/{i}/notas" for i in ids]]
+        ok(str(len(ids) + 1) in c.pide(*todas).split("índice de ")[-1][:3], f"[{l}] el motor trae el índice que armó la app")
+        ok("No hay nada que llevar" in str(c.lleva()), f"[{l}] y con las mismas notas arma el mismo: no tiene nada que corregir")
+        # el cerebro de la muestra que va dentro de otro le llega al motor con su familia
+        t = c.C("macro"); ok(f"\n- **{N(padre)}**" in t and f"\n  - **{N(hijo)}**" in t and t.index(N(padre)) < t.index(N(hijo)), f"[{l}] el motor ve la familia que trae la app")
+        t = c.C("cargar", hijo); regla = next(x for x in d[f"proyectos/{padre}/notas/memory"]["texto"].split("\n") if x.startswith("- ") and x in d[f"proyectos/{padre}/notas/memory"]["texto"].split("## ")[3])
+        ok(f"## Va dentro de {N(padre)}" in t and regla in t, f"[{l}] al cargar el de adentro, también valen las reglas del de arriba")
+        ok(f"{N(padre)} › {N(hijo)}" in c.C("donde", d[f"proyectos/{hijo}/notas/memory"]["texto"].split("[[")[1].split("]]")[0]), f"[{l}] y «donde» dice por dónde se llega")
+        # Claude guarda: el índice que escribe el motor es el mismo que armaría la app, así que la app no lo vuelve a escribir
+        c.C("cargar", uno); antes = len(escritos(a, "indice/")); nota = {"es": "Faros", "en": "Lighthouses", "pt": "Faróis"}[l]
+        c.C("guardar", uno, nota, "--texto", {"es": "Los faros del sur se visitan en marzo. Los faros del norte, en mayo.", "en": "The southern lighthouses are visited in March. The northern lighthouses, in May.", "pt": "Os faróis do sul se visitam em março. Os faróis do norte, em maio."}[l], "--indice", "x")
+        r = c.lleva(); ok(isinstance(r, list) and f"indice/{uno}" in r and any(x.startswith(f"proyectos/{uno}/notas/") for x in r), f"[{l}] al guardar, el motor manda la nota y el índice de ese cerebro {r if not isinstance(r, list) else ''}")
+        a.esperar(2600); ok(len(escritos(a, "indice/")) == antes and nota in a.doc(f"indice/{uno}")["conceptos"], f"[{l}] la app ve el cambio y no reescribe el índice: los dos dicen lo mismo")
+        a.p.fill("#q-todo", nota); a.esperar(500); ok(a.texto(".hallado b") == nota, f"[{l}] y la portada ya encuentra lo que guardó Claude"); a.p.fill("#q-todo", "")
+        # la persona escribe en la app mientras Claude trabaja: el índice cambia de versión, y el motor sale del paso sin perder nada
+        k = next(x for x in a.docs(f"proyectos/{uno}/notas/") if not x.endswith("/memory") and "diario" not in x and a.doc(x)["ruta"] != nota); n = a.doc(k)       # otra nota que la que guarda Claude
+        a.p.evaluate("([p,d])=>claude.use('db').then(b=>b.doc(p).set({...d,act:new Date().toISOString()}))", [k, {**n, "texto": n["texto"] + "\n- Un dato nuevo sobre murciélagos escrito en la app.\n", "por": "Ana"}]); a.esperar(2600)
+        ok(len(escritos(a, f"indice/{uno}")) == 2, f"[{l}] si la persona cambia una nota en la app, la app pone al día el índice")
+        c.C("guardar", uno, nota, "--texto", {"es": "Los faros se pintan cada dos años.", "en": "The lighthouses are painted every two years.", "pt": "Os faróis são pintados a cada dois anos."}[l])
+        r = c.lleva(); ok(isinstance(r, str) and (r == k or r == f"indice/{uno}"), f"[{l}] el motor nota que algo cambió y no escribe nada encima ({r})")
+        c.pide(f"proyectos/{uno}/notas", "indice"); r = c.lleva(); ok(isinstance(r, list) and f"indice/{uno}" in r, f"[{l}] trae lo nuevo, y entonces sí guarda {r if not isinstance(r, list) else ''}")
+        a.esperar(2600); n2 = a.doc(k); ok("murciélagos" in n2["texto"] and len(escritos(a, f"indice/{uno}")) == 2, f"[{l}] lo que escribió la persona sigue ahí, y la app tampoco reescribe este índice")
+        c.pide(*todas); ok("No hay nada que llevar" in str(c.lleva()), f"[{l}] al final los dos tienen lo mismo")
+        # el atajo: si lo único que cambió fue el índice, el motor guarda sin él, la app lo pone al día y ese chat no vuelve a chocar
+        n = a.doc(k); a.p.evaluate("([p,d])=>claude.use('db').then(b=>b.doc(p).set({...d,act:new Date().toISOString()}))", [k, {**n, "texto": n["texto"] + "\n- Otro dato sobre luciérnagas escrito en la app.\n", "por": "Ana"}]); a.esperar(2600)
+        c.C("guardar", uno, nota, "--texto", {"es": "Los faros tienen guardián hasta abril.", "en": "The lighthouses have a keeper until April.", "pt": "Os faróis têm guardião até abril."}[l])
+        r = c.lleva(); ok(r == f"indice/{uno}", f"[{l}] si solo cambió el índice, el motor lo dice ({r})")
+        r = c.lleva("--sin-indice"); ok(isinstance(r, list) and r and not any(x.startswith("indice/") for x in r), f"[{l}] con «llevar --sin-indice» guarda sus notas y deja el índice a la app {r if not isinstance(r, list) else ''}")
+        a.esperar(2600); van = len(escritos(a, f"indice/{uno}")); ok(van == 4, f"[{l}] y la app lo pone al día sola ({van})")
+        c.C("guardar", uno, nota, "--texto", {"es": "Los faros cierran con viento fuerte.", "en": "The lighthouses close in strong wind.", "pt": "Os faróis fecham com vento forte."}[l])
+        r = c.lleva(); ok(isinstance(r, list) and r and not any(x.startswith("indice/") for x in r), f"[{l}] ese chat sigue guardando sin volver a chocar {r if not isinstance(r, list) else ''}")
+        a.esperar(2600); ok(len(escritos(a, f"indice/{uno}")) == 5, f"[{l}] la app sigue poniendo al día ese índice ({len(escritos(a, f'indice/{uno}'))})")
+        c.pide(*todas); ok("No hay nada que llevar" in str(c.lleva()), f"[{l}] y cuando vuelve a pedir el índice, otra vez tienen lo mismo"); van = len(escritos(a, "indice/"))
+        # familias: lo que hace el motor se ve en la app
+        ok("Falta «llevar»" in c.C("mover", dos, "--dentro", uno), f"[{l}] el motor mete un cerebro dentro de otro"); r = c.lleva()
+        a.esperar(900); ok(a.doc(f"proyectos/{dos}").get("dentro") == uno and d[f"proyectos/{uno}"]["nombre"] in a.texto(f".cer:has-text('{d[f'proyectos/{dos}']['nombre']}') .entra span"), f"[{l}] y la app lo muestra en su carta {r if not isinstance(r, list) else ''}")
+        c.C("nuevo", "Zeta Nueve", "--que-es", "x", "--dentro", dos); r = c.lleva(); a.esperar(1200)
+        ok(a.doc("proyectos/zeta-nueve").get("dentro") == dos and a.doc("indice/zeta-nueve") == {"v": 1, "n": 0, "conceptos": "[]"}, f"[{l}] un cerebro que crea Claude dentro de otro llega con su índice {r if not isinstance(r, list) else ''}")
+        a.esperar(2600); ok(len(escritos(a, "indice/")) == van and a.errores == [], f"[{l}] y la app no vuelve a escribir ningún índice que ya está bien {a.errores[:3]}")
+        t = c.C("macro"); ok(f"\n    - **Zeta Nueve**" in t and t.index(f"**{N(uno)}**") < t.index(f"**{N(dos)}**") < t.index("Zeta Nueve"), f"[{l}] «macro» muestra la familia entera")
+        ok(nota in c.C("donde", nota) and "murci" in c.C("buscar", uno, "murciélagos"), f"[{l}] «donde» y «buscar» encuentran lo de los dos")
+        c.fin(); a.fin()
+
+
+PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas}
 if __name__ == "__main__":
     pide = [x for x in sys.argv[1:] if not x.startswith("--")] or list(PARTES)
     with abrir() as pw:

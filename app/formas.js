@@ -25,7 +25,7 @@ const LINEAS = T.tabla({ rectas: 'Rectas', curvas: 'Curvas', fibras: 'Fibras', c
 
 function grupos(N) {
   const m = new Map();
-  for (const n of N) { let g = m.get(n.grupo); if (!g) m.set(n.grupo, g = { nombre: n.grupo, notas: [], fg: n.fg ?? 99 }); g.notas.push(n); n.g = g; }
+  for (const n of N) { let g = m.get(n.grupo); if (!g) m.set(n.grupo, g = { nombre: n.grupo, notas: [], fg: n.fg ?? 99, ancla: n.ancla }); g.notas.push(n); n.g = g; }
   return [...m.values()].sort((a, b) => a.fg - b.fg).map((g, i) => (g.i = i, g));
 }
 const porLazos = (a, b) => b.vecinos.size - a.vecinos.size || (a.id < b.id ? -1 : 1);
@@ -95,6 +95,8 @@ function malla(d) {
   return { tipo: 'malla', n, P, F, nf, C, N, parte, K, lados: [...lados.values()] };
 }
 const ANCLAS = [[-40, 38, 32], [-63, -10, -8], [-42, -46, 54], [34, 46, 36], [-30, -93, 10], [63, -10, -8], [43, -48, 52], [28, -94, 12], [-22, 6, 73], [25, 4, 72], [-46, 28, 0], [47, 28, 2], [-60, -42, 16], [60, -44, 16], [-14, 64, 10], [12, -34, 77]];
+/** Las mismas anclas en otro orden: primero las ocho que se ven al abrir, y siempre una al lado de la anterior. Así quedan a la vista los primeros grupos, y juntos los que van juntos. */
+const VECINAS = [10, 1, 12, 2, 8, 0, 14, 3, 11, 5, 13, 9, 15, 6, 7, 4];
 function enCerebro(N, gs, tipo) {
   const S = cuerpo('sitios'), c = cuerpo(tipo); if (!S || !c) return null;
   const cuantos = min(S.n, max(64, round(N.length * 1.9))), libre = new Uint8Array(cuantos).fill(1);
@@ -104,7 +106,7 @@ function enCerebro(N, gs, tipo) {
     gs.flatMap(g => [...g.notas].sort(porLazos)).forEach((n, i) => pone(n, l[i % cuantos]));
   }
   else {
-    const colas = gs.map((g, i) => ({ a: ANCLAS[i % ANCLAS.length], l: [...g.notas].sort(porLazos) }));
+    const colas = gs.map((g, i) => ({ a: ANCLAS[g.ancla >= 0 ? VECINAS[g.ancla % VECINAS.length] : i % ANCLAS.length], l: [...g.notas].sort(porLazos) }));
     for (let v = 0, quedan = N.length; quedan > 0; v++) for (const { a, l } of colas) {
       const n = l[v]; if (!n) continue; quedan--;
       let m = -1, md = 1e9; for (let i = 0; i < cuantos; i++) if (libre[i]) { const d = hypot(S.P[i * 3] - a[0], S.P[i * 3 + 1] - a[1], S.P[i * 3 + 2] - a[2]); if (d < md) { md = d; m = i; } }
@@ -120,7 +122,7 @@ function zonas(c, N) {
   for (let i = 0; i < n; i++) {
     let md = 1e9, m = 0, ml = 1e9;
     for (let j = 0; j < N.length; j++) { const a = N[j], x = P[i * 3] - a.x, y = P[i * 3 + 1] - a.y, z = P[i * 3 + 2] - a.z, d = x * x + y * y + z * z; if (d < md) { md = d; m = j; } if (a.luz && d < ml) ml = d; }
-    zona[i] = N.length ? N[m].g.i : 0; luz[i] = ml < 90 ? 2 : ml < 330 ? 1 : 0;
+    zona[i] = N.length ? min(59, N[m].g.i) : 0; luz[i] = ml < 90 ? 2 : ml < 330 ? 1 : 0;       // hay sitio para 60 colores: del 60 en adelante comparten el último
   }
   return { zona, luz };
 }

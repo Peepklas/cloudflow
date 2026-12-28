@@ -94,6 +94,40 @@ h1,h2,h3,h4{font-family:var(--titulo);line-height:1.12;letter-spacing:-.01em;tex
 .nuevo{flex:1 1 calc(50% - 2px);min-height:196px;background:var(--suave);color:var(--tinta);flex-direction:column;justify-content:center;gap:10px;font:700 calc(20px*var(--z))/1.15 var(--titulo)}.nuevo .ic{width:44px;height:44px;stroke-width:1.5}.nuevo:hover{background:var(--raya)}
 .abajo{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}.abajo .cer{flex:1 1 300px;min-height:0;flex-direction:row}.abajo .entra{margin:0;padding:17px clamp(20px,3.4vw,44px);font-size:calc(15px*var(--z));gap:3px}
 .borrados{flex:1 1 200px;background:var(--suave);padding:14px 20px;font-size:calc(15px*var(--z));color:var(--gris);min-height:56px;justify-content:center}.borrados:hover{background:var(--raya)}
+/* portada: buscar en todos los cerebros, y verlos dentro de uno grande */
+.arriba{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:0 clamp(20px,3.4vw,44px) 16px}
+.busca{flex:1 1 260px;max-width:620px;display:flex;align-items:center;gap:10px;height:46px;margin:0;padding:0 14px;border-radius:12px;background:var(--suave);cursor:text}
+.busca:focus-within{box-shadow:inset 0 0 0 2px var(--fuerte)}.busca .ic{color:var(--gris)}
+.busca input{flex:1;height:100%;border:0;outline:0;background:none;font-size:max(16px,calc(16px*var(--z)))}.busca input::placeholder{color:var(--gris);opacity:1}
+.arriba .juego button{height:40px;gap:7px}
+.punto{flex:none;display:inline-block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #ffffff59}
+.hallazgos{padding:0 clamp(20px,3.4vw,44px) 20px;max-width:1020px}
+.hallazgos h2{font:600 calc(13.5px*var(--z))/1.3 var(--letra);letter-spacing:0;color:var(--gris);margin:10px 12px 4px}.hallazgos .nota-chica{margin:6px 12px}
+.hallado{display:grid;grid-template-columns:11px minmax(0,1fr) auto;gap:1px 11px;align-items:baseline;width:100%;text-align:start;padding:9px 12px;border-radius:10px;line-height:1.38}
+.hallado:hover,.hallado:focus-visible{background:var(--suave)}.hallado .punto{align-self:center}.hallado b{font-size:calc(16.5px*var(--z));overflow-wrap:anywhere}
+.hallado .de{color:var(--gris);font-size:calc(14px*var(--z));text-align:end}
+.hallado>span:not(.de),.hallado small{grid-column:2/-1;color:var(--gris);font-size:calc(14.5px*var(--z));overflow-wrap:anywhere}
+.mas-hondo{margin:8px 12px 0;height:40px;padding:0 15px 0 12px;border-radius:10px;background:var(--suave);font-size:calc(15px*var(--z))}.mas-hondo:hover{background:var(--raya)}
+.macro{--noche:light-dark(#1a1722,#0d0b11);flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.lamina-grande{position:relative;background:var(--noche);color:#fff;min-height:clamp(330px,62vh,640px);overflow:hidden}
+.lamina-grande canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.cuenta-grande{position:absolute;left:clamp(18px,3.4vw,44px);top:16px;margin:0;font-size:calc(14.5px*var(--z));color:#ffffffc7;pointer-events:none}
+.macro .ficha{bottom:14px;background:#fff;color:#19151f;box-shadow:0 8px 30px #00000059}.macro .ficha small{display:block;font-size:calc(13.5px*var(--z));opacity:.7}.macro .ficha button{background:#19151f;color:#fff}
+.indice{background:var(--suave);padding:22px clamp(16px,2.2vw,26px) 26px}
+.indice h2{font-size:calc(23px*var(--z));margin:0 0 6px}.indice>.nota-chica{margin-bottom:14px;max-width:52ch}
+.rama{margin-inline-start:calc(var(--hondo,0)*20px);border-top:1px solid var(--raya)}
+.rama summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 4px;cursor:pointer;list-style:none;border-radius:8px}.rama summary::-webkit-details-marker{display:none}
+.rama summary::after{content:"";width:8px;height:8px;margin-inline:auto 6px;border-right:2px solid var(--gris);border-bottom:2px solid var(--gris);transform:rotate(-45deg);transition:transform .15s}.rama[open]>summary::after{transform:rotate(45deg)}
+.rama summary:hover{background:var(--raya)}.rama summary b{font:700 calc(17px*var(--z))/1.2 var(--titulo);overflow-wrap:anywhere}.rama summary span{color:var(--gris);font-size:calc(14px*var(--z));white-space:nowrap}
+.rama>div{padding:0 0 12px 25px}.rama>div>.nota-chica{margin:0 0 6px;font-size:calc(14.5px*var(--z))}
+.concepto{display:block;width:100%;text-align:start;padding:7px 10px;border-radius:8px;line-height:1.35}.concepto:hover,.concepto:focus-visible{background:var(--raya)}
+.concepto b{display:block;font-size:calc(15.5px*var(--z));overflow-wrap:anywhere}.concepto span,.concepto small{display:block;color:var(--gris);font-size:calc(14px*var(--z));overflow-wrap:anywhere}.concepto small{font-size:calc(13px*var(--z))}
+.abre-cerebro{margin:6px 10px 0;gap:4px;font-weight:700;font-size:calc(14.5px*var(--z));color:var(--fuerte)}.abre-cerebro:hover{text-decoration:underline}
+.indice .nuevo{display:flex;flex:none;flex-direction:row;align-items:center;justify-content:center;gap:9px;width:100%;height:54px;min-height:0;margin-top:16px;border-radius:12px;background:var(--papel);font-size:calc(17px*var(--z))}.indice .nuevo .ic{width:24px;height:24px;stroke-width:2}.indice .nuevo:hover{background:var(--raya)}
+@container (min-width:1000px){.macro{grid-template-columns:minmax(0,1fr) minmax(330px,400px)}.lamina-grande{min-height:min(720px,78vh)}.indice{max-height:min(720px,78vh);overflow:auto}}
+/* un cerebro dentro de otro */
+.sube{display:flex;flex-wrap:wrap;gap:2px 4px;margin:0 0 8px!important}.sube button{gap:2px;font-weight:600;color:#ffffffd9;border-radius:6px}.sube button:hover{color:#fff;text-decoration:underline}
+.adentro{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.adentro button{gap:8px;min-height:40px;padding:0 14px 0 11px;border-radius:10px;background:var(--suave);font-weight:600;font-size:calc(15px*var(--z))}.adentro button:hover{background:var(--raya)}
 @container (min-width:600px){.cer,.nuevo{flex-basis:calc(33.3% - 2px)}.grande{min-height:300px}.grande .entra{padding-inline-start:clamp(18px,3.4vw,44px)}.grande .chat{margin-inline-start:clamp(18px,3.4vw,44px)}.grande canvas{right:0;top:0;width:54%;height:100%}.grande .entra{padding-inline-end:52%}.grande .entra b{font-size:calc(52px*var(--z))}}
 @container (min-width:1000px){.mosaico{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cer,.nuevo{flex-basis:calc(50% - 2px);min-height:clamp(150px,23.6vh,250px)}.abajo .cer{min-height:0}
   .grande{min-height:min(470px,66vh)}.grande canvas{position:relative;inset:auto;order:-1;flex:1 1 0;width:100%;height:auto;min-height:130px;margin-top:14px}.grande .entra{margin:0;padding:0 clamp(18px,3.4vw,44px)}.grande .entra b{font-size:calc(62px*var(--z))}

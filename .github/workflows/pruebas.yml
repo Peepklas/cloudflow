@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [idiomas nueva, notas copias versiones, medidas]
+        parte: [idiomas nueva, notas copias versiones, grande juntos, medidas]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

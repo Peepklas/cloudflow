@@ -3,6 +3,8 @@
 //   window.__SEMILLA  los documentos con que parte        window.__sin = ['db']  lo que no está disponible
 //   window.__manda    si quien mira es el dueño           window.__falla         el error que dan todas las escrituras
 //   __doc(ruta), __docs(prefijo)  leer                    __escribe(ruta, datos) escribir como si fuera Claude
+//   __volcar(colección)           lo que entrega db_query: [{id, data, version}]
+//   __lleva(escrituras)           lo que hace db_write_files: todas o ninguna, y cada una con la versión que conocía
 (() => {
   const docs = new Map(Object.entries(window.__SEMILLA || {}).map(([p, d]) => [p, { d, v: 1 }])), oyen = new Set(), log = window.__log = [], meta = { fromCache: false, hasPendingWrites: false };
   const de = p => p.slice(0, p.lastIndexOf('/')), ultimo = p => p.split('/').at(-1), copia = x => JSON.parse(JSON.stringify(x)), espera = () => new Promise(r => setTimeout(r, window.__demora ?? 5));
@@ -26,5 +28,7 @@
   const caps = { user: { canEdit: async () => window.__manda ?? true, isOwner: async () => window.__manda ?? true }, db, sample, desktop: { install: { state: async () => window.__instala ?? 'available', request: async () => (window.__instala = 'installed') } },
     downloads: { save: async r => { window.__archivo = { nombre: r.filename, bytes: Array.from(new Uint8Array(await r.data.arrayBuffer())) }; return { status: 'saved' }; } }, assets: { upload: async b => ({ id: 'imagen1', url: '/_blob/imagen1', sizeBytes: b.size, contentType: b.type }) } };
   if (!window.__sinClaude) window.claude = { use: async n => window.__sin?.includes(n) ? null : caps[n] ?? null };
+  window.__volcar = col => [...docs].filter(([p]) => de(p) === col).map(([p, e]) => ({ id: ultimo(p), data: copia(e.d), version: e.v }));
+  window.__lleva = ops => { const mal = ops.find(o => (docs.get(o.path)?.v ?? null) !== (o.ifVersion ?? null)); if (mal) return { cambio: mal.path }; for (const o of ops) docs.set(o.path, { d: copia(o.data), v: (docs.get(o.path)?.v || 0) + 1 }); avisar(); return { listo: ops.length }; };
   window.__escribe = poner; window.__doc = p => docs.has(p) ? copia(docs.get(p).d) : null; window.__docs = pre => [...docs.keys()].filter(k => k.startsWith(pre)).sort(); window.__todo = () => Object.fromEntries([...docs].map(([p, e]) => [p, copia(e.d)]));
 })();

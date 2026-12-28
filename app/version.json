@@ -1,33 +1,33 @@
 {
- "version": "1.1.2",
+ "version": "1.2.0",
  "fecha": "2026-12-27",
  "formato": 1,
- "motor": 11,
+ "motor": 12,
  "archivos": {
-  "app.css": "de9598572a48ef91ea1aa75cf9fc0841a6447bd3e8253df1df00356e7bc17312",
-  "app.js": "caac6354422f1781ca432e810c34903077d88c5423799bba120ea7374d9d87e5",
+  "app.css": "abf0ff96e972554978e5771401d190151e53e3d99b7b72decbec832326db2393",
+  "app.js": "9434c0581fb9292ceebf5aa2e98ca8b887a032310c1d40345598830d11b59f5f",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "105281709e9cd0491b5bca8aaeaa7da7ca79c7bfd4a52c586e923a614291ae77",
-  "formas.js": "beab9042ae56bbdc5d22ad3c7027fa1ff271a4cc040bd287ad6628f87d63f0eb",
+  "copias.js": "375c80ee97f1f0160fbd2efb12b5e183d1e4ad80049bd4e9837fb89c8296b84f",
+  "formas.js": "b070519519ca9ba1d122e42e1c9a59a65647a1e7283caf2bbf25d9cff53af535",
   "gusto.js": "07452aafba600c6a3d3ccf985bb10c931cb09e036030abf117c519d1e7ff84a5",
   "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
-  "idiomas/en.js": "f04e53f1cc6e79e50aa086acd4d204eaf697720f5b449111d24300180166a94a",
-  "idiomas/pt.js": "0661bb667570b9a2d65b95985acad221aae994992c252e16816a20bfa2b3956b",
-  "index.html": "1442e33c1b0b38e1a90c92fe14fd9fce5ae6c9b2d9e7e74ed8f2aa1cc7f337fb",
+  "idiomas/en.js": "651950c633c11908f0fe3f2782264eb8453586ce21a9b04d5108b9ec676b3996",
+  "idiomas/pt.js": "817288bbacab735bf4090c326bda6466bb1311d831aa5b6782e9762208fadf90",
+  "index.html": "8018dbf800db7d55458a4285a2bf8df00cc3c0e380602fbdfd8c94d6e0398c77",
   "licencia-freesurfer.txt": "cd0c255599ad24a7a6ea0b125f89e2e52c2a4ab7084a9dc33fee71b9f1f17953",
   "licencia.txt": "464fb583d3b9f79d806b4c2b16d8e4eb354a03f273629d98ba91c51975d70cc5",
-  "mapa.js": "860dcc2036683fc563f53e479127d350e8c704e8bf510a238aff5ce54e1c45d8",
+  "mapa.js": "cdf9f56c33f2310e02631ed29a362d49958c0241113588e605bd9840f4698191",
   "md.js": "063ce0e40a2e95415f59986a8d79531ffa96e720a4b3afe58d7c6e485b7f2fde",
-  "motor/cerebro.txt": "7f39729e40abcaf7696925128b63b6b45164b599981b9ef4f60813da944f9747",
-  "motor/skill.en.txt": "dde14d9221e67a97afa6f768207b0a52272f25fb02214b49e17250cdc86918e8",
-  "motor/skill.es.txt": "6799915cdc448777aa9a6e848b8f0bf2a232cac9022999da8e1486b3f0b7fbdb",
-  "motor/skill.pt.txt": "e8e299814d16953a28e31bfc77c762567d367823dfc90dc041ad9fcc7be76259",
-  "muestra.js": "cce867b152e63bc7964bc72679d65ef4b07ba45a9b5e82117fcd899264643339",
-  "muestras/en.js": "4c37d00788e01205ae7015c60a7438f610ef0781d0ecba318313fe2006579931",
-  "muestras/es.js": "ff133ef495d444d2e739ed5079da7ab82ccfc9b916fdd435c2575940ceca9f55",
-  "muestras/pt.js": "37fd9b4b14ddc34b5aceb4bc7b21cbebef54db3fa452fddab527ef000fe8c469",
+  "motor/cerebro.txt": "e96b282ef71b7ff83beb0b02a7f4c99ad04508c27d2126843271087e4b70d6e6",
+  "motor/skill.en.txt": "e1c4fe7337cae69b370dde47f8f18c0d8e3c9c8e44ebdf074f35484ef0a5f9ac",
+  "motor/skill.es.txt": "2dc50b3ef588f8da894ce3a6854b7920eaa6ebc862bcd509044938e707e87636",
+  "motor/skill.pt.txt": "ace8541ff1e504f13c7b20ac33cba951633d1b11a1679617b258ba369e158403",
+  "muestra.js": "f39f1f88cab36eac7479bce168be80ad4d1869f76cf568bf34b362d8e634f59c",
+  "muestras/en.js": "2476915c8da8f2e01d1e0f4d274ca1697a674a99a629189a085d71d8f62d906b",
+  "muestras/es.js": "3835dc661b74656d89be15b63e1ea90aa5b6e5e16db514e4f3e23e03deb01b0d",
+  "muestras/pt.js": "1dc02a3e08549fe2a62ab1dc7315ec8c02b9f3e06e350f760650c12fa060fcc4",
   "personal.js": "8c28f5f1e33019a9af70ef1b6d9ea0cd8ec42668927d4c4d2ad61bc63b1f74b9",
-  "texto.js": "2a5b5e841a6ffee2e92ad115c3733eb72da67dc1f2d6d2c0125895a31fd4ea46"
+  "texto.js": "a29eac4c2148473c31e82cf65f571ec47addd07985f611612894024c66c20684"
  },
  "permisos": {
   "assets": {},
@@ -52,6 +52,31 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.2.0",
+   "fecha": "2026-12-27",
+   "es": [
+    "El cerebro grande: en la portada puedes ver todos tus cerebros dentro de uno. Cada cerebro es una zona con su color, y cada nota, un punto.",
+    "Un cerebro puede ir dentro de otro, como cada juego dentro de «Juegos». Sus notas siguen aparte, y lo que dice el de arriba también vale en los de adentro.",
+    "Índice general: cada cerebro le pasa al grande la lista de sus conceptos. Se arma solo, y con él Claude sabe en qué cerebro y en qué nota está cada cosa sin abrirlos todos.",
+    "Busca en todos tus cerebros desde la portada, y también dentro de sus notas.",
+    "Para que Claude use lo nuevo, vuelve a guardar la skill desde «Personalizar»."
+   ],
+   "en": [
+    "The big brain: on the cover you can see all your brains inside one. Each brain is a zone with its color, and each note is a dot.",
+    "A brain can sit inside another one, like each game inside “Games”. Its notes stay separate, and what the brain above says also applies to the ones inside.",
+    "General index: each brain hands the big one the list of its concepts. It builds itself, and with it Claude knows which brain and which note holds each thing without opening them all.",
+    "Search all your brains from the cover, and inside their notes too.",
+    "For Claude to use the new features, save the skill again from “Personalize”."
+   ],
+   "pt": [
+    "O cérebro grande: na capa você pode ver todos os seus cérebros dentro de um só. Cada cérebro é uma zona com a sua cor, e cada nota, um ponto.",
+    "Um cérebro pode ficar dentro de outro, como cada jogo dentro de «Jogos». As notas continuam separadas, e o que o de cima diz também vale nos de dentro.",
+    "Índice geral: cada cérebro passa ao grande a lista dos seus conceitos. Ele se monta sozinho, e com ele o Claude sabe em qual cérebro e em qual nota está cada coisa sem abrir todos.",
+    "Busque em todos os seus cérebros pela capa, e também dentro das notas.",
+    "Para o Claude usar as novidades, salve a skill de novo em «Personalizar»."
+   ]
+  },
   {
    "version": "1.1.2",
    "fecha": "2026-12-27",

@@ -1,7 +1,8 @@
 // Cloudflow. Copyright (C) 2026 Peepklas. SPDX-License-Identifier: GPL-3.0-or-later
 // Cloudflow: la app. Los datos viven en la base privada de este artefacto y Claude lee y escribe los mismos.
 // No hay ningún nombre escrito aquí: cada persona tiene su copia, y su nombre y sus gustos están en proyectos/nucleo (ver gusto.js).
-//   proyectos/<p>                 un cerebro: {nombre, que_es, color, apodos[], lugares, orden, forma, lineas, mueve, abierto, borrado}
+//   proyectos/<p>                 un cerebro: {nombre, que_es, color, apodos[], lugares, orden, forma, lineas, mueve, abierto, borrado, dentro}
+//                                 dentro: el cerebro que lo contiene, si va dentro de otro. Sus notas no se mezclan
 //   proyectos/nucleo              además: {lengua, persona, aspecto, motor, formato, app, novedad} (ver gusto.js y copias.js)
 //   proyectos/<p>/notas/<n>       {p, ruta, texto, act, por}   ruta sin .md; «MEMORY» es el resumen; p repite el proyecto
 //   proyectos/<p>/versiones/<v>   {nota, ruta, texto, act, por}
@@ -9,19 +10,20 @@
 //   proyectos/<p>/adjuntos/<a>    {nombre, asset}
 //   motor/cerebro, motor/skill    el programa y las instrucciones que usa Claude. La app los instala y los renueva sola
 //   vistas/<p>                    lo que muestra la galería sin abrir el cerebro: {n, act, por, sigue, dibujo}. Se rehace solo
+//   indice/<p>                    lo que el cerebro grande sabe de cada cerebro: {v, n, conceptos}. Lo escriben la app y Claude (ver texto.js)
 {
-const { plano, separar, conPropiedad, nombreDe, carpetaDe, esHistoria, limpiarNombre, idDe, trozar, buscar, comoTexto, diferencias, unir, raices, palabra, esTitulo, POR_CONFIRMAR, RESPUESTA, SIN_DEFINIR } = Texto;
+const { plano, separar, conPropiedad, nombreDe, carpetaDe, esHistoria, limpiarNombre, idDe, trozar, buscar, comoTexto, diferencias, unir, raices, palabra, esTitulo, POR_CONFIRMAR, RESPUESTA, SIN_DEFINIR, conceptos, mismoIndice, leerIndice, donde, V_INDICE } = Texto;
 const { h, icono, fecha, pintar, pelar, resaltar } = Md;
 const $ = id => document.getElementById(id);
 const { COLORES, par, quieto } = Gusto;
 const CARPETAS = [['#0d7a68', '#5bdcc0'], ['#a86400', '#f3bd56'], ['#4a7a0c', '#acd95f'], ['#1565b8', '#74b7ff'], ['#6d3bc4', '#bba0ff'], ['#c0332b', '#ff8f85'], ['#ad2a7e', '#f58ccb'], ['#5b6470', '#b3bcc8']];
-const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 11;      // MOTOR es la VERSION de motor/cerebro.txt
+const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 12;      // MOTOR es la VERSION de motor/cerebro.txt
 const PARTEN = ['cerebro', 'malla', 'capas', 'nube', 'cortes', 'neurona'];      // la forma de cada cerebro nuevo, para que no se vean iguales
 
 const st = { pid: null, vista: 'cerebros', nota: null, pila: [], pos: -1, abiertas: null, mapaPor: 'carpeta', hilo: [], yo: null };
 let db = null, sample = null, limites = null, bajadas = null, escritorio = null, assets = null;
 let notas = new Map(), adjuntos = new Map(), porNombre = new Map(), cargadas = false, soltar = [], mapa = null, ed = null;
-const proyectos = new Map(), vistas = new Map();
+const proyectos = new Map(), vistas = new Map(), indices = new Map();
 // la persona: su nombre, cómo le gusta que le hablen y cómo se ve su app
 const nucleo = () => proyectos.get('nucleo') || {}, persona = () => nucleo().persona || {}, aspecto = () => nucleo().aspecto || {}, miColor = () => nucleo().color || 'grafito';
 const sinNombre = () => !Gusto.nombreLimpio(persona().nombre), miNombre = () => Gusto.nombreLimpio(persona().nombre) || T('Yo'), miNota = () => persona().nota || palabra('sobremi'), mio = por => !!por && por !== 'Claude';
@@ -250,7 +252,7 @@ async function cambiarTrozo(n, desde, texto, nuevo) {
   return () => { const a = notas.get(n.id); if (a) guardarNota(a, antes, { version: false }).catch(() => {}); };
 }
 // ---- galería: todos los cerebros a la vista
-let galeria = null, relojVista = 0, vistasListas = false;
+let galeria = null, relojVista = 0, vistasListas = false, indicesListos = false;
 const delProyecto = () => [...proyectos.values()].filter(p => p.id !== 'nucleo' && !p.borrado).sort((a, b) => !!a.pendiente - !!b.pendiente || (a.orden ?? 99) - (b.orden ?? 99) || orden(a.nombre, b.nombre));
 const ultimoAbierto = l => l.filter(p => p.abierto && !p.pendiente).sort((a, b) => a.abierto < b.abierto ? 1 : -1)[0];
 /** Lo que la galería necesita saber de un cerebro sin abrirlo. */
@@ -259,11 +261,11 @@ function resumirNotas(lista) {
   const por = new Map(v.map((n, i) => [plano(nombreDe(n.ruta)), i])), carpeta = n => n.ruta.includes('/') ? n.ruta.split('/')[0] : '', cs = [...new Set(v.map(carpeta).filter(Boolean))].sort(orden), ya = new Set(), l = [];
   v.forEach((n, i) => { for (const e of enlacesDe(n)) { const j = por.get(plano(e)), k = Math.min(i, j) + '-' + Math.max(i, j); if (j != null && j !== i && !ya.has(k)) { ya.add(k); l.push(i, j); } } });
   const u = lista.filter(n => n.act).sort((a, b) => a.act < b.act ? 1 : -1)[0], s = secciones(res).partes.find(x => esTitulo(x.titulo, 'sigue'))?.lineas.find(x => /^\s*(?:[-*+]|\d+[.)])\s/.test(x) && !SIN_DEFINIR.test(x));
-  return { n: v.length, act: u?.act || '', por: u?.por || '', sigue: s ? cortar(pelar(s), 130) : '', dibujo: JSON.stringify({ c: cs.map(lazoDe), n: v.map(n => [n.id, cs.indexOf(carpeta(n)), String(n.act || '').slice(0, 16)]), l }) };
+  return { n: v.length, act: u?.act || '', por: u?.por || '', sigue: s ? cortar(pelar(s), 130) : '', dibujo: JSON.stringify({ c: cs.map(lazoDe), n: v.map(n => [n.id, cs.indexOf(carpeta(n)), String(n.act || '').slice(0, 16), ...(v.length <= 400 ? [n.ruta] : [])]), l }) };      // la ruta es para el cerebro grande; en uno enorme no cabe
 }
 async function ponerVista(pid, lista) {
-  const x = resumirNotas(lista), a = vistas.get(pid); if (a && ['n', 'act', 'por', 'sigue', 'dibujo'].every(k => a[k] === x[k])) return;
-  vistas.set(pid, x); galeria?.cartas.get(pid)?.pon(); galeria?.alDia(); await escribir('vistas/' + pid, 'set', x).catch(() => {});
+  ponerIndice(pid, lista); const x = resumirNotas(lista), a = vistas.get(pid); if (a && ['n', 'act', 'por', 'sigue', 'dibujo'].every(k => a[k] === x[k])) return;
+  vistas.set(pid, x); galeria?.cartas.get(pid)?.pon(); galeria?.alDia(); galeria?.alIndice(); await escribir('vistas/' + pid, 'set', x).catch(() => {});
 }
 function puntosDe(x) {        // de lo guardado a lo que dibuja Mapa
   let d = null; try { d = JSON.parse(x.dibujo); } catch { /* todavía no hay */ }
@@ -275,7 +277,7 @@ function faltaClaude() { if (persona().conectado || !proyectos.has('nucleo')) re
 const frase = p => T('Abre mi cerebro {0} y cuéntame en qué íbamos.', p.nombre);
 /** Abre un chat de Claude con la memoria de este cerebro. Por si el chat se abre vacío, la frase queda copiada. */
 const botonChat = p => h('a.chat', { href: 'https://claude.ai/new?q=' + encodeURIComponent(frase(p)), target: '_blank', rel: 'noopener', onclick: e => { if (st.muestra || faltaClaude()) { e.preventDefault(); return st.muestra ? P.quieroLaMia() : P.conectar(); } navigator.clipboard?.writeText(frase(p)).then(() => aviso(T('Si el chat se abre vacío, pega: la frase ya quedó copiada.')), () => {}); } }, icono('hablar', 21), T('Trabajar con Claude'));
-function soltarMapas() { for (const c of galeria?.cartas.values() || []) c.mapa?.destruir(); }
+function soltarMapas() { for (const c of galeria?.cartas.values() || []) c.mapa?.destruir(); galeria?.grande?.mapa.destruir(); }
 function soltarGaleria() { if (!galeria) return; soltarMapas(); for (const f of galeria.soltar) f(); galeria = null; }
 /** Cambia de pantalla haciendo crecer o achicar la carta de ese cerebro. */
 function crecer(pid, fn) {
@@ -290,7 +292,8 @@ function carta(p, grande, seguir) {
   const [col, ac] = par(p.color); e.style.setProperty('--p', col); e.style.setProperty('--a', ac);
   const c = { e, mapa: null, dibujo: null, pon() { c.decir(); c.dibujar(); }, decir() {
     const q = proyectos.get(p.id) || p, x = vistas.get(p.id); nombre.textContent = q.nombre;
-    dato.textContent = q.pendiente ? T('Faltan sus notas') : !x ? '' : [x.n ? T.n(x.n, '1 nota', '{0} notas') : T('Sin notas'), x.act && cuando(x.act)].filter(Boolean).join(' · ');
+    const arriba = padresDe(q)[0], va = arriba && T('En {0}', nombreDeCerebro(arriba));
+    dato.textContent = q.pendiente ? T('Faltan sus notas') : !x ? va || '' : [va, x.n ? T.n(x.n, '1 nota', '{0} notas') : T('Sin notas'), x.act && cuando(x.act)].filter(Boolean).join(' · ');
     if (sigue) { sigue.textContent = x?.sigue ? T('Sigue: {0}', x.sigue) : ''; sigue.hidden = !x?.sigue; }
   }, dibujar() {
     const q = proyectos.get(p.id) || p, x = vistas.get(p.id); if (!e.isConnected) return;
@@ -299,33 +302,168 @@ function carta(p, grande, seguir) {
   if (!grande && matchMedia('(hover:hover)').matches && !quieto.matches) { e.addEventListener('pointerenter', () => c.mapa?.girar(true)); e.addEventListener('pointerleave', () => c.mapa?.girar(false)); }
   return c;
 }
+// ---------------------------------------------------------------- el cerebro grande: todos los cerebros dentro de uno
+// Cada cerebro le pasa al grande la lista de sus conceptos (indice/<p>): con eso se sabe en cuál está cada cosa sin abrir ninguno.
+// Un cerebro puede ir dentro de otro (dentro: id). Sus notas no se mezclan: solo dice de quién hereda. Lo mismo hace motor/cerebro.py.
+const leidos = new WeakMap(), APODOS_NUCLEO = ['núcleo', 'nucleo', 'trucos', 'core', 'tricks', 'truques'];
+/** Los conceptos que un cerebro le pasó al grande: [[ruta, apodos, para qué, secciones, claves, datos]]. null si todavía no. */
+const conceptosDe = pid => { const d = indices.get(pid); if (!d) return null; if (!leidos.has(d)) leidos.set(d, leerIndice(d) || []); return leidos.get(d); };
+const enUso = p => !!p && !p.borrado && !p.pendiente;
+/** Los cerebros dentro de los que va este, del más cercano al más general. */
+function padresDe(p) {
+  const out = [], vistos = new Set([p?.id]); let d = p && p.id !== 'nucleo' && p.dentro;
+  while (d && d !== 'nucleo' && enUso(proyectos.get(d)) && !vistos.has(d)) { out.push(proyectos.get(d)); vistos.add(d); d = proyectos.get(d).dentro; }
+  return out;
+}
+const hijosDe = p => !p || p.id === 'nucleo' ? [] : delProyecto().filter(x => padresDe(x)[0]?.id === p.id);
+/** Todos los cerebros, cada uno seguido de los que lleva adentro: [{p, hondo}]. */
+function enFamilias() {
+  const l = delProyecto(), de = new Map(l.map(p => [p.id, padresDe(p)[0]?.id || ''])), out = [], ya = new Set();
+  const pon = (p, hondo) => { if (ya.has(p.id)) return; ya.add(p.id); out.push({ p, hondo }); for (const x of l) if (de.get(x.id) === p.id) pon(x, hondo + 1); };
+  for (const p of l) if (!de.get(p.id)) pon(p, 0);
+  for (const p of l) pon(p, 0);       // por si dos quedaron uno dentro del otro: igual salen
+  return out;
+}
+const linajeDe = p => [...padresDe(p).reverse(), p].map(nombreDeCerebro).join(' › ');
+const puntoDe = p => { const i = h('i.punto'); i.style.background = par(p?.color)[0]; return i; };
+/** Le pasa al cerebro grande lo que tiene este: sus conceptos, sin los datos. Claude hace lo mismo cuando guarda. */
+function ponerIndice(pid, lista) {
+  const a = indices.get(pid); if (!indicesListos || (a?.v || 0) > V_INDICE) return;       // sin saber qué hay no se escribe, ni encima del de una app más nueva
+  const x = conceptos(lista); if (mismoIndice(a, x)) return;
+  indices.set(pid, x); galeria?.alIndice(); escribir('indice/' + pid, 'set', x).catch(() => {});
+}
+let llenando = false;
+/** Los cerebros que todavía no le pasaron nada al grande lo hacen ahora, de a uno. Pasa una vez, al llegar a esta versión. */
+async function llenarIndices() {
+  if (llenando || !indicesListos || !vistasListas || st.soloMirar || !proyectos.has('nucleo')) return; llenando = true; const b = db;
+  try { for (const p of [proyectos.get('nucleo'), ...delProyecto()]) { if (db !== b) break; if (enUso(p) && !indices.has(p.id)) await rehacer(p.id); } } finally { llenando = false; galeria?.alIndice(); }
+}
+/** Abre un cerebro en una de sus notas, dada por su id o por su ruta. */
+function abrirEn(pid, { id, ruta, linea } = {}) {
+  abrirProyecto(pid, () => { const n = (id && notas.get(id)) || (ruta && [...notas.values()].find(x => x.ruta === ruta)); if (n) ir('nota', n.id, linea == null ? {} : { linea }); else ir('inicio'); });
+}
+/** Lo que mira la búsqueda en todos: de cada cerebro, su nombre, lo que es y sus conceptos. */
+const paraBuscar = () => [proyectos.get('nucleo'), ...delProyecto()].filter(enUso).map(p => p.id === 'nucleo' ? { id: p.id, nombre: 'Núcleo', apodos: APODOS_NUCLEO, que_es: p.que_es || '', conceptos: conceptosDe(p.id) || [] } : { id: p.id, nombre: p.nombre || '', apodos: p.apodos || [], que_es: p.que_es || '', conceptos: conceptosDe(p.id) || [] });
+
+/** El cerebro grande como lo dibuja Mapa: un punto por nota y una zona por cerebro. Sale de lo que la galería ya sabe de cada uno. */
+function grafoGrande() {
+  const ns = [], ls = [], usados = new Map(); let j = 0; turnos.clear();
+  for (const p of [proyectos.get('nucleo'), ...enFamilias().map(x => x.p)]) {
+    if (!enUso(p)) continue; let d = null; try { d = JSON.parse(vistas.get(p.id).dibujo); } catch { /* todavía no hay */ }
+    const c = par(p.color)[0], t = usados.get(c) || 0; usados.set(c, t + 1); turnos.set(p.id, t);
+    const cs = conceptosDe(p.id) || [], porRuta = new Map(cs.map(c => [c[0], c])), porId = new Map(); for (const c of cs) { const k = idDe(nombreDe(c[0])); porId.set(k, porId.has(k) ? null : c); }
+    if (!d?.n?.length && p.id === 'nucleo') continue;
+    const comun = { pid: p.id, grupo: nombreDeCerebro(p), fg: j, ancla: j++, vieja: false };
+    if (!d?.n?.length) { ns.push({ ...comun, id: p.id + '/', ruta: '', nombre: T('Resumen'), luz: false }); continue; }
+    for (const [id, , act, ruta] of d.n) { const c = (ruta ? porRuta.get(ruta) : porId.get(id)) || null, r = ruta || c?.[0] || ''; ns.push({ ...comun, id: p.id + '/' + id, nota: id, ruta: r, nombre: r ? nombreDe(r) : '', c, luz: reciente({ act: act + ':00Z' }) }); }
+    for (let i = 0; i + 1 < d.l.length; i += 2) if (d.n[d.l[i]] && d.n[d.l[i + 1]]) ls.push([p.id + '/' + d.n[d.l[i]][0], p.id + '/' + d.n[d.l[i + 1]][0]]);
+  }
+  return [ns, ls];
+}
+const tintes = new Map(), turnos = new Map(), TONOS = [46, 70, 30, 58, 38]; let cacheGrande = null;
+/** Los colores del cerebro grande: fondo oscuro, y cada cerebro pinta su zona con su color aclarado. Si dos comparten color, cada uno lleva un tono distinto. */
+function temaGrande(caja) {
+  const k = esOscuro() + Gusto.sello; if (cacheGrande?.k !== k) cacheGrande = { k, fondo: color('var(--noche)', caja), ...letras() };
+  const de = n => { const c = par(proyectos.get(n.pid)?.color)[0], t = TONOS[(turnos.get(n.pid) || 0) % TONOS.length], k = c + t; if (!tintes.has(k)) tintes.set(k, color(`color-mix(in oklab,${c} ${t}%,#fff)`)); return tintes.get(k); };
+  return { ...cacheGrande, modo: 'carpeta', linea: '#ffffff', acento: '#ffffff', hilo: '#ffffff', hiloA: .2, dentro: .9, lazoFuerte: '#ffffff', texto: '#ffffff', grupo: de, nodo: de, fuerza: [.08, .34, .62, .92] };
+}
+/** La portada como un solo cerebro: cada cerebro es una zona, cada nota un punto, y al lado el índice general. */
+function pintarGrande(nuevo) {
+  const lienzo = h('canvas', { role: 'img', 'aria-label': T('El cerebro grande: todos tus cerebros en uno') }), ficha = h('div.ficha', { hidden: true }), cuenta = h('p.cuenta-grande'), indice = h('div.indice');
+  const e = h('section.macro', h('div.lamina-grande', lienzo, cuenta, ficha), indice), ir2 = n => crecer(n.pid, () => n.nota ? abrirEn(n.pid, { id: n.nota }) : abrirProyecto(n.pid));
+  let sel = null, sobre = null; st.ramas ||= new Set();
+  const verFicha = () => {
+    const n = sobre || sel; ficha.hidden = !n; if (!n) return; const p = proyectos.get(n.pid), c = n.c, carpeta = c && carpetaDe(c[0]);
+    ficha.replaceChildren(h('div', h('b', n.nombre || nombreDeCerebro(p)), h('span', [linajeDe(p), carpeta && rotulo(carpeta).replaceAll('/', ' › ')].filter(Boolean).join(' › ')), c?.[2] && h('span', c[2]), c?.[3]?.length > 0 && h('small', c[3].slice(0, 5).join(' · '))), h('button', { type: 'button', onclick: () => ir2(n) }, T('Abrir')));
+  };
+  const m = new Mapa(lienzo, { forma: 'cerebro', lineas: 'curvas', mueve: Gusto.puesto.mueve !== false && !quieto.matches, nombre: '', abajo: 18, tema: () => temaGrande(e), abrir: ir2, elegir: n => { sel = n; verFicha(); }, mirar: n => { sobre = n; verFicha(); } });
+  const rama = ({ p, hondo }) => {
+    const cs = conceptosDe(p.id), d = h('details.rama', { open: st.ramas.has(p.id) },
+      h('summary', puntoDe(p), h('b', nombreDeCerebro(p)), h('span', cs ? cs.length ? T.n(cs.length, '1 concepto', '{0} conceptos') : T('Sin conceptos todavía') : T('Leyendo…'))),
+      h('div', p.que_es && h('p.nota-chica', p.que_es), (cs || []).map(c => h('button.concepto', { type: 'button', onclick: () => crecer(p.id, () => abrirEn(p.id, { ruta: c[0] })) }, h('b', nombreDe(c[0])), c[2] && h('span', c[2]), c[3]?.length > 0 && h('small', c[3].slice(0, 5).join(' · ')))),
+        h('button.abre-cerebro', { type: 'button', onclick: () => crecer(p.id, () => abrirProyecto(p.id)) }, T('Abrir este cerebro'), icono('der', 18))));
+    d.style.setProperty('--hondo', hondo); d.addEventListener('toggle', () => { if (d.open) st.ramas.add(p.id); else st.ramas.delete(p.id); }); return d;
+  };
+  const pon = () => {
+    const datos = grafoGrande(), filas = [{ p: proyectos.get('nucleo'), hondo: 0 }, ...enFamilias()].filter(x => enUso(x.p)), n = filas.reduce((s, x) => s + (conceptosDe(x.p.id)?.length || 0), 0);
+    sel = sobre = null; verFicha(); m.datos(...datos); galeria?.destacar?.();
+    cuenta.textContent = T('{0} y {1}.', T.n(delProyecto().filter(enUso).length, '1 cerebro', '{0} cerebros'), T.n(n, '1 concepto', '{0} conceptos'));
+    indice.replaceChildren(h('h2', T('Índice general')), h('p.nota-chica', T('Se arma solo con lo que tiene cada cerebro. Claude lo lee para saber dónde está cada cosa sin abrirlos todos.')), ...filas.map(rama), nuevo);
+  };
+  pon(); return { e, mapa: m, pon };
+}
+/** Busca dentro de las notas de todos los cerebros. Las lee una sola vez, mientras la portada siga abierta. */
+async function buscarHondo(q, caja) {
+  const g = galeria; if (!g) return; caja.replaceChildren(h('p.nota-chica', T('Leyendo las notas de todos tus cerebros…')));
+  g.todas ||= Promise.all([proyectos.get('nucleo'), ...delProyecto()].filter(enUso).map(async p => { try { const s = await db.collection(`proyectos/${p.id}/notas`).get(); return [p.id, s.docs.map(d => { const x = d.data(); return { id: d.id, ruta: String(x.ruta || d.id), texto: String(x.texto ?? ''), act: x.act, por: x.por }; })]; } catch { return [p.id, []]; } }));
+  const todas = await g.todas; if (galeria !== g || (st.buscaTodo || '').trim() !== q || !caja.isConnected) return;
+  const rs = raices(q), hay = []; for (const [pid, l] of todas) for (const x of buscar(l, q, { max: 3 })) hay.push([pid, x]);
+  hay.sort((a, b) => b[1].valor - a[1].valor);
+  caja.replaceChildren(...(hay.length ? [h('h2', T('Dentro de las notas')), ...hay.slice(0, 12).map(([pid, x]) => { const p = proyectos.get(pid); return h('button.hallado', { type: 'button', onclick: () => crecer(pid, () => abrirEn(pid, { id: x.nota.id, linea: x.mejor.linea })) }, puntoDe(p), h('b', mostrar(x.nota)), h('span.de', linajeDe(p)), h('span', resaltar(x.mejor.texto, rs))); })] : [h('p.nota-chica', T('Nada con esas palabras en ninguna nota. Prueba con otras.'))]));
+}
+
 function pintarCerebros(v, op = {}) {
-  soltarMapas(); const l = delProyecto(), u = ultimoAbierto(l), primero = u || l.find(p => p.id === (st.pid || mem.lee('lugar')?.pid)) || l.find(p => !p.pendiente) || l[0], nuc = proyectos.get('nucleo'), borrados = [...proyectos.values()].filter(p => p.borrado);
+  soltarMapas(); for (const f of galeria?.soltar || []) f();
+  const l = delProyecto(), u = ultimoAbierto(l), primero = u || l.find(p => p.id === (st.pid || mem.lee('lugar')?.pid)) || l.find(p => !p.pendiente) || l[0], nuc = proyectos.get('nucleo'), borrados = [...proyectos.values()].filter(p => p.borrado);
   const cartas = new Map(), pon = (p, grande) => { const c = carta(p, grande, grande && !!u); cartas.set(p.id, c); return c.e; };
   const falta = h('div.falta', { hidden: true }, h('p', h('b', T('Falta conectar a Claude.')), ' ' + T('Es una sola vez, y desde ahí lee y guarda en tus cerebros.')), h('button', { type: 'button', onclick: () => P.conectar() }, T('Conectar')));
-  galeria = { cartas, soltar: galeria?.soltar || [], firma: firmaGaleria(), alDia: () => { falta.hidden = !vistasListas || !faltaClaude(); } };
+  // arriba: el buscador de todos los cerebros, y cómo se ven: de a uno en un mosaico, o todos dentro de un cerebro grande
+  const modo = l.length > 1 && mem.lee('portada') === 'grande' ? 'grande' : 'mosaico', foco = document.activeElement?.id === 'q-todo' && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
+  const busca = h('input', { id: 'q-todo', type: 'search', value: st.buscaTodo || '', placeholder: T('Buscar en todos tus cerebros'), 'aria-label': T('Buscar en todos tus cerebros'), autocomplete: 'off', spellcheck: false }), hallazgos = h('div.hallazgos', { hidden: true });
+  const cambio = h('div.juego', { role: 'group', 'aria-label': T('Cómo ver tus cerebros') }, [['mosaico', 'rejilla', T('Mosaico')], ['grande', 'forma', T('Cerebro grande')]].map(([k, ic, t]) => h('button', { type: 'button', 'aria-pressed': String(modo === k), onclick: () => { if (modo !== k) { mem.pon('portada', k); pintarVista(); } } }, icono(ic, 20), t)));
+  let reloj = 0, relojIndice = 0;
+  const g = galeria = { cartas, soltar: [], firma: firmaGaleria(), grande: null, todas: null, marcas: null, alDia: () => { falta.hidden = !vistasListas || !faltaClaude(); },
+    alIndice: () => { clearTimeout(relojIndice); relojIndice = setTimeout(() => { if (galeria !== g) return; g.todas = null; g.grande?.pon(); if (busca.value.trim()) hallar(); }, 250); },
+    destacar: () => g.grande?.mapa.destacar(g.marcas && (n => g.marcas.has(n.pid) || g.marcas.has(n.pid + '\n' + n.ruta)), g.primera && (n => n.pid + '\n' + n.ruta === g.primera)) };
+  const filaDe = (p, titulo, extra, abrir) => h('button.hallado', { type: 'button', onclick: abrir }, puntoDe(p), h('b', titulo), h('span.de', linajeDe(p)), extra);
+  /** Dónde hay algo sobre lo que se escribió, mirando solo el índice general: no abre ningún cerebro. */
+  const hallar = () => {
+    const q = busca.value.trim(); st.buscaTodo = busca.value; hallazgos.hidden = !q; clearTimeout(reloj);
+    if (!q) { hallazgos.replaceChildren(); g.marcas = g.primera = null; return g.destacar(); }
+    const rs = raices(q), res = rs.length ? donde(paraBuscar(), q).slice(0, 8) : [], filas = [], marcas = new Set();
+    for (const r of res) {
+      const p = proyectos.get(r.id); if (!p) continue;
+      if (!r.cs.length) { marcas.add(p.id); filas.push(filaDe(p, nombreDeCerebro(p), h('span', p.que_es || T('Calza por su nombre.')), () => crecer(p.id, () => abrirProyecto(p.id)))); }
+      for (const x of r.cs) { marcas.add(p.id + '\n' + x.c[0]); filas.push(filaDe(p, nombreDe(x.c[0]), [x.c[2] && h('span', resaltar(x.c[2], rs)), x.c[3]?.length > 0 && h('small', x.c[3].slice(0, 5).join(' · '))], () => crecer(p.id, () => abrirEn(p.id, { ruta: x.c[0] })))); }
+    }
+    const hondo = h('div.hondo'), mas = h('button.mas-hondo', { type: 'button', onclick: () => { mas.remove(); buscarHondo(q, hondo); } }, icono('lupa', 18), T('Buscar también dentro de las notas'));
+    hallazgos.replaceChildren(...(filas.length ? [h('h2', T('Dónde está')), ...filas, mas] : [h('p.nota-chica', T('Ningún concepto calza con eso.'))]), hondo);
+    if (!filas.length) reloj = setTimeout(() => buscarHondo(q, hondo), 450);
+    g.marcas = marcas; g.primera = res[0]?.cs[0] ? res[0].id + '\n' + res[0].cs[0].c[0] : null; g.destacar();
+  };
+  busca.addEventListener('input', hallar);
+  busca.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hallazgos.querySelector('.hallado')?.click(); } else if (e.key === 'Escape' && busca.value) { e.stopPropagation(); busca.value = ''; hallar(); } });
   const nuevo = h('button.nuevo', { type: 'button', onclick: () => dialogoCerebro() }, icono('mas', 44), T('Cerebro nuevo'));
+  if (modo === 'grande') g.grande = pintarGrande(nuevo);
   v.replaceChildren(h('div.galeria', h('p.lema', l.length ? T('Cada proyecto tiene el suyo. Claude trabaja solo con la memoria del que elijas.') : T('Crea uno para cada proyecto. Claude trabaja solo con la memoria del que elijas.')),
-    falta, C.tira(),
-    h('div.mosaico', primero && pon(primero, true), h('div.otros', l.filter(p => p !== primero).map(p => pon(p)), nuevo)),
+    falta, C.tira(), l.length > 0 && h('div.arriba', h('label.busca', icono('lupa', 20), busca), l.length > 1 && cambio), hallazgos,
+    g.grande ? g.grande.e : h('div.mosaico', primero && pon(primero, true), h('div.otros', enFamilias().map(x => x.p).filter(p => p !== primero).map(p => pon(p)), nuevo)),
     h('div.abajo', nuc && h('article.cer', h('button.entra', { type: 'button', onclick: () => ir('personalizar') }, h('b', T('A tu manera')), h('span', T('Cómo se ve la app y cómo te habla Claude.')))),
       nuc && h('article.cer', h('button.entra', { type: 'button', onclick: () => abrirProyecto('nucleo') }, h('b', T('Núcleo')), h('span', T('Lo que sirve en todos tus proyectos. Claude lo tiene siempre a mano.')))),
       nuc && alInstalar(h('article.cer.instala', h('button.entra', { type: 'button' }, h('b', T('Instalar en este computador')), h('span', T('Queda como un programa, con su ventana y su ícono.'))))),
       borrados.length > 0 && h('button.borrados', { type: 'button', onclick: () => cerebrosBorrados() }, T.n(borrados.length, '1 cerebro borrado', '{0} cerebros borrados')))));
   v.scrollTop = op.y || 0; galeria.alDia(); let i = 0; for (const c of cartas.values()) { c.decir(); setTimeout(c.dibujar, 60 * i++); }
-  if (!galeria.soltar.length) vigilar();
+  if (busca.value.trim()) hallar(); if (foco) { busca.focus(); busca.setSelectionRange(...foco); }
+  vigilar();
 }
-const firmaGaleria = () => JSON.stringify([...proyectos.values()].map(p => [p.id, p.nombre, p.color, p.forma, p.lineas, p.mueve, p.orden, !!p.pendiente, !!p.borrado, p.aspecto?.titulo, p.persona?.conectado, p.novedad?.version]).sort());
+const firmaGaleria = () => JSON.stringify([...proyectos.values()].map(p => [p.id, p.nombre, p.color, p.forma, p.lineas, p.mueve, p.orden, !!p.pendiente, !!p.borrado, p.aspecto?.titulo, p.persona?.conectado, p.novedad?.version, p.dentro || '']).sort());
 /** Mientras se mira la galería, avisa si un cerebro cambió y rehace su resumen. */
 function vigilar() {
   if (!galeria || !vistasListas) return; const g = galeria;
   for (const p of delProyecto()) if (!p.pendiente) g.soltar.push(db.collection(`proyectos/${p.id}/notas`).orderBy('act', 'desc').limit(1).onSnapshot(s => { const u = s.docs[0]?.data(); if (galeria === g && u?.act && (vistas.get(p.id)?.act || '') < u.act) rehacer(p.id); }, () => {}));
   g.soltar.push((r => () => clearInterval(r))(setInterval(() => { for (const c of galeria?.cartas.values() || []) c.pon(); }, 60000)));
+  llenarIndices();
 }
 const rehaciendo = new Set();
+/** Lo que se rehace solo se escribe en la base de quien es dueño, o en la de muestra, que vive en la pantalla. En la base de otra persona, una visita no lee ni escribe nada. */
+const puedeRehacer = async () => db !== real || (await st.manda) !== false;
 async function rehacer(pid) {
-  if (rehaciendo.has(pid)) return; rehaciendo.add(pid);
-  try { const s = await db.collection(`proyectos/${pid}/notas`).get(); if (!s.metadata.fromCache || !s.empty) await ponerVista(pid, s.docs.map(d => { const x = d.data(); return { id: d.id, ruta: String(x.ruta || d.id), texto: String(x.texto ?? ''), act: x.act, por: x.por }; })); } catch { /* se intenta la próxima vez */ } finally { rehaciendo.delete(pid); }
+  if (rehaciendo.has(pid)) return; rehaciendo.add(pid); const b = db;
+  try {
+    if (!await puedeRehacer() || db !== b) return;
+    const s = await b.collection(`proyectos/${pid}/notas`).get(); if (db !== b) return;       // si mientras tanto se cambió de base, lo leído en una no se escribe en la otra
+    if (!s.metadata.fromCache || !s.empty) await ponerVista(pid, s.docs.map(d => { const x = d.data(); return { id: d.id, ruta: String(x.ruta || d.id), texto: String(x.texto ?? ''), act: x.act, por: x.por }; }));
+  } catch { /* se intenta la próxima vez */ } finally { rehaciendo.delete(pid); }
 }
 /** La parte de color de la portada: nombre, cifras y el dibujo. Si ya estaba puesta, se queda y solo cambia lo que dice. */
 function banda(p, c, datos, v) {
@@ -335,7 +473,8 @@ function banda(p, c, datos, v) {
   if (ya) { ya.querySelector('.cifras').replaceChildren(...cifras()); mapa.datos(...datos); return ya; }
   const cambiar = t => h('button.cambia', { type: 'button', 'aria-label': T('Cambiar forma'), onclick: () => { mem.pon('formas', true); ir('mapa'); } }, icono('forma', 19), t);
   const lienzo = h('canvas', { role: 'img', 'aria-label': T('Mapa de {0} notas y sus enlaces', c.n) });
-  const e = h('section.banda', h('div.dicho', h('h1', nombreDeCerebro(p)), c.que && h('p', c.que.replace(/\.?$/, '.')), h('p.cifras', cifras()), h('div.acciones', p.id !== 'nucleo' && botonChat(p), cambiar(T('Forma'))), p.id !== 'nucleo' && h('p.ayuda', T('Abre un chat que usa solo esta memoria.'))), h('div.lamina', lienzo, cambiar(T('Cambiar forma'))));
+  const arriba = padresDe(p).reverse();
+  const e = h('section.banda', h('div.dicho', arriba.length > 0 && h('p.sube', arriba.map(x => h('button', { type: 'button', onclick: () => abrirProyecto(x.id) }, nombreDeCerebro(x), icono('der', 16)))), h('h1', nombreDeCerebro(p)), c.que && h('p', c.que.replace(/\.?$/, '.')), h('p.cifras', cifras()), h('div.acciones', p.id !== 'nucleo' && botonChat(p), cambiar(T('Forma'))), p.id !== 'nucleo' && h('p.ayuda', T('Abre un chat que usa solo esta memoria.'))), h('div.lamina', lienzo, cambiar(T('Cambiar forma'))));
   mapa = new Mapa(lienzo, { ...eleccion(p), tope: chico.matches ? 9 : 16, abrir: n => notas.has(n.id) && ir('nota', n.id), tema: () => temaDe(p) });
   if (st.giro?.pid === p.id) Object.assign(mapa, { az: st.giro.az, el: st.giro.el }); mapa.datos(...datos); return e;
 }
@@ -346,7 +485,7 @@ function pintarInicio(v) {
   const bloque = (x, cls) => x && x.lineas.join('').trim() && h('div' + (cls || ''), h('h2', x.titulo), pintar(x.lineas.join('\n'), ctx));
   const sigue = parte('sigue'), va = parte('va'), caja = sigue && bloque(sigue, '.hacer');
   if (caja) for (const li of caja.querySelectorAll(':scope>ul>li')) if (!SIN_DEFINIR.test(li.textContent)) li.prepend(h('input', { type: 'checkbox', 'aria-label': T('Marcar como hecho'), onchange: () => hecho(res, sigue.desde + +li.dataset.l, +li.dataset.f - +li.dataset.l) }));
-  const largo = textoNucleo().length + (res ? separar(res.texto).cuerpo.length : 0), reglas = parte('reglas');
+  const largo = textoNucleo().length + (res ? separar(res.texto).cuerpo.length : 0), reglas = parte('reglas'), arriba = padresDe(p)[0], adentro = hijosDe(p);
   const datos = grafo(), portada = banda(p, { que: p.que_es || pelar(s.intro), n: vs.length, lazos, luz }, datos, v);
   v.replaceChildren(
     portada,
@@ -355,6 +494,9 @@ function pintarInicio(v) {
       h('div', h('h2', T('Lo último que cambió')), h('div.ultimo', [...vs, ...(res ? [res] : [])].sort((a, b) => Date.parse(b.act) - Date.parse(a.act) || orden(a.ruta, b.ruta)).slice(0, 7).map(n => h('button', { type: 'button', onclick: () => ir('nota', n.id) }, h('b', mostrar(n)), h('span', cuando(n.act)), n.por && h('span', mio(n.por) ? T('Tú') : n.por)))),
         st.pid !== 'nucleo' && [h('h2', T('Lo que lee Claude al partir')), h('div.medidor', { role: 'img', 'aria-label': T('{0} de {1} caracteres', largo, TOPE) }, h('i')), h('p.nota-chica', T('{0} de {1} caracteres. El resto lo busca cuando lo necesita.', Idioma.numero(largo), Idioma.numero(TOPE)))],
         reglas && h('details.antes', h('summary', reglas.titulo), pintar(reglas.lineas.join('\n'), ctx)),
+        (arriba || adentro.length > 0) && [h('h2', T('En el cerebro grande')),
+          arriba && h('p.nota-chica', T('Va dentro de {0}: lo que dice ese cerebro también vale aquí.', nombreDeCerebro(arriba))),
+          adentro.length > 0 && [h('p.nota-chica', T('Adentro van estos. Lo que se guarda aquí también vale en ellos.')), h('div.adentro', adentro.map(x => h('button', { type: 'button', onclick: () => abrirProyecto(x.id) }, puntoDe(x), nombreDeCerebro(x))))]],
         p.lugares && [h('h2', T('Fuera de aquí')), h('p.nota-chica', Md.enLinea(p.lugares, ctx))]))));
   const barra = v.querySelector('.medidor i'); if (barra) barra.style.width = Math.min(100, largo / TOPE * 100) + '%';
 }
@@ -643,10 +785,10 @@ const libre = (todos, usados) => todos.find(x => !usados.includes(x)) || todos[p
 /** El resumen de un cerebro nuevo: el mismo que escribe motor/cerebro.py. */
 const resumenEnBlanco = (nombre, que) => `---\nactualizado: ${hoy()}\nmantenido: ${hoy()}\n---\n# ${nombre}\n\n${que || palabra('falta')}\n\n## ${palabra('va')}\n\n- ${palabra('creado', fecha(hoy()))}\n\n## ${palabra('sigue')}\n\n- ${palabra('definir')}\n\n## ${palabra('reglas')}\n\n- ${palabra('solo', nombre)}\n\n## ${palabra('indice')}\n`;
 /** Crea un cerebro con su resumen en blanco. Devuelve {id}, o {error} si el nombre no sirve. */
-async function crearCerebro({ nombre, que, color, forma }) {
+async function crearCerebro({ nombre, que, color, forma, dentro }) {
   const id = idDe(nombre); if (!/[a-z0-9]/i.test(plano(nombre)) || id === 'nucleo') return { error: T('Usa un nombre con letras o números.') };
   if (proyectos.has(id)) return { error: proyectos.get(id).borrado ? T('Hay un cerebro borrado con ese nombre. Recupéralo, o usa otro nombre.') : T('Ya hay un cerebro con ese nombre.') };
-  const ficha = { nombre, que_es: que, color, forma, lineas: Formas.FORMAS[forma].lineas, apodos: [], lugares: '', orden: 1 + Math.max(0, ...[...proyectos.values()].map(x => x.orden || 0)) };
+  const ficha = { nombre, que_es: que, color, forma, lineas: Formas.FORMAS[forma].lineas, apodos: [], lugares: '', orden: 1 + Math.max(0, ...[...proyectos.values()].map(x => x.orden || 0)), ...(dentro && enUso(proyectos.get(dentro)) && { dentro }) };
   await escribir(`proyectos/${id}/notas/memory`, 'set', { p: id, ruta: 'MEMORY', texto: resumenEnBlanco(nombre, que), act: new Date().toISOString(), por: miNombre() });
   await escribir('proyectos/' + id, 'set', ficha); proyectos.set(id, { id, ...ficha }); return { id };
 }
@@ -657,12 +799,16 @@ function dialogoCerebro(p) {
   const ver = () => { const [a, b] = par(q.color); caja.style.setProperty('--p', a); caja.style.setProperty('--a', b); if (m) { m.poner({ forma: q.forma, lineas: Formas.FORMAS[q.forma].lineas }); m.pintar(); } };
   const cs = P.colores('color', color0, k => { q.color = k; ver(); });
   const fs = h('div.chips', { role: 'radiogroup', 'aria-label': T('Forma') }, Object.entries(Formas.FORMAS).map(([k, f]) => h('label', h('input', { type: 'radio', name: 'forma', value: k, checked: k === forma0, onchange: () => { q.forma = k; ver(); } }), h('span', f.nombre))));
-  const d = formulario(p ? T('Nombre, color y forma') : T('Cerebro nuevo'), [caja, h('label', { for: 'p-nombre' }, T('Nombre')), h('input', { id: 'p-nombre', name: 'nombre', value: p?.nombre || '', autocomplete: 'off', placeholder: p ? '' : T('El del proyecto') }), h('label', { for: 'p-que' }, T('De qué se trata, en una línea')), h('input', { id: 'p-que', name: 'que', value: p?.que_es || '', autocomplete: 'off' }), h('label', T('Color')), cs, h('label', T('Forma')), fs], p ? T('Guardar') : T('Crear'), async v => {
+  // dentro de cuál va: cualquiera menos él mismo y los que ya van dentro de él
+  const posibles = p?.id === 'nucleo' ? [] : enFamilias().map(x => x.p).filter(x => enUso(x) && x.id !== p?.id && !(p && padresDe(x).some(y => y.id === p.id))), dentro0 = p ? padresDe(p)[0]?.id || '' : '';
+  const sd = posibles.length > 0 && h('select', { id: 'p-dentro', name: 'dentro' }, h('option', { value: '' }, T('De ninguno: va suelto')), posibles.map(x => h('option', { value: x.id, selected: x.id === dentro0 }, linajeDe(x))));
+  const d = formulario(p ? T('Nombre, color y forma') : T('Cerebro nuevo'), [caja, h('label', { for: 'p-nombre' }, T('Nombre')), h('input', { id: 'p-nombre', name: 'nombre', value: p?.nombre || '', autocomplete: 'off', placeholder: p ? '' : T('El del proyecto') }), h('label', { for: 'p-que' }, T('De qué se trata, en una línea')), h('input', { id: 'p-que', name: 'que', value: p?.que_es || '', autocomplete: 'off' }), h('label', T('Color')), cs, h('label', T('Forma')), fs, sd && [h('label', { for: 'p-dentro' }, T('Va dentro de')), sd, h('p.nota-chica', T('Sus notas siguen aparte. Lo que diga el de arriba también vale en este.'))]], p ? T('Guardar') : T('Crear'), async v => {
     const nombre = (v.nombre || '').trim().slice(0, 60), que = (v.que || '').trim().slice(0, 200); if (!nombre) return T('Ponle un nombre.');
     try {
       const forma = v.forma === forma0 && p ? {} : { forma: v.forma, lineas: Formas.FORMAS[v.forma].lineas };
-      if (p) { await escribir('proyectos/' + p.id, 'update', { nombre, que_es: que, color: v.color, ...forma }); return; }
-      const r = await crearCerebro({ nombre, que, color: v.color, forma: v.forma }); if (r.error) return r.error; abrirProyecto(r.id);
+      const va = sd && (v.dentro || '') !== dentro0 ? { dentro: v.dentro || '' } : {};
+      if (p) { await escribir('proyectos/' + p.id, 'update', { nombre, que_es: que, color: v.color, ...forma, ...va }); return; }
+      const r = await crearCerebro({ nombre, que, color: v.color, forma: v.forma, dentro: v.dentro || '' }); if (r.error) return r.error; abrirProyecto(r.id);
     } catch (e) { return T('No se guardó.') + ' ' + porQue(e); }
   });
   d.classList.add('cerebral'); if (matchMedia('(pointer:coarse)').matches) document.activeElement?.blur();      // en el teléfono, que el teclado no tape el dibujo
@@ -704,6 +850,7 @@ addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if (document.querySelector('dialog[open]')) return;
   if (st.vista === 'hola') return;
   if (!DE_TODOS.includes(st.vista) && mod && (k === 'k' || k === 'o') && !e.shiftKey) { e.preventDefault(); if (chico.matches) ir('notas'); $('q').focus(); $('q').select(); }
+  else if (st.vista === 'cerebros' && mod && k === 'k' && !e.shiftKey && $('q-todo')) { e.preventDefault(); $('q-todo').focus(); $('q-todo').select(); }
   else if (mod && k === 'e' && st.vista === 'nota') { e.preventDefault(); ed ? terminar() : editar(); }
   else if (mod && k === 's' && ed) { e.preventDefault(); guardarHoja(ed).catch(() => {}); }
   else if (e.altKey && k === 'c') { e.preventDefault(); aCerebros(); }
@@ -715,7 +862,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('hashchange', porHash);
 addEventListener('pagehide', () => { if (ed) guardarHoja(ed).catch(() => {}); guardarGusto(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (ed) guardarHoja(ed).catch(() => {}); guardarGusto(); });
-const retema = () => { cacheTema = null; mapa?.pintar(); st.minis?.forEach(m => m.pintar()); for (const c of galeria?.cartas.values() || []) c.mapa?.pintar(); P.repintar(); }; new MutationObserver(retema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retema);
+const retema = () => { cacheTema = cacheGrande = null; mapa?.pintar(); st.minis?.forEach(m => m.pintar()); for (const c of galeria?.cartas.values() || []) c.mapa?.pintar(); galeria?.grande?.mapa.pintar(); P.repintar(); }; new MutationObserver(retema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retema);
 chico.addEventListener('change', () => { if (!ed && cargadas) { if (st.vista === 'notas' && !chico.matches) ir('inicio'); else pintarVista({ y: $('vista').scrollTop }); } });
 
 // ---------------------------------------------------------------- conectar
@@ -834,10 +981,11 @@ let ajenas = [], real = null;
 /** Engancha la app a una base: la de la persona, o la de muestra. */
 function enlazar(b, antes) {
   for (const f of [...ajenas, ...soltar]) f(); soltar = []; dejarYo?.(); dejarYo = null; yoEn = ''; cerrarEdicion(); soltarGaleria(); soltarMapa(); P.soltar(); clearTimeout(relojVista); clearTimeout(relojGusto);
-  db = b; proyectos.clear(); vistas.clear(); notas = new Map(); adjuntos = new Map(); cargadas = vistasListas = false; cacheTema = porGuardar = null;
+  db = b; proyectos.clear(); vistas.clear(); indices.clear(); notas = new Map(); adjuntos = new Map(); cargadas = vistasListas = indicesListos = false; cacheTema = cacheGrande = porGuardar = null; st.buscaTodo = '';
   Object.assign(st, { pid: null, nota: null, yo: null, hilo: [], sobre: null, pila: [], pos: -1, lista: false, yendo: false, vista: 'cerebros' }); document.body.dataset.vista = 'cerebros'; P.tirita();
-  const firma = p => p && JSON.stringify([p.nombre, p.que_es, p.color, p.forma, p.lineas, p.mueve, p.lugares, p.orden]);
-  ajenas = [db.collection('vistas').onSnapshot(s => { for (const x of s.docs) vistas.set(x.id, x.data()); if (!vistasListas && !(s.metadata.fromCache && s.empty)) vistasListas = true; if (galeria) { for (const x of galeria.cartas.values()) x.pon(); galeria.alDia(); if (!galeria.soltar.length) vigilar(); } }, () => { vistasListas = true; }),
+  const firma = p => p && JSON.stringify([p.nombre, p.que_es, p.color, p.forma, p.lineas, p.mueve, p.lugares, p.orden, linajeDe(p), hijosDe(p).map(x => x.id + x.nombre + x.color)]);
+  ajenas = [db.collection('vistas').onSnapshot(s => { for (const x of s.docs) vistas.set(x.id, x.data()); if (!vistasListas && !(s.metadata.fromCache && s.empty)) vistasListas = true; if (galeria) { for (const x of galeria.cartas.values()) x.pon(); galeria.alDia(); galeria.alIndice(); if (!galeria.soltar.length) vigilar(); } setTimeout(llenarIndices, 3000); }, () => { vistasListas = true; }),
+  db.collection('indice').onSnapshot(s => { if (s.metadata.fromCache && s.empty) return; for (const c of s.docChanges()) if (c.type === 'removed') indices.delete(c.doc.id); else indices.set(c.doc.id, c.doc.data()); indicesListos = true; galeria?.alIndice(); setTimeout(llenarIndices, 3000); }, () => {}),
   db.collection('proyectos').onSnapshot(s => {
     if (s.metadata.fromCache && s.empty) return;
     const era = firma(proyectos.get(st.pid)); proyectos.clear(); for (const d of s.docs) proyectos.set(d.id, { id: d.id, ...d.data() }); if (porGuardar && proyectos.has('nucleo')) proyectos.set('nucleo', { ...juntar(nucleo(), porGuardar), id: 'nucleo' });

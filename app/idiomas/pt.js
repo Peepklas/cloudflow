@@ -1025,4 +1025,54 @@ Idioma.agregar('pt', {
     "Opções da nota",
   "Abriendo tus cerebros…":
     "Abrindo os seus cérebros…",
+  "En {0}":
+    "Em {0}",
+  "El cerebro grande: todos tus cerebros en uno":
+    "O cérebro grande: todos os seus cérebros em um só",
+  "1 concepto":
+    "1 conceito",
+  "{0} conceptos":
+    "{0} conceitos",
+  "Sin conceptos todavía":
+    "Ainda sem conceitos",
+  "Leyendo…":
+    "Lendo…",
+  "Abrir este cerebro":
+    "Abrir este cérebro",
+  "Índice general":
+    "Índice geral",
+  "Se arma solo con lo que tiene cada cerebro. Claude lo lee para saber dónde está cada cosa sin abrirlos todos.":
+    "Ele se monta sozinho com o que cada cérebro tem. O Claude o lê para saber onde está cada coisa sem abrir todos.",
+  "Leyendo las notas de todos tus cerebros…":
+    "Lendo as notas de todos os seus cérebros…",
+  "Nada con esas palabras en ninguna nota. Prueba con otras.":
+    "Nada com essas palavras em nenhuma nota. Tente outras.",
+  "Buscar en todos tus cerebros":
+    "Buscar em todos os seus cérebros",
+  "Cómo ver tus cerebros":
+    "Como ver os seus cérebros",
+  "Mosaico":
+    "Mosaico",
+  "Cerebro grande":
+    "Cérebro grande",
+  "Calza por su nombre.":
+    "Combina pelo nome.",
+  "Buscar también dentro de las notas":
+    "Buscar também dentro das notas",
+  "Dónde está":
+    "Onde está",
+  "Ningún concepto calza con eso.":
+    "Nenhum conceito combina com isso.",
+  "En el cerebro grande":
+    "No cérebro grande",
+  "Va dentro de {0}: lo que dice ese cerebro también vale aquí.":
+    "Fica dentro de {0}: o que esse cérebro diz também vale aqui.",
+  "Adentro van estos. Lo que se guarda aquí también vale en ellos.":
+    "Estes ficam dentro dele. O que se guarda aqui também vale neles.",
+  "De ninguno: va suelto":
+    "De nenhum: fica solto",
+  "Va dentro de":
+    "Fica dentro de",
+  "Sus notas siguen aparte. Lo que diga el de arriba también vale en este.":
+    "As notas dele continuam separadas. O que o de cima disser também vale neste.",
 });

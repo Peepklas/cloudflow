@@ -10,7 +10,7 @@ const TAPAN = [[-33, -18, 23, 27, 74, 42, 0], [-46, -15, -18, 15, 36, 15, 0], [3
 const CY = -18, CZ = 5;                          // centro del giro
 
 class Mapa {
-  /** op: {tema(), abrir(nodo), elegir(nodo|null), forma, lineas, mueve, nombre, grande, tope, abajo, mini} */
+  /** op: {tema(), abrir(nodo), elegir(nodo|null), mirar(nodo|null), forma, lineas, mueve, nombre, grande, tope, abajo, mini} */
   constructor(lienzo, op) {
     this.c = lienzo; this.g = lienzo.getContext('2d'); this.op = op; this.forma = op.forma in FORMAS ? op.forma : 'red'; this.lineas = op.lineas in Formas.LINEAS ? op.lineas : FORMAS[this.forma].lineas; this.mueve = op.mueve ?? !quieto.matches;
     Object.assign(this, { nodos: [], lazos: [], pulsos: [], k: 1, dx: 0, dy: 0, az: 1.06, el: .2, vg: 0, al: 0, visible: true, dedos: new Map() });
@@ -39,7 +39,7 @@ class Mapa {
     const por = new Map(this.nodos.map(n => [n.id, n]));
     this.lazos = lazos.map(([a, b]) => ({ a: por.get(a), b: por.get(b) })).filter(({ a, b }) => a && b && a !== b);
     for (const { a, b } of this.lazos) { a.vecinos.add(b); b.vecinos.add(a); }
-    for (const n of this.nodos) n.r = 3.2 + sqrt(n.vecinos.size) * 1.75;
+    for (const n of this.nodos) n.r = n.porte || 3.2 + sqrt(n.vecinos.size) * 1.75;      // porte: el tamaño, cuando no depende de los enlaces
     this.sel = this.sel && por.get(this.sel.id) || null; this.sobre = null; this.pulsos = [];
     if (this.op.mini) { this.arreglar(); this.encuadrar(); return this.pintar(); }
     if (habia) { this.arreglar(); this.pasar(600); } else { this.listo = false; this.medir(); }
@@ -120,7 +120,7 @@ class Mapa {
     if (this.va) { this.va.p = min(1, max(0, (performance.now() - this.va.t0) / this.va.ms)); if (this.va.p >= 1) { this.va = this.viejo = null; } }
     if (this.forma === 'red' && (this.al > .01 || this.cogido)) { if (!this.cogido) this.al *= .95; empuje(this.nodos, this.lazos, this.lado, this.al, this.cogido); for (const n of this.nodos) { n.redx = n.x; n.redy = n.y; } for (const l of this.lazos) trazar(l, this.lineas, 'red', this.plan); }
     if (this.cuerpo) {
-      const libre = ambiente && !this.sobre && !this.sel && !this.dentro && !this.dedos.size && t > (this.pausa || 0); this.vg += ((libre ? 1 : 0) - this.vg) * min(1, dt * 2.4); this.az += this.vg * .15 * dt;
+      const libre = ambiente && !this.sobre && !this.sel && !this.dentro && !this.destacando && !this.dedos.size && t > (this.pausa || 0); this.vg += ((libre ? 1 : 0) - this.vg) * min(1, dt * 2.4); this.az += this.vg * .15 * dt;
       if (this.meta) { const m = this.meta, q = min(1, dt * 7); this.az += m.az * q; this.el += m.el * q; m.az *= 1 - q; m.el *= 1 - q; if (abs(m.az) + abs(m.el) < .004) this.meta = null; }
     }
     if (ambiente) this.latir(dt);
@@ -175,7 +175,14 @@ class Mapa {
     if (!mini && !this.op.carta && p > .75) { g.globalAlpha = 1; this.nombres(T, foco, cerca, esc, entre((p - .75) * 4, 0, 1)); }
     g.globalAlpha = 1;
   }
-  radio(n) { const r = this.cuerpo && !this.op.mini ? max(this.op.carta ? 1.9 : 3.2, n.r * this.esc) : n.r * this.esc; return this.plan.paso ? min(r, this.plan.paso * this.k * .46) : r; }
+  radio(n) { const r = (this.cuerpo && !this.op.mini ? max(this.op.carta ? 1.9 : 3.2, n.r * this.esc) : n.r * this.esc) * (n.destaca ? 1.7 : 1); return this.plan.paso ? min(r, this.plan.paso * this.k * .46) : r; }
+  /** Destaca los puntos que diga fn y apaga los demás. El cerebro deja de girar y se vuelve hacia el primero que diga «hacia». Sin fn, todo vuelve a lo normal. */
+  destacar(fn, hacia) {
+    for (const n of this.nodos) n.destaca = fn ? !!fn(n) : undefined; this.destacando = !!fn;
+    const n = fn && this.cuerpo && this.listo && (hacia && this.nodos.find(hacia) || this.nodos.find(x => x.destaca));
+    if (n) { const g = Math.atan2(-n.nx, n.ny) - this.az; this.meta = { az: Math.atan2(sin(g), cos(g)), el: entre(Math.asin(entre(n.nz, -1, 1)) * .6, -.3, 1.2) - this.el }; }
+    this.pedir(); if (!this.mueve || quieto.matches) { if (this.meta) { this.az += this.meta.az; this.el += this.meta.el; this.meta = null; } this.pintar(); }
+  }
   hilos(T, foco, F) {
     const { g, op } = this, mini = op.mini, punteada = this.lineas === 'punteadas', porColor = (this.lineas === 'fibras' || F.color) && T.modo !== 'luz', cubos = new Map(), fuerte = new Path2D;
     const angulos = this.lineas === 'circuito' || this.lineas === 'rectas', U = M * 2 - 2;
@@ -197,7 +204,8 @@ class Mapa {
       if (n.atras !== atras) continue; const r = this.radio(n) * (atras ? .8 : 1);
       if (n.brillo > 0 && !atras) { g.globalAlpha = n.brillo * .55; g.strokeStyle = T.acento; g.lineWidth = 1.6; g.beginPath(); g.arc(n.px, n.py, r + 2 + (1 - n.brillo) * 10, 0, TAU); g.stroke(); }
       if (this.cuerpo && !atras && !mini) { g.globalAlpha = 1; g.fillStyle = T.fondo; g.beginPath(); g.arc(n.px, n.py, r + 1.8, 0, TAU); g.fill(); }
-      g.globalAlpha = (cerca(n) ? 1 : .22) * (atras ? .34 : 1); g.fillStyle = T.nodo(n); g.beginPath(); g.arc(n.px, n.py, r, 0, TAU); g.fill();
+      g.globalAlpha = (cerca(n) && n.destaca !== false ? 1 : .22) * (atras ? .34 : 1); g.fillStyle = T.nodo(n); g.beginPath(); g.arc(n.px, n.py, r, 0, TAU); g.fill();
+      if (n.destaca && !atras) { g.globalAlpha = .9; g.lineWidth = 1.6; g.strokeStyle = T.texto; g.beginPath(); g.arc(n.px, n.py, r + 3, 0, TAU); g.stroke(); }
       if (n === foco) { g.globalAlpha = 1; g.lineWidth = 2; g.strokeStyle = T.texto; g.beginPath(); g.arc(n.px, n.py, r + 3.5, 0, TAU); g.stroke(); }
     }
   }
@@ -370,7 +378,7 @@ class Mapa {
   separacion() { const [a, b] = [...this.dedos.values()]; return [hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
   mover(ev) {
     const [x, y] = this.donde(ev), p = this.dedos.get(ev.pointerId);
-    if (!p) { if (ev.pointerType === 'mouse') { this.dentro = true; const n = this.cual(x, y); if (n !== this.sobre) { this.sobre = n; this.c.style.cursor = n ? 'pointer' : this.op.grande || this.cuerpo ? 'grab' : ''; this.pedir(); } } return; }
+    if (!p) { if (ev.pointerType === 'mouse') { this.dentro = true; const n = this.cual(x, y); if (n !== this.sobre) { this.sobre = n; this.c.style.cursor = n ? 'pointer' : this.op.grande || this.cuerpo ? 'grab' : ''; this.op.mirar?.(n); this.pedir(); } } return; }
     this.dedos.set(ev.pointerId, [x, y]);
     if (this.pellizco && this.dedos.size === 2) { const s = this.separacion(), a = this.pellizco; this.dx += s[1] - a[1]; this.dy += s[2] - a[2]; this.pellizco = s; this.acercar(s[0] / (a[0] || 1), s[1], s[2]); this.movio = true; return; }
     if (!this.movio && hypot(x - this.ini[0], y - this.ini[1]) < 6) return;
@@ -379,7 +387,7 @@ class Mapa {
     else if (this.arrastra) {
       if (this.cuerpo) { this.az -= (x - p[0]) * .0078; this.el = entre(this.el + (y - p[1]) * (this.op.grande || ev.pointerType === 'mouse' ? .0065 : 0), -.5, 1.5); this.pausa = performance.now() + 3500; this.vg = 0; }
       else { this.dx += x - p[0]; this.dy += y - p[1]; }
-      this.sobre = null; this.c.style.cursor = 'grabbing'; this.pedir();
+      if (this.sobre) { this.sobre = null; this.op.mirar?.(null); } this.c.style.cursor = 'grabbing'; this.pedir();
     }
   }
   sube(ev) {
@@ -391,7 +399,7 @@ class Mapa {
     if (this.op.elegir) { this.sel = n; this.op.elegir(n); if (n && this.cuerpo) { const g = Math.atan2(-n.nx, n.ny) - this.az; this.meta = { az: Math.atan2(sin(g), cos(g)) * .8, el: (entre(Math.asin(entre(n.nz, -1, 1)) * .6, -.3, 1.2) - this.el) * .8 }; } this.pedir(); }
   }
   cancela(ev) { this.dedos.delete(ev.pointerId); this.pellizco = null; this.cogido = null; this.arrastra = false; this.movio = true; this.pedir(); }
-  sale() { this.dentro = false; if (this.sobre) this.sobre = null; this.pedir(); }
+  sale() { this.dentro = false; if (this.sobre) { this.sobre = null; this.op.mirar?.(null); } this.pedir(); }
 }
 function tapado(Ta, x, y, z, parte) {
   for (const o of Ta) {

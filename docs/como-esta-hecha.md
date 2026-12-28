@@ -31,7 +31,7 @@ No hay pasos de compilación ni bibliotecas. Los archivos que se arman salen de 
 
 | Documento | Qué guarda |
 | --- | --- |
-| `proyectos/<p>` | Un cerebro: nombre, de qué se trata, color, forma, orden |
+| `proyectos/<p>` | Un cerebro: nombre, de qué se trata, color, forma, orden y, si va dentro de otro, cuál (`dentro`) |
 | `proyectos/nucleo` | Además, lo de la persona: nombre, idioma, reglas, cómo se ve la app, su versión y el formato de los datos |
 | `proyectos/<p>/notas/<n>` | Una nota: `ruta`, `texto` en Markdown, `act` (cuándo) y `por` (quién) |
 | `proyectos/<p>/versiones/<v>` | Lo que decía una nota antes de cambiar |
@@ -39,10 +39,23 @@ No hay pasos de compilación ni bibliotecas. Los archivos que se arman salen de 
 | `proyectos/<p>/adjuntos/<a>` | Imágenes |
 | `motor/cerebro`, `motor/skill` | El motor y las instrucciones para Claude. La app los renueva sola |
 | `vistas/<p>` | Lo que muestra la galería sin abrir el cerebro. Se rehace solo |
+| `indice/<p>` | Lo que el cerebro grande sabe de cada cerebro: sus conceptos, sin los datos. Se rehace solo |
 
 `MEMORY` es la nota que Claude lee al partir: en qué va, qué sigue, las reglas y el índice. Lo demás lo busca. Las carpetas `notas`, `diario` y `archivo` se llaman igual por dentro en todos los idiomas, y la app las muestra traducidas.
 
 Las reglas de la base dejan leer y escribir solo a quien administra la copia. Si alguien más abre la página, la app muestra los cerebros inventados.
+
+## El cerebro grande
+
+Todos los cerebros juntos forman uno grande. Tiene tres piezas:
+
+- **Un cerebro dentro de otro.** `dentro` dice cuál lo contiene. Las notas no se mueven ni se mezclan: el de adentro hereda lo que dice el de arriba, y lo que vale para toda la familia se guarda arriba.
+- **El índice general.** Cada cerebro le pasa al grande la lista de sus conceptos, uno por nota: su ruta, sus otros nombres, para qué sirve, sus secciones, sus palabras más repetidas y cuántos datos tiene. No lleva los datos. Con eso se sabe en qué cerebro y en qué nota está cada cosa leyendo un solo documento por cerebro.
+- **La búsqueda en todos.** En la app es el buscador de la portada. En el motor son `donde` y `macro`.
+
+El índice lo escriben los dos: la app cuando cambia una nota o cuando ve que a un cerebro le falta, y el motor cuando Claude guarda. Por eso `conceptos` y `donde` están escritos dos veces, en `texto.js` y en `cerebro.py`, y `pruebas/iguales.js` comprueba que den lo mismo. Si no dieran lo mismo, cada uno pisaría el índice del otro.
+
+El índice pasa hasta 300 conceptos por cerebro: los que el resumen explica y los que tienen más datos. Si una versión futura cambia su forma, sube `V_INDICE` en los dos archivos: nadie pisa un índice de versión más nueva que la suya.
 
 ## Cómo se actualiza una copia
 

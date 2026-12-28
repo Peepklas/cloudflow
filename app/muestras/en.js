@@ -51,6 +51,12 @@ cerebros: {
     ['Episodes/The market', 132, 'Claude', `# The market\n\n- Recorded. The noise at the start still has to go: see [[Editing]].`],
     ['Neighbors', 500, 'Anna', `# Neighbors\n\n- Five want to tell a story. Everyone gets a call on January 1.`],
   ]],
+  market: [{ nombre: 'Market stall', que_es: 'A stall at the neighborhood market, once a month', color: 'violeta', forma: 'cortes', orden: 5, lugares: '', dentro: 'plant-shop' }, [
+    ['MEMORY', 30, 'Claude', `# Market stall\n\nA stall at the neighborhood market, on the first Saturday of each month.\n\n## Where it stands\n\n- The stall is paid for. 31 plants were sold at the first market.\n\n## Next\n\n- Finish the list in [[What to bring]].\n\n## Rules that always apply\n\n- Only what fits in the car goes to the market.\n\n## Index\n\n- [[The spot]]: where it is and what it costs\n- [[What to bring]]: plants, table and bags`],
+    ['The spot', 210, 'Anna', `# The spot\n\n- It is number 14, next to the entrance. Ten feet wide. ${A(9)}\n- It costs $40 a day.`],
+    ['What to bring', 30, 'Claude', `# What to bring\n\n- [x] Folding table and tablecloth\n- [ ] Forty succulents and ten pothos\n- [ ] Paper bags\n- The ferns stay home: they can't take the sun at [[The spot]].`],
+    ['Market sales', 50, 'Anna', `# Market sales\n\n- First market: 31 plants. The succulents ran out before lunch. ${A(2)}\n- Whatever is left goes back to the shop.`],
+  ]],
 },
 nucleo: [
   ['MEMORY', 400, 'Claude', '# Core\n\nWhat is useful in every project.\n\n## Index\n\n- [[About me]]: how to work with Anna\n- [[Tricks]]: what was hard to learn'],

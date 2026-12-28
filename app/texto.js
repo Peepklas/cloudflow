@@ -310,7 +310,86 @@ function unir(base, mio, suyo) {
   return { texto: out.join('\n'), choques };
 }
 
+// ---- el cerebro grande: qué conceptos tiene cada cerebro, y en cuál hay algo sobre un tema
+// Lo mismo hace motor/cerebro.py (conceptos, donde), y pruebas/iguales.js revisa que salgan iguales.
+const V_INDICE = 1, MAX_CLAVES = 12, MAX_SECCIONES = 8, MAX_CONCEPTOS = 300;
+const corte = (t, n) => [...t].slice(0, n).join('');
+/** Ordena como Python: letra por letra y no por pedazos de letra (cambia con algunos emojis y letras raras). */
+const ASTRAL = /[\ud800-\udfff]/;
+function porPuntos(a, b) {
+  if (!ASTRAL.test(a) && !ASTRAL.test(b)) return a < b ? -1 : a > b ? 1 : 0;
+  const x = [...a], y = [...b]; for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0);
+  return x.length - y.length;
+}
+/** De la sección «Índice» del resumen: nombre de la nota, sin tildes → para qué sirve. */
+function paraQue(memoria) {
+  const out = new Map(); let en = false;
+  for (const linea of separar(memoria).cuerpo.split('\n')) {
+    let m = /^(#{1,6})\s+(.*)$/.exec(linea);
+    if (m) { en = esTitulo(m[2], 'indice'); continue; }
+    m = en && /\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]\s*[:—–-]?\s*(.*)$/.exec(linea);
+    if (m) { const k = plano(m[1].trim().split('/').at(-1)); if (!out.has(k)) out.set(k, corte(m[2].trim(), 140)); }
+  }
+  return out;
+}
+/** Lo que el cerebro grande sabe de un cerebro: sus conceptos, uno por nota, sin los datos.
+ *  Cada concepto es [ruta, apodos, para qué sirve, secciones, palabras clave, cuántos datos tiene]. */
+function conceptos(notas) {
+  const res = notas.find(n => n.ruta === 'MEMORY'), para = res ? paraQue(res.texto) : new Map(), lista = [];
+  const vs = notas.filter(n => n.ruta !== 'MEMORY' && n.ruta !== 'examen' && !esHistoria(n.ruta) && !n.ruta.split('/').some(x => x.startsWith('.'))).sort((a, b) => porPuntos(a.ruta, b.ruta));
+  for (const n of vs) {
+    const trozos = (n._trozos ??= trozar(n)).filter(t => !t.antigua), titulo = nombreDe(n.ruta), apodos = corte((separar(n.texto).props.aliases || '').trim(), 120);
+    const secciones = [...new Set(trozos.map(t => t.seccion).filter(Boolean))].slice(0, MAX_SECCIONES).map(s => corte(s, 60)), pq = para.get(plano(titulo)) || '', cuenta = new Map();
+    for (const t of trozos) for (const x of fichas(t.texto)) if (x.length >= 4 && /^[a-z]+$/.test(x) && !REGLAS[lengua].vacias.has(x)) { const r = raiz(x); cuenta.set(r, (cuenta.get(r) || 0) + 1); }
+    const ya = new Set([titulo, apodos, pq, ...secciones].flatMap(c => fichas(c).map(raiz)));
+    const claves = [...cuenta].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(x => x[0]).filter(r => !ya.has(r)).slice(0, MAX_CLAVES);
+    lista.push([n.ruta, apodos, pq, secciones, claves, trozos.length]);
+  }
+  // un cerebro enorme pasa los que más dicen: primero los que el resumen explica, después los que tienen más datos
+  const pasan = lista.length > MAX_CONCEPTOS ? [...lista].sort((a, b) => !a[2] - !b[2] || b[5] - a[5] || porPuntos(a[0], b[0])).slice(0, MAX_CONCEPTOS).sort((a, b) => porPuntos(a[0], b[0])) : lista;
+  return { v: V_INDICE, n: lista.length, conceptos: JSON.stringify(pasan) };
+}
+/** ¿Dicen lo mismo dos índices? Se compara lo que dicen, no cómo están escritos. */
+function mismoIndice(a, b) {
+  try { return !!a && !!b && a.v === b.v && a.n === b.n && JSON.stringify(JSON.parse(a.conceptos || '[]')) === JSON.stringify(JSON.parse(b.conceptos || '[]')); } catch { return false; }
+}
+/** Los conceptos de un índice guardado, ya como lista. Si está mal escrito o es de otra versión, nada. */
+function leerIndice(d) {
+  try { const l = JSON.parse(d?.conceptos || 'null'); return Array.isArray(l) ? l.filter(c => Array.isArray(c) && c.length >= 6) : null; } catch { return null; }
+}
+function pesosConcepto(c) {
+  const w = new Map(), pon = (texto, peso) => { for (const f of fichas(texto)) { const r = raiz(f); if ((w.get(r) || 0) < peso) w.set(r, peso); } }, partes = String(c[0]).split('/');
+  pon(partes.at(-1), 4); pon(String(c[1] || ''), 4); pon(String(c[2] || ''), 3);
+  for (const s of c[3] || []) pon(String(s), 2);
+  for (const k of c[4] || []) w.set(String(k), Math.max(w.get(String(k)) || 0, 1.5));
+  for (const x of partes.slice(0, -1)) pon(x, 1);
+  return w;
+}
+/** En qué cerebros y en qué conceptos hay algo sobre la pregunta, mirando solo los índices.
+ *  cerebros: [{id, nombre, apodos, que_es, conceptos}]. Devuelve [{id, pts, cs: [{pts, c, calza}]}], el mejor primero. */
+function donde(cerebros, pregunta) {
+  const rs = raices(pregunta); if (!rs.length) return [];
+  const de = cerebros.map(p => (p.conceptos || []).map(c => [c, pesosConcepto(c)])), total = de.reduce((s, v) => s + v.length, 0) || 1;
+  const df = rs.map(r => de.reduce((s, v) => s + v.reduce((t, [, w]) => t + (w.has(r) ? 1 : 0), 0), 0)), idf = df.map(d => Math.log(1 + (total - d + 0.5) / (d + 0.5))), todo = idf.reduce((a, b) => a + b, 0) || 1, sal = [];
+  cerebros.forEach((p, i) => {
+    const wb = new Map();
+    for (const [texto, peso] of [[p.nombre || '', 3], [(p.apodos || []).join(' '), 3], [p.que_es || '', 1.5]]) for (const x of fichas(texto)) { const r = raiz(x); wb.set(r, Math.max(wb.get(r) || 0, peso)); }
+    const suyo = rs.reduce((s, r, k) => s + idf[k] * (wb.get(r) || 0), 0) * 0.5, cs = [];
+    for (const [c, w] of de[i]) {
+      const calza = rs.filter(r => w.has(r)); if (!calza.length) continue;
+      let a = 0, b = 0; rs.forEach((r, k) => { if (w.has(r)) { a += idf[k] * w.get(r); b += idf[k]; } });
+      cs.push({ pts: a * (0.4 + 0.6 * b / todo), c, calza });
+    }
+    cs.sort((x, y) => y.pts - x.pts || porPuntos(String(x.c[0]), String(y.c[0])));
+    const pts = (cs.length ? cs[0].pts + 0.25 * cs.slice(1, 3).reduce((s, x) => s + x.pts, 0) : 0) + suyo;
+    if (pts > 0) sal.push({ id: p.id, pts, cs: cs.filter(x => x.pts >= 0.3 * cs[0].pts).slice(0, 3) });
+  });
+  sal.sort((x, y) => y.pts - x.pts || (x.id < y.id ? -1 : 1));
+  return sal.filter(x => x.pts >= 0.25 * sal[0].pts);
+}
+
 const Texto = { plano, fichas, raiz, raices, separar, conPropiedad, nombreDe, carpetaDe, esHistoria, limpiarNombre, idDe, trozar, buscar, comoTexto, diferencias, unir, MESES, PALABRAS, POR_CONFIRMAR, RESPUESTA, SIN_DEFINIR, palabra, esTitulo,
+  V_INDICE, conceptos, mismoIndice, leerIndice, donde,
   get lengua() { return lengua; }, hablar(l) { if (l in PALABRAS && l !== lengua) { lengua = l; cacheRaiz.clear(); } } };
 if (typeof module !== 'undefined') module.exports = Texto; else window.Texto = Texto;
 }

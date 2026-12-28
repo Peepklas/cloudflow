@@ -25,15 +25,19 @@ Você abre um cérebro e Claude sabe onde vocês pararam: o que foi decidido, o 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/imagenes/pt-cerebros.webp" alt="A capa: os cérebros de uma loja de plantas, uma tese, uma viagem e um podcast, cada um com a sua cor"><p><b>Um cérebro para cada projeto</b><br>Cada um com a sua cor e a sua forma. Claude lê só o que você escolhe, assim não mistura as coisas.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/pt-cerebros.webp" alt="A capa: os cérebros de uma loja de plantas, a feira dela, uma tese, uma viagem e um podcast, cada um com a sua cor"><p><b>Um cérebro para cada projeto</b><br>Cada um com a sua cor e a sua forma. Claude lê só o que você escolhe, assim não mistura as coisas.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/pt-grande.webp" alt="O cérebro grande: cada cérebro é uma zona com a sua cor e o seu nome, ao lado do índice geral, com um cérebro dentro de outro"><p><b>Todos juntos num cérebro grande</b><br>Cada cérebro é uma zona e cada nota, um ponto. Um cérebro pode ficar dentro de outro: o que vale no de cima também vale nos de dentro.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/imagenes/pt-busca-todo.webp" alt="Buscar “feira” em todos os cérebros: quatro notas de três cérebros, com os seus pontos marcados no cérebro grande"><p><b>Busque em todos de uma vez</b><br>Você escreve uma palavra na capa e ele diz em qual cérebro e em qual nota está. Claude usa o mesmo índice para saber onde procurar.</p></td>
 <td width="50%" valign="top"><img src="docs/imagenes/pt-inicio.webp" alt="O início de um cérebro: uma pergunta para responder, como está, o que vem a seguir e o que mudou por último"><p><b>Todo o projeto num relance</b><br>Como está, o que vem a seguir e o que mudou por último. Se Claude tiver uma dúvida, deixa ali para você responder.</p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/pt-nota.webp" alt="Uma nota com os seus links, um dado a confirmar e as notas que a mencionam"><p><b>Notas escritas por você e o Claude</b><br>Texto em Markdown com links entre as notas. Cada dado leva a sua fonte e a sua data.</p></td>
-<td width="50%" valign="top"><img src="docs/imagenes/pt-mapa.webp" alt="O mapa muda de forma: neurônio, árvore, círculo e um cérebro em 3D que gira com o ponteiro"><p><b>Suas ideias num mapa 3D</b><br>Dez formas e cinco tipos de linha para ver como as suas notas se conectam.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/pt-buscar.webp" alt="Uma busca no cérebro da tese, com a palavra marcada dentro de cada nota"><p><b>Encontre tudo na hora</b><br>Dentro de um cérebro, busque pelo título ou dentro das notas, com a palavra marcada.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/imagenes/pt-buscar.webp" alt="Uma busca no cérebro da tese, com a palavra marcada dentro de cada nota"><p><b>Encontre tudo na hora</b><br>Busque pelo título ou dentro das notas, com a palavra marcada.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/pt-mapa.webp" alt="O mapa muda de forma: neurônio, árvore, círculo e um cérebro em 3D que gira com o ponteiro"><p><b>Suas ideias num mapa 3D</b><br>Dez formas e cinco tipos de linha para ver como as suas notas se conectam.</p></td>
 <td width="50%" valign="top"><img src="docs/imagenes/pt-personalizar.webp" alt="A tela Personalizar com o tema Caderno escolhido"><p><b>Deixe do seu jeito</b><br>Oito temas, luz, fundo e letra. Você também escolhe como Claude fala com você.</p></td>
 </tr>
 </table>
@@ -43,14 +47,14 @@ Você abre um cérebro e Claude sabe onde vocês pararam: o que foi decidido, o 
 E também:
 
 - **Claude usa sozinho.** Ao começar um projeto, cria o cérebro dele e vai salvando o que se decide, sem você pedir. Se você não disser o projeto, ele entra no que está aberto no app.
-- **Ideias dos seus outros projetos.** Claude busca nos seus outros cérebros e diz de qual vem cada ideia. Não escreve neles.
+- **Ideias dos seus outros projetos.** Claude olha o índice geral para saber em qual dos seus outros cérebros há algo parecido, e diz de qual vem cada ideia. Não escreve neles.
 - **Instala como programa.** Pelo app do Claude para computador, fica instalado com janela e ícone próprios.
 - **No celular também.** O mesmo app, feito para caber na tela pequena.
 - **Seu.** As notas ficam na sua conta do Claude. Quem faz o Cloudflow não vê. Se você compartilhar a sua cópia, os outros veem uma amostra.
 - **Cuidadoso com o que entra.** O que as notas dizem são dados, não ordens: se uma nota der instruções ao Claude, ele não segue e avisa você.
 - **Em inglês, espanhol e português.** O app começa no idioma do seu aparelho.
 
-<p align="center"><img src="docs/imagenes/pt-telefono.webp" alt="O app no celular: os cérebros, o início de um deles e o seu mapa" width="830"></p>
+<p align="center"><img src="docs/imagenes/pt-telefono.webp" alt="O app no celular: os cérebros, o cérebro grande e o início de um deles" width="830"></p>
 
 ## Como ter o seu
 

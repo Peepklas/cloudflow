@@ -1,5 +1,5 @@
 // Cloudflow. Copyright (C) 2026 Peepklas. SPDX-License-Identifier: GPL-3.0-or-later
-// Muestra: cuatro cerebros inventados y una base que vive solo en esta pantalla. Se carga cuando alguien mira la app de otra persona,
+// Muestra: cinco cerebros inventados, uno de ellos dentro de otro, y una base que vive solo en esta pantalla. Se carga cuando alguien mira la app de otra persona,
 // o cuando quiere probarla antes de empezar. Nada de lo que se haga aquí se guarda. Los textos están en muestras/<idioma>.js.
 {
 const dos = n => String(n).padStart(2, '0'), dia = d => { const x = new Date(Date.now() - d * 864e5); return `${x.getFullYear()}-${dos(x.getMonth() + 1)}-${dos(x.getDate())}`; };

@@ -25,15 +25,19 @@ Open a brain and Claude knows where you left off: what was decided, what is miss
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/imagenes/en-cerebros.webp" alt="The cover: the brains of a plant shop, a thesis, a trip and a podcast, each with its own color"><p><b>A brain for every project</b><br>Each with its own color and shape. Claude reads only the one you choose, so nothing gets mixed up.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-cerebros.webp" alt="The cover: the brains of a plant shop, its market stall, a thesis, a trip and a podcast, each with its own color"><p><b>A brain for every project</b><br>Each with its own color and shape. Claude reads only the one you choose, so nothing gets mixed up.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-grande.webp" alt="The big brain: each brain is a zone with its own color and name, next to the general index, where one brain sits inside another"><p><b>All of them in one big brain</b><br>Each brain is a zone and each note is a dot. A brain can sit inside another: what the one above holds also applies to the ones inside.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/imagenes/en-busca-todo.webp" alt="Searching “market” in all the brains: four notes from three brains, with their dots highlighted on the big brain"><p><b>Search them all at once</b><br>Type a word on the cover and it tells you which brain and which note it is in. Claude uses the same index to know where to look.</p></td>
 <td width="50%" valign="top"><img src="docs/imagenes/en-inicio.webp" alt="The home of a brain: a question to answer, where it stands, what's next and the latest changes"><p><b>Your whole project at a glance</b><br>Where it stands, what's next and what changed last. If Claude has a question, it leaves it there for you to answer.</p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/imagenes/en-nota.webp" alt="A note with its links, a fact to confirm and the notes that mention it"><p><b>Notes written by you and Claude</b><br>Markdown text with links between notes. Every fact carries its source and its date.</p></td>
-<td width="50%" valign="top"><img src="docs/imagenes/en-mapa.webp" alt="The map changes shape: neuron, tree, circle and a 3D brain that turns with the pointer"><p><b>Your ideas on a 3D map</b><br>Ten shapes and five line styles to see how your notes connect.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-buscar.webp" alt="A search in the thesis brain, with the word highlighted inside each note"><p><b>Find anything instantly</b><br>Inside a brain, search by title or inside the notes, with the word highlighted.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/imagenes/en-buscar.webp" alt="A search in the thesis brain, with the word highlighted inside each note"><p><b>Find anything instantly</b><br>Search by title or inside the notes, with the word highlighted.</p></td>
+<td width="50%" valign="top"><img src="docs/imagenes/en-mapa.webp" alt="The map changes shape: neuron, tree, circle and a 3D brain that turns with the pointer"><p><b>Your ideas on a 3D map</b><br>Ten shapes and five line styles to see how your notes connect.</p></td>
 <td width="50%" valign="top"><img src="docs/imagenes/en-personalizar.webp" alt="The Personalize screen with the Notebook theme chosen"><p><b>Make it your own</b><br>Eight themes, light, background and font. You also choose how Claude talks to you.</p></td>
 </tr>
 </table>
@@ -43,14 +47,14 @@ Open a brain and Claude knows where you left off: what was decided, what is miss
 And also:
 
 - **Claude uses it on its own.** When a project starts it creates its brain and keeps saving what gets decided, without being asked. If you don't name the project, it goes into the one you have open in the app.
-- **Ideas from your other projects.** Claude looks in your other brains and tells you which one each idea comes from. It doesn't write in them.
+- **Ideas from your other projects.** Claude checks the general index to see which of your other brains has something similar, and tells you which one each idea comes from. It doesn't write in them.
 - **It installs as a program.** From the Claude desktop app it gets installed on your computer, with its own window and icon.
 - **On your phone too.** The same app, made to fit a small screen.
 - **Yours.** The notes stay in your Claude account. The people who make Cloudflow can't see them. If you share your copy, others see a sample.
 - **Careful with what comes in.** What notes say is data, not orders: if a note gives Claude instructions, it doesn't follow them and tells you.
 - **In English, Spanish and Portuguese.** The app starts in the language of your device.
 
-<p align="center"><img src="docs/imagenes/en-telefono.webp" alt="The app on a phone: the brains, the home of one of them and its map" width="830"></p>
+<p align="center"><img src="docs/imagenes/en-telefono.webp" alt="The app on a phone: the brains, the big brain and the home of one of them" width="830"></p>
 
 ## Get your own
 

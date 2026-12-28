@@ -1,5 +1,31 @@
 # Novedades · What's new · Novidades
 
+## 1.2.0 · 2026-12-27
+
+**Español**
+
+- El cerebro grande: en la portada puedes ver todos tus cerebros dentro de uno. Cada cerebro es una zona con su color, y cada nota, un punto.
+- Un cerebro puede ir dentro de otro, como cada juego dentro de «Juegos». Sus notas siguen aparte, y lo que dice el de arriba también vale en los de adentro.
+- Índice general: cada cerebro le pasa al grande la lista de sus conceptos. Se arma solo, y con él Claude sabe en qué cerebro y en qué nota está cada cosa sin abrirlos todos.
+- Busca en todos tus cerebros desde la portada, y también dentro de sus notas.
+- Para que Claude use lo nuevo, vuelve a guardar la skill desde «Personalizar».
+
+**English**
+
+- The big brain: on the cover you can see all your brains inside one. Each brain is a zone with its color, and each note is a dot.
+- A brain can sit inside another one, like each game inside “Games”. Its notes stay separate, and what the brain above says also applies to the ones inside.
+- General index: each brain hands the big one the list of its concepts. It builds itself, and with it Claude knows which brain and which note holds each thing without opening them all.
+- Search all your brains from the cover, and inside their notes too.
+- For Claude to use the new features, save the skill again from “Personalize”.
+
+**Português**
+
+- O cérebro grande: na capa você pode ver todos os seus cérebros dentro de um só. Cada cérebro é uma zona com a sua cor, e cada nota, um ponto.
+- Um cérebro pode ficar dentro de outro, como cada jogo dentro de «Jogos». As notas continuam separadas, e o que o de cima diz também vale nos de dentro.
+- Índice geral: cada cérebro passa ao grande a lista dos seus conceitos. Ele se monta sozinho, e com ele o Claude sabe em qual cérebro e em qual nota está cada coisa sem abrir todos.
+- Busque em todos os seus cérebros pela capa, e também dentro das notas.
+- Para o Claude usar as novidades, salve a skill de novo em «Personalizar».
+
 ## 1.1.2 · 2026-12-27
 
 **Español**

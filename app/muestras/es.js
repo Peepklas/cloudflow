@@ -51,6 +51,12 @@ cerebros: {
     ['Episodios/La feria', 132, 'Claude', `# La feria\n\n- Grabado. Falta cortar el ruido del principio: ver [[Edición]].`],
     ['Vecinos', 500, 'Ana', `# Vecinos\n\n- Cinco quieren contar algo. El primero de enero se llama a todos.`],
   ]],
+  feria: [{ nombre: 'Feria de plantas', que_es: 'El puesto de la tienda en la feria del barrio', color: 'violeta', forma: 'cortes', orden: 5, lugares: '', dentro: 'tienda-de-plantas' }, [
+    ['MEMORY', 30, 'Claude', `# Feria de plantas\n\nEl puesto de la tienda en la feria del barrio, el primer sábado de cada mes.\n\n## En qué va\n\n- El puesto ya está pagado. En la primera feria se vendieron 31 plantas.\n\n## Sigue\n\n- Completar la lista de [[Qué llevar al puesto]].\n\n## Reglas que siempre valen\n\n- A la feria va solo lo que cabe en el auto.\n\n## Índice\n\n- [[Puesto]]: dónde queda y cuánto cuesta\n- [[Qué llevar al puesto]]: plantas, mesa y bolsas`],
+    ['Puesto', 210, 'Ana', `# Puesto\n\n- Es el número 14, al lado de la entrada. Tres metros de frente. ${A(9)}\n- Cuesta $35.000 por día.`],
+    ['Qué llevar al puesto', 30, 'Claude', `# Qué llevar al puesto\n\n- [x] Mesa plegable y mantel\n- [ ] Cuarenta suculentas y diez potos\n- [ ] Bolsas de papel\n- Los helechos se quedan en casa: no aguantan el sol del [[Puesto]].`],
+    ['Ventas de la feria', 50, 'Ana', `# Ventas de la feria\n\n- Primera feria: 31 plantas. Las suculentas se acabaron antes de almuerzo. ${A(2)}\n- Lo que sobra vuelve a la tienda.`],
+  ]],
 },
 nucleo: [
   ['MEMORY', 400, 'Claude', '# Núcleo\n\nLo que sirve para todos los proyectos.\n\n## Índice\n\n- [[Sobre mí]]: cómo trabajar con Ana\n- [[Trucos]]: lo que costó aprender'],

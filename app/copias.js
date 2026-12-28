@@ -5,7 +5,7 @@
 //   proyectos/nucleo.novedad   {version, act}                Claude vio que hay una más nueva
 //   proyectos/nucleo.formato   cómo están guardados los datos. Si cambia, PASOS los convierte y deja lo anterior en respaldos/
 {
-const VERSION = '1.1.2', FORMATO = 1, REPO = 'https://github.com/Peepklas/cloudflow';
+const VERSION = '1.2.0', FORMATO = 1, REPO = 'https://github.com/Peepklas/cloudflow';
 const { h } = Md, { idDe, plano, limpiarNombre, nombreDe, palabra, separar } = Texto;
 
 // ---------------------------------------------------------------- cuando cambia cómo se guardan los datos
@@ -111,7 +111,7 @@ async function traer(cerebros, { db, escribir, proyectos, yo, subir, clave, prog
       c.distintas++;
     });
     if (!proyectos.has(x.id)) {
-      const { nombre, que_es = '', color, forma, lineas, mueve, apodos = [], lugares = '', orden, persona, aspecto, lengua } = x.ficha, f = { nombre, que_es, color: color || 'violeta', apodos, lugares, orden: x.id === 'nucleo' ? 0 : orden || 1 + Math.max(0, ...[...proyectos.values()].map(q => q.orden || 0)), ...(forma && { forma, lineas }), ...(mueve !== undefined && { mueve }) };
+      const { nombre, que_es = '', color, forma, lineas, mueve, apodos = [], lugares = '', orden, persona, aspecto, lengua, dentro } = x.ficha, f = { nombre, que_es, color: color || 'violeta', apodos, lugares, orden: x.id === 'nucleo' ? 0 : orden || 1 + Math.max(0, ...[...proyectos.values()].map(q => q.orden || 0)), ...(forma && { forma, lineas }), ...(mueve !== undefined && { mueve }), ...(typeof dentro === 'string' && dentro && x.id !== 'nucleo' && { dentro }) };
       if (x.id === 'nucleo') Object.assign(f, { persona: { ...persona, conectado: false }, aspecto: aspecto || {}, ...(lengua && { lengua }), formato: FORMATO, app: { version: VERSION, act: new Date().toISOString() } }); delete f.persona?.comparte;
       await escribir('proyectos/' + x.id, 'set', f); proyectos.set(x.id, { id: x.id, ...f }); c.cerebros++;
     } else if (proyectos.get(x.id).borrado) await escribir('proyectos/' + x.id, 'update', { borrado: null });       // lo había borrado y lo está trayendo de vuelta

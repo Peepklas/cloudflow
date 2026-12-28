@@ -786,5 +786,173 @@ class VersionesNuevas(Base):
         self.falla("versión más nueva de la app", c.llevar)
 
 
+class CerebroGrande(Base):
+    """El macro cerebro: cerebros dentro de cerebros, el índice general y la búsqueda en todos."""
+    N = LaApp.N
+
+    def setUp(self):
+        super().setUp()
+        self.app = AppFalsa(self.tmp)
+        c.guardar("videos", "Cuenta", "La cuenta es @vieja.")
+        self.manda()
+
+    manda, trae, otra_copia = LaApp.manda, LaApp.trae, LaApp.otra_copia
+
+    def indice(self):
+        return c.traer(["@indice=" + self.app.volcar("indice")])
+
+    def test_indice_de_conceptos(self):
+        c.guardar("videos", "Portadas", "Las portadas llevan el título grande y amarillo.", indice="cómo se hacen las miniaturas")
+        c.guardar("videos", "Portadas", "Las portadas se exportan en WebP para que pesen poco.")
+        f = c.ubicar_nota(c.buscar_proyecto("videos"), "Portadas")
+        c.escribir(f, c.con_propiedad(c.leer(f), "aliases", "miniaturas, carátulas") + "\n## Medidas\n\n- Las portadas miden 1280 por 720.\n\n## Antes\n\n- Las portadas eran verdes y fosforescentes.\n")
+        d = c.conceptos("canal-uno")
+        self.assertEqual(d["v"], c.V_INDICE)
+        lista = {x[0]: x for x in json.loads(d["conceptos"])}
+        self.assertEqual(d["n"], len(lista)); self.assertEqual(set(lista), {"notas/Cuenta", "notas/Portadas"})      # ni el resumen ni el diario
+        ruta, apodos, para, secciones, claves, datos = lista["notas/Portadas"]
+        self.assertEqual((apodos, para, secciones, datos), ("miniaturas, carátulas", "cómo se hacen las miniaturas", ["Medidas"], 3))
+        self.assertIn("amarill", claves); self.assertIn("webp", claves)
+        self.assertNotIn("portad", claves)                              # lo que ya dice el título no se repite
+        self.assertFalse({"verd", "verde", "fosforescent"} & set(claves))       # lo de «Antes» ya no vale
+        self.assertIsNone(c.conceptos("no-existe"))
+        self.assertTrue(c.mismo_indice(d, {"v": 1, "n": 2, "conceptos": json.dumps(json.loads(d["conceptos"]), indent=1)}))     # se compara lo que dice, no cómo está escrito
+        self.assertFalse(c.mismo_indice(d, {"v": 1, "n": 2, "conceptos": "[]"})); self.assertFalse(c.mismo_indice(d, None))
+        self.assertFalse(c.mismo_indice(d, d | {"n": 3})); self.assertFalse(c.mismo_indice(d, d | {"v": 2}))
+
+    def test_un_cerebro_enorme_pasa_los_que_mas_dicen(self):
+        carpeta = c.RAIZ / "canal-uno" / "notas"
+        for i in range(c.MAX_CONCEPTOS + 20):
+            c.escribir(carpeta / f"N{i:03d}.md", f"# N{i}\n\n" + "".join(f"- Dato {k} del faro {i}.\n" for k in range(1 + i % 4)))
+        m = c.RAIZ / "canal-uno" / "MEMORY.md"
+        c.escribir(m, c.leer(m) + "\n- [[N000]]: la primera de todas\n")          # tiene un solo dato, pero el resumen la explica: pasa igual
+        d = c.conceptos("canal-uno"); lista = json.loads(d["conceptos"])
+        self.assertEqual(d["n"], c.MAX_CONCEPTOS + 21); self.assertEqual(len(lista), c.MAX_CONCEPTOS)        # dice cuántos son, aunque no pasen todos
+        self.assertEqual([x[0] for x in lista], sorted(x[0] for x in lista)); self.assertIn("notas/N000", [x[0] for x in lista])
+        self.assertGreaterEqual(min(x[5] for x in lista if x[0] != "notas/N000"), 1); self.assertEqual(sum(1 for x in lista if x[5] == 4), sum(1 for i in range(c.MAX_CONCEPTOS + 20) if i % 4 == 3))
+
+    def test_un_cerebro_dentro_de_otro(self):
+        self.assertIn("Va dentro de Juego Dos", c.nuevo("Juego Tres", "Otro juego.", "tres", dentro_de="roblox"))
+        tres, dos = c.buscar_proyecto("tres"), c.buscar_proyecto("roblox")
+        self.assertEqual([x.carpeta for x in c.padres(tres)], ["juego-dos"]); self.assertEqual([x.carpeta for x in c.hijos(dos)], ["juego-tres"])
+        self.assertEqual(c.linaje(tres), "Juego Dos › Juego Tres")
+        self.falla("no pueden quedar uno dentro del otro", c.poner_dentro, "roblox", "tres")
+        self.falla("no pueden quedar uno dentro del otro", c.poner_dentro, "tres", "tres")
+        self.falla("Nada va dentro del Núcleo", c.poner_dentro, "tres", "nucleo"); self.falla("no va dentro de otro", c.poner_dentro, "nucleo", "tres")
+        self.falla("Nada va dentro del Núcleo", c.nuevo, "Juego Cuatro", "x", "", "", False, "nucleo")
+        self.manda()
+        self.assertEqual(self.app.docs["proyectos/juego-tres"][1]["dentro"], "juego-dos")
+        self.assertIn("quedó suelto", c.poner_dentro("tres", None)); self.assertEqual(c.padres(tres), []); self.assertIn("ya está suelto", c.poner_dentro("tres", ""))
+        self.manda()
+        self.assertNotIn("dentro", self.app.docs["proyectos/juego-tres"][1])
+        c.poner_dentro("videos", "roblox"); c.poner_dentro("tres", "videos")
+        self.assertEqual(c.linaje(tres), "Juego Dos › Canal Uno › Juego Tres")
+        c.poner_ficha("juego-dos", c.ficha("juego-dos") | {"dentro": "juego-tres"})          # un círculo que quedó mal guardado no cuelga nada
+        self.assertEqual(len(c.padres(tres)), 2); self.assertIn("Juego Tres", c.texto_macro()); self.assertIn("Juego Tres", c.texto_cargar(None))
+        c.poner_ficha("juego-tres", c.ficha("juego-tres") | {"dentro": "ya-no-existe"})
+        self.assertEqual(c.padres(tres), [])
+
+    def test_lo_de_arriba_baja(self):
+        c.cambiar_resumen(c.buscar_proyecto("roblox"), "Reglas", "- Todo juego se prueba con tres amigos antes de publicarlo.", agrega=True)
+        c.guardar("roblox", "Pases", "Los pases de juego cuestan 99 Robux.")
+        c.nuevo("Juego Tres", "Otro juego.", "tres", dentro_de="roblox")
+        c.guardar("tres", "Mapa", "El mapa es una isla con tres pases de montaña.")
+        t = c.abrir("tres")
+        self.assertIn("## Va dentro de Juego Dos", t); self.assertIn("tres amigos antes de publicarlo", t); self.assertIn("Tiene: Pases", t)
+        self.assertNotIn("solo de Juego Dos", t.split("## Va dentro de")[1])        # esa regla es del de arriba: en el de adentro confundiría
+        r = c.texto_buscar_arriba("juego-tres", "cuánto cuestan los pases")
+        self.assertIn("isla", r); self.assertIn("## De Juego Dos, que va arriba de Juego Tres", r); self.assertIn("99 Robux", r)
+        self.assertNotIn("99 Robux", c.texto_buscar("juego-tres", "cuánto cuestan los pases"))         # sin «arriba», cada uno lo suyo
+        self.assertEqual(c.del_activo("roblox").carpeta, "juego-dos")       # lo de toda la familia se puede guardar arriba
+        self.falla("No se mezclan", c.del_activo, "videos")                 # pero no en un cerebro que no es de la familia
+        self.assertIn("## Adentro van", c.abrir("roblox")); self.assertIn("**Juego Tres** (juego-tres)", c.abrir("roblox"))
+        self.falla("No se mezclan", c.del_activo, "tres")                   # desde arriba no se escribe en los de adentro
+        self.assertLess(len(c.texto_cargar("tres")), c.TOPE_ARRANQUE)       # lo que baja no cuenta contra el tope del resumen
+        (c.RAIZ / "juego-dos" / "MEMORY.md").unlink()                       # sin las notas del de arriba, lo dice y cómo pedirlas
+        t = c.abrir("tres")
+        self.assertIn("pide proyectos/juego-dos/notas", t); self.assertIn("faltan sus notas", c.texto_buscar_arriba("juego-tres", "pases"))
+        self.falla("Falta traer las notas de Juego Dos", c.del_activo, "roblox")          # y no deja escribir arriba a ciegas: se pisaría lo que ya tiene
+
+    def test_llevar_manda_el_indice(self):
+        c.guardar("videos", "Voz", "Una voz por personaje.")
+        self.assertIn("pide la colección «indice»", c.abrir("videos"))
+        self.manda()
+        self.assertFalse([r for r in self.app.docs if r.startswith("indice/")])        # sin haberla pedido no se sabe su versión: no se escribe
+        self.assertIn("el índice de 0 cerebros", c.traer(["@indice=-"]))
+        self.assertNotIn("pide la colección «indice»", c.abrir("videos"))
+        self.assertGreaterEqual(self.manda(), 3)                                         # canal-uno, juego-dos y nucleo
+        self.assertEqual(json.loads(self.app.docs["indice/canal-uno"][1]["conceptos"])[0][0], "notas/Cuenta")
+        self.assertIn("No hay nada", c.llevar())
+        c.guardar("videos", "Voz", "La voz del narrador es grave.")
+        self.assertEqual(self.manda(), 3)                                                # la nota, el diario y el índice, que ahora dice «narrador»
+        self.assertEqual(self.app.docs["indice/canal-uno"][0], 2)
+        c.anotar(c.buscar_proyecto("videos"), "Se probó el micrófono.")
+        self.assertEqual(self.manda(), 1)                                                # el diario no es un concepto: el índice no cambia
+        self.app.docs["indice/canal-uno"] = (9, self.app.docs["indice/canal-uno"][1])    # la app lo rehízo mientras tanto
+        c.guardar("videos", "Luz", "La luz viene de la izquierda.")
+        with self.assertRaises(ValueError):
+            self.app.escribir(c.llevar())
+        self.assertIn("llevar --sin-indice", c.llevar())
+        self.assertEqual(self.app.escribir(c.llevar(sin_indice=True)), 2); c.llevado()
+        c.guardar("videos", "Luz", "La luz de relleno viene de la derecha.")                # desde ahí este chat no manda más ese índice: no vuelve a chocar
+        self.assertNotIn("indice/", c.llevar()); self.manda(); self.assertEqual(self.app.docs["indice/canal-uno"][0], 9)
+        c.guardar("roblox", "Mapa", "El mapa tiene tres islas."); self.assertIn("indice/juego-dos", c.llevar()); self.manda()      # los otros cerebros siguen mandando el suyo
+        self.assertIn("el índice de 3 cerebros", self.indice())
+        self.assertEqual(self.manda(), 1); self.assertEqual(self.app.docs["indice/canal-uno"][0], 10)      # y cuando lo pide de nuevo, queda al día
+        self.otra_copia(); self.indice()
+        self.assertIn("No hay nada", c.llevar())
+        v, d = self.app.docs["indice/canal-uno"]                                         # el de una app más nueva no se pisa
+        self.app.docs["indice/canal-uno"] = (v + 1, d | {"v": c.V_INDICE + 1, "conceptos": "[]"}); self.indice()
+        c.guardar("videos", "Ritmo", "Un corte cada dos segundos.")
+        self.manda(); self.assertEqual(self.app.docs["indice/canal-uno"][1]["v"], c.V_INDICE + 1)
+        self.assertEqual(c.indice_de("juego-dos"), json.loads(self.app.docs["indice/juego-dos"][1]["conceptos"]))
+
+    def test_donde_y_macro(self):
+        c.guardar("videos", "Portadas", "Las portadas llevan el título grande y amarillo.", indice="cómo se hacen las miniaturas")
+        c.nuevo("Tienda Tres", "Tienda de plantas.", "tienda")
+        c.guardar("tienda", "Despacho", "Los helechos se despachan martes y jueves en caja alta.")
+        c.nuevo("Vivero", "Donde crecen las plantas.", "", dentro_de="tienda")
+        c.guardar("vivero", "Riego", "Los helechos se riegan cada tres días.")
+        c.traer(["@indice=-"]); self.manda()
+        c.RAIZ = self.tmp / "otro-chat"
+        c.traer(["proyectos=" + self.app.volcar("proyectos"), "@indice=" + self.app.volcar("indice")])        # solo la lista y el índice: ninguna nota
+        m = c.texto_macro()
+        self.assertIn("# Cerebro grande: 4 cerebros y el Núcleo", m); self.assertIn("  - **Vivero** (vivero)", m); self.assertIn("Conceptos: Despacho", m)
+        self.assertLess(m.index("**Tienda Tres**"), m.index("**Vivero**"))
+        r = c.texto_donde("¿cada cuánto se riegan los helechos?")
+        self.assertIn("## Tienda Tres › Vivero (vivero)", r); self.assertIn("- notas/Riego", r); self.assertIn("pide proyectos/vivero/notas", r)
+        self.assertLess(r.index("(vivero)"), r.index("(tienda-tres)") if "(tienda-tres)" in r else len(r))      # «riegan» solo está en Vivero
+        self.assertIn("- notas/Portadas: cómo se hacen las miniaturas", c.texto_donde("miniaturas"))             # también por para qué sirve
+        self.assertIn("(tienda-tres)", c.texto_donde("plantas"))                                                 # y por lo que es el cerebro
+        self.assertIn("Nada sobre eso en el índice", c.texto_donde("submarinos nucleares"))
+        c.traer(["juego-dos=" + self.app.volcar("proyectos/juego-dos/notas")]); c.abrir("roblox")
+        r = c.texto_ideas("helechos")
+        self.assertIn("hay algo, según el índice", r); self.assertIn("pide proyectos/tienda-tres/notas", r); self.assertNotIn("Sin sus notas aquí", r)
+        c.traer(["vivero=" + self.app.volcar("proyectos/vivero/notas")])
+        self.assertIn("cada tres días", c.texto_donde("riego de helechos"))                                      # con las notas aquí, salen los datos
+        self.assertIn("cada tres días", c.texto_ideas("riego de helechos"))
+
+
+class ConsolaGrande(Base):
+    correr, bien, mal = Consola.correr, Consola.bien, Consola.mal
+
+    def test_ordenes_del_cerebro_grande(self):
+        self.bien("nuevo", "Juego Tres", "--que-es", "Otro juego.", "--dentro", "roblox")
+        self.assertIn("  - **Juego Tres** (juego-tres)", self.bien("macro")); self.assertIn("  - **Juego Tres**", self.bien("cargar"))
+        c.guardar("roblox", "Pases", "Los pases de juego cuestan 99 Robux.")
+        self.assertIn("99 Robux", self.bien("buscar", "juego-tres", "pases")); self.assertIn("- notas/Pases", self.bien("donde", "pases"))
+        self.assertIn("99 Robux", self.bien("guardar", "roblox", "Pases", "--texto", "Los pases de juego cuestan 99 Robux.", "--igual") + self.bien("buscar", "roblox", "pases"))
+        self.assertIn("quedó suelto", self.bien("mover", "juego-tres")); self.assertIn("ahora va dentro de Canal Uno", self.bien("mover", "juego-tres", "--dentro", "videos"))
+        self.mal("no pueden quedar uno dentro del otro", "mover", "videos", "--dentro", "juego-tres")
+        os.environ["CEREBRO_RESULTADOS"] = str(self.tmp / "res"); (self.tmp / "res").mkdir()
+        try:
+            (self.tmp / "res" / "i.txt").write_text(json.dumps({"id": "canal-uno", "version": 4, "data": c.conceptos("canal-uno")}), encoding="utf-8")
+            self.assertEqual(c.recientes(), ["@indice=" + str(self.tmp / "res" / "i.txt")])
+            self.assertIn("el índice de 1 cerebros", self.bien("traer", CEREBRO_RESULTADOS=str(self.tmp / "res")))
+        finally:
+            del os.environ["CEREBRO_RESULTADOS"]
+        self.assertEqual(c.leer_base()["indice/canal-uno"]["v"], 4)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

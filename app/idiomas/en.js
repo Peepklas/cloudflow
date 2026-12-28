@@ -1025,4 +1025,54 @@ Idioma.agregar('en', {
     "Note options",
   "Abriendo tus cerebros…":
     "Opening your brains…",
+  "En {0}":
+    "In {0}",
+  "El cerebro grande: todos tus cerebros en uno":
+    "The big brain: all your brains in one",
+  "1 concepto":
+    "1 concept",
+  "{0} conceptos":
+    "{0} concepts",
+  "Sin conceptos todavía":
+    "No concepts yet",
+  "Leyendo…":
+    "Reading…",
+  "Abrir este cerebro":
+    "Open this brain",
+  "Índice general":
+    "General index",
+  "Se arma solo con lo que tiene cada cerebro. Claude lo lee para saber dónde está cada cosa sin abrirlos todos.":
+    "It builds itself from what each brain holds. Claude reads it to know where everything is without opening them all.",
+  "Leyendo las notas de todos tus cerebros…":
+    "Reading the notes in all your brains…",
+  "Nada con esas palabras en ninguna nota. Prueba con otras.":
+    "Nothing with those words in any note. Try other words.",
+  "Buscar en todos tus cerebros":
+    "Search all your brains",
+  "Cómo ver tus cerebros":
+    "How to view your brains",
+  "Mosaico":
+    "Mosaic",
+  "Cerebro grande":
+    "Big brain",
+  "Calza por su nombre.":
+    "It matches by its name.",
+  "Buscar también dentro de las notas":
+    "Also search inside the notes",
+  "Dónde está":
+    "Where it is",
+  "Ningún concepto calza con eso.":
+    "No concept matches that.",
+  "En el cerebro grande":
+    "In the big brain",
+  "Va dentro de {0}: lo que dice ese cerebro también vale aquí.":
+    "It sits inside {0}: what that brain says also applies here.",
+  "Adentro van estos. Lo que se guarda aquí también vale en ellos.":
+    "These sit inside it. What is saved here also applies to them.",
+  "De ninguno: va suelto":
+    "None: it stands on its own",
+  "Va dentro de":
+    "Sits inside",
+  "Sus notas siguen aparte. Lo que diga el de arriba también vale en este.":
+    "Its notes stay separate. Whatever the brain above says also applies to this one.",
 });

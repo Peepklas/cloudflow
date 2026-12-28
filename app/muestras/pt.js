@@ -51,6 +51,12 @@ cerebros: {
     ['Episódios/A feira', 132, 'Claude', `# A feira\n\n- Gravado. Falta cortar o ruído do começo: ver [[Edição]].`],
     ['Vizinhos', 500, 'Ana', `# Vizinhos\n\n- Cinco querem contar algo. No dia primeiro de janeiro ligamos para todos.`],
   ]],
+  feira: [{ nombre: 'Feira de plantas', que_es: 'A banca da loja na feira do bairro', color: 'violeta', forma: 'cortes', orden: 5, lugares: '', dentro: 'loja-de-plantas' }, [
+    ['MEMORY', 30, 'Claude', `# Feira de plantas\n\nA banca da loja na feira do bairro, no primeiro sábado de cada mês.\n\n## Como está\n\n- A banca já está paga. Na primeira feira foram vendidas 31 plantas.\n\n## Próximo\n\n- Completar a lista de [[O que levar para a banca]].\n\n## Regras que sempre valem\n\n- Para a feira vai só o que cabe no carro.\n\n## Índice\n\n- [[Banca]]: onde fica e quanto custa\n- [[O que levar para a banca]]: plantas, mesa e sacolas`],
+    ['Banca', 210, 'Ana', `# Banca\n\n- É a número 14, ao lado da entrada. Três metros de frente. ${A(9)}\n- Custa R$ 120 por dia.`],
+    ['O que levar para a banca', 30, 'Claude', `# O que levar para a banca\n\n- [x] Mesa dobrável e toalha\n- [ ] Quarenta suculentas e dez jiboias\n- [ ] Sacolas de papel\n- As samambaias ficam em casa: não aguentam o sol da [[Banca]].`],
+    ['Vendas da feira', 50, 'Ana', `# Vendas da feira\n\n- Primeira feira: 31 plantas. As suculentas acabaram antes do almoço. ${A(2)}\n- O que sobra volta para a loja.`],
+  ]],
 },
 nucleo: [
   ['MEMORY', 400, 'Claude', '# Núcleo\n\nO que serve para todos os projetos.\n\n## Índice\n\n- [[Sobre mim]]: como trabalhar com Ana\n- [[Truques]]: o que custou aprender'],
