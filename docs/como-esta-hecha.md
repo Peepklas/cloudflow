@@ -21,6 +21,7 @@ Son dos partes que leen y escriben las mismas notas:
 | `modelo.js` | El modelo que basta: pesa un trabajo y dice qué modelo conviene |
 | `personal.js` | «Personalizar», la bienvenida y la versión para compartir |
 | `app.js` | Lo demás: las pantallas, las notas, preguntar y guardar |
+| `icono.js` | El ícono de la app instalada, dibujado por `herramientas/cromo.py` |
 | `muestra.js`, `muestras/` | Los cerebros inventados que ve quien mira la app de otro |
 | `motor/` | Copia del motor y las instrucciones para Claude, en cada idioma. `cerebro.txt` se arma solo |
 | `licencia.txt`, `licencia-freesurfer.txt` | Las licencias. Viajan con cada copia y se ven al final de «Personalizar» |

@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.4.1",
+    "fecha": "2026-12-28",
+    "es": [
+      "La app instalada en el computador estrena ícono: la C del logo, en cromo. Se cambia sola la próxima vez que la abras."
+    ],
+    "en": [
+      "The app installed on your computer has a new icon: the C of the logo, in chrome. It changes on its own the next time you open it."
+    ],
+    "pt": [
+      "O app instalado no computador tem um ícone novo: o C do logo, em cromo. Ele muda sozinho na próxima vez que você abrir."
+    ]
+  },
+  {
     "version": "1.4.0",
     "fecha": "2026-12-28",
     "es": [

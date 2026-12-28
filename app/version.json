@@ -1,15 +1,16 @@
 {
- "version": "1.4.0",
+ "version": "1.4.1",
  "fecha": "2026-12-28",
  "formato": 1,
  "motor": 15,
  "archivos": {
   "app.css": "97c4103a8cd8a3ff4c415a461c2217c9c5f3b1b17bde2e1e5fc699b0aeb4542c",
-  "app.js": "579fd594320a0cc1df2eb40ecaf006845359878c58eb565de112ac59d78e7050",
+  "app.js": "6508a6324eeb87ec15cfdcf879c4f95eba9cabde8eb5fd13ec99c74b2a3e36ef",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "8b8d7e9c64df738373c1e1982ff401be3ca283d814435af6256fb43eefaada3e",
+  "copias.js": "581525eb7e2a199882c308fe8f75491898ad0984005272cd945b0b1bf4774b88",
   "formas.js": "5f20b96ce682ffcfe9ca194ccc845e10757c26c621e96a5445527c967ad17ab1",
   "gusto.js": "a41c5f6f868d23898b99d95ff33f2c41953dacb993aff9fc53f94ca06eababc5",
+  "icono.js": "8902cb36242f20d1b947baeea86b965e93bbe771c18138aa53aed0e230b714f4",
   "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
   "idiomas/en.js": "2d4289b6709dc6e901511151cdec9db44edd6b8c55553fac790795aca342b87b",
   "idiomas/pt.js": "148a9a6340999423a3186c642d5e6bc034c698e0b4675b51fb41f02a517f1659",
@@ -53,6 +54,19 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.4.1",
+   "fecha": "2026-12-28",
+   "es": [
+    "La app instalada en el computador estrena ícono: la C del logo, en cromo. Se cambia sola la próxima vez que la abras."
+   ],
+   "en": [
+    "The app installed on your computer has a new icon: the C of the logo, in chrome. It changes on its own the next time you open it."
+   ],
+   "pt": [
+    "O app instalado no computador tem um ícone novo: o C do logo, em cromo. Ele muda sozinho na próxima vez que você abrir."
+   ]
+  },
   {
    "version": "1.4.0",
    "fecha": "2026-12-28",

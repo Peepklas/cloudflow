@@ -949,10 +949,9 @@ async function seInstala() { try { return await (await listoEscritorio)?.install
 async function instalar() { const r = await escritorio.install.request().catch(() => 'failed'); if (r === 'failed') aviso(T('No se pudo instalar. Prueba desde el menú de la app de Claude.')); }
 /** Un botón que aparece solo donde la app se puede instalar como programa, y se va cuando ya quedó instalada. */
 function alInstalar(e) { const ver = () => seInstala().then(s => { e.hidden = !s; }); e.hidden = true; e.querySelector('button').onclick = () => instalar().then(ver); ver(); return e; }
-function icoApp() {           // el ícono de la app instalada: una C hecha de notas enlazadas
-  const c = h('canvas', { width: 256, height: 256 }), g = c.getContext('2d'); g.fillStyle = '#4a1d7c'; g.beginPath(); g.roundRect(8, 8, 240, 240, 54); g.fill();
-  const p = [[182, 76], [128, 56], [80, 88], [66, 140], [96, 186], [148, 200], [188, 174]]; g.strokeStyle = '#ffffff'; g.lineWidth = 13; g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
-  p.forEach(([x, y], i) => { g.fillStyle = i === 0 || i === 6 ? '#d6ef4e' : '#ffffff'; g.beginPath(); g.arc(x, y, i === 3 || i === 0 || i === 6 ? 23 : 17, 0, 7); g.fill(); }); return c.toDataURL('image/png');
+/** Le pone su ícono a la app instalada: en Windows, también a su acceso directo. */
+function ponerIcono(dock) {
+  const s = h('script', { src: 'icono.js' }); s.onload = () => { if (window.ICONO) dock.setIcon(window.ICONO).catch(() => {}); s.remove(); }; document.head.append(s);
 }
 function sinNotas(t) { $('vista').replaceChildren(h('p.espera', t)); }
 function abrirProyecto(pid, luego) {
@@ -1097,7 +1096,7 @@ async function arrancar(antes) {
   await Idioma.listo; Idioma.fijos(); alIdioma();
   const usar = n => window.claude?.use ? Promise.resolve(claude.use(n)).catch(() => null) : Promise.resolve(null);
   usar('sample').then(async s => { sample = s; st.sinClaude = !s; limites = s ? await s.limits().catch(() => null) : null; if (st.vista === 'preguntar' && !st.corta) pintarVista(); });
-  usar('downloads').then(x => { bajadas = x; }); usar('assets').then(x => { assets = x; }); listoEscritorio = usar('desktop').then(x => { escritorio = x; x?.app?.dock.setIcon(icoApp()).catch(() => {}); return x; });
+  usar('downloads').then(x => { bajadas = x; }); usar('assets').then(x => { assets = x; }); listoEscritorio = usar('desktop').then(x => { escritorio = x; if (x?.app) ponerIcono(x.app.dock); return x; });
   st.manda = usar('user').then(u => u?.canEdit ? u.canEdit() : null).catch(() => null);          // true: es suya; false: visita; null: no se sabe
   st.reloj = setTimeout(() => { if (!st.lista) sinNotas(T('Está tardando más de lo normal. Sigo intentando abrir tus cerebros…')); }, 10000);
   const pedida = usar('db'); real = await Promise.race([pedida, st.manda.then(x => x === false ? null : pedida)]);

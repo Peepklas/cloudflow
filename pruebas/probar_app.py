@@ -3,7 +3,7 @@
 """Prueba la app como la usaría una persona: en los tres idiomas, desde cero, con notas, con copias y con versiones nuevas.
 
     python3 pruebas/probar_app.py             todo
-    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo, zoom
+    python3 pruebas/probar_app.py copias      una parte: icono, idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo, zoom
     python3 pruebas/probar_app.py --fotos     deja además una foto de cada pantalla en pruebas/fotos
 """
 import base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -113,6 +113,13 @@ def nueva(pw):
     a = App(pw, "en", datos={}, previo="window.__sinClaude=true"); a.esperar(4000); ok("Plant shop" in a.texto("#vista"), "quien abre la página de otro ve la muestra, en su idioma"); ok(a.errores == [], f"sin errores {a.errores[:3]}"); a.fin()
     d = semilla(pw, "es"); a = App(pw, "en", datos={**d, "proyectos/secreto": {"nombre": "Secreto", "orden": 9, "color": "azul"}}, previo="window.__manda=false"); a.esperar(1500)
     ok("Plant shop" in a.texto("#vista") and "Secreto" not in a.texto("body"), "y nunca las notas del dueño"); a.fin()
+
+
+def icono(pw):
+    """Instalada como programa, la app se pone su ícono. En el navegador ni lo carga."""
+    a = App(pw, "es", datos=semilla(pw, "es"), previo="window.__programa=true"); a.esperar(800); u = a.p.evaluate("()=>window.__icono||''"); b = base64.b64decode(u.split(",")[-1])
+    ok(u.startswith("data:image/png;base64,") and b[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(b[16:20], "big") == int.from_bytes(b[20:24], "big") == 256 and len(u) < 256 * 1024 and a.errores == [], f"como programa, se pone la C de cromo de ícono ({len(b)} bytes) {a.errores[:2]}"); a.fin()
+    a = App(pw, "es", datos=semilla(pw, "es")); a.esperar(500); ok(a.p.evaluate("()=>window.ICONO===undefined&&window.__icono===undefined"), "en el navegador no carga el ícono"); a.fin()
 
 
 def notas(pw):
@@ -618,7 +625,7 @@ def zoom(pw):
         vista_personalizar(a); sobra_espanol(a, l, "zoom en personalizar"); sale["personalizar"] = p.evaluate(CORTADOS); p.keyboard.press("Alt+c"); a.esperar(500); sale = {k: v for k, v in sale.items() if v}; ok(not sale and a.errores == [] and p.evaluate("()=>[...Idioma.faltan]") == [], f"[{l}] a {round(z * 100)} % nada se corta {sale or ''} {a.errores[:2]}"); a.fin()
 
 
-PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo, "zoom": zoom}
+PARTES = {"icono": icono, "idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo, "zoom": zoom}
 if __name__ == "__main__":
     pide = [x for x in sys.argv[1:] if not x.startswith("--")] or list(PARTES)
     with abrir() as pw:

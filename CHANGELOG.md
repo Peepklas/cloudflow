@@ -1,5 +1,19 @@
 # Novedades · What's new · Novidades
 
+## 1.4.1 · 2026-12-28
+
+**Español**
+
+- La app instalada en el computador estrena ícono: la C del logo, en cromo. Se cambia sola la próxima vez que la abras.
+
+**English**
+
+- The app installed on your computer has a new icon: the C of the logo, in chrome. It changes on its own the next time you open it.
+
+**Português**
+
+- O app instalado no computador tem um ícone novo: o C do logo, em cromo. Ele muda sozinho na próxima vez que você abrir.
+
 ## 1.4.0 · 2026-12-28
 
 **Español**
