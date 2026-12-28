@@ -18,6 +18,7 @@ Son dos partes que leen y escriben las mismas notas:
 | `md.js` | Pinta Markdown, sin dejar pasar HTML |
 | `mapa.js`, `formas.js`, `cerebros.js` | El mapa: el dibujo, las diez formas y las figuras en 3D |
 | `copias.js` | Versiones, actualizaciones y copias .zip |
+| `modelo.js` | El modelo que basta: pesa un trabajo y dice qué modelo conviene |
 | `personal.js` | «Personalizar», la bienvenida y la versión para compartir |
 | `app.js` | Lo demás: las pantallas, las notas, preguntar y guardar |
 | `muestra.js`, `muestras/` | Los cerebros inventados que ve quien mira la app de otro |
@@ -68,6 +69,16 @@ En la forma «Red» cada carpeta es una isla con su zona de color y su título. 
 3. Cada isla gira entera hacia las islas con las que tiene enlaces.
 
 Con las mismas notas el dibujo sale siempre igual. Al arrastrar una nota se mueve solo su isla. Si el lienzo cambia mucho de proporción, las islas se reparten de nuevo. En el cerebro grande las islas son los cerebros.
+
+## El modelo que basta
+
+Hay tres pesos (liviano, medio y pesado) y cada uno tiene su modelo. Se usan en tres lugares:
+
+- En los chats: al abrir un cerebro, el motor muestra cómo pesar un trabajo y cuándo pasarle una parte a un modelo más liviano (`texto_modelos`). Va en el motor y no en la skill, así vale para quien guardó una skill anterior.
+- En el inicio de un cerebro: la persona escribe qué quiere hacer y lo clasifica el modelo más chico. Si Claude no está, se pesa por las palabras (`porPalabras`).
+- En «Preguntar»: `honda` decide si la pregunta va al modelo más capaz.
+
+La app no puede cambiar el modelo de un chat: solo lo dice, y la persona lo elige en el selector. Lo elegido se guarda en `persona.modelo` y en `persona.modeloLiviano`, `modeloMedio` y `modeloPesado`. Los modelos van por su nombre, sin número de versión.
 
 ## Cómo se actualiza una copia
 

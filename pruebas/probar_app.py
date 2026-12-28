@@ -3,7 +3,7 @@
 """Prueba la app como la usaría una persona: en los tres idiomas, desde cero, con notas, con copias y con versiones nuevas.
 
     python3 pruebas/probar_app.py             todo
-    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red
+    python3 pruebas/probar_app.py copias      una parte: idiomas, nueva, notas, grande, juntos, copias, versiones, medidas, red, modelo
     python3 pruebas/probar_app.py --fotos     deja además una foto de cada pantalla en pruebas/fotos
 """
 import base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -522,7 +522,41 @@ def red(pw):
     ok(t["islas"] == 1 and t["zonas"] == 0 and t["fuera"] == 0 and t["afuera"] == 0 and s.errores == [], f"un cerebro sin carpetas queda como una sola red, sin zonas {[t['islas'], t['zonas'], t['fuera']]} {s.errores[:2]}"); s.fin()
 
 
-PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red}
+def modelo(pw):
+    print("\nEl modelo que basta")
+    N = "proyectos/nucleo"; ME = {"es": "Haiku", "en": "Haiku", "pt": "Haiku"}
+    for l in ("es", "en", "pt"):
+        a = App(pw, l, datos=semilla(pw, l), previo="window.__peso='liviano'"); p = a.p; boton(a, SI[l], "#vista"); a.esperar(900)
+        p.fill("#tarea", {"es": "Cambia el precio en la nota", "en": "Change the price in the note", "pt": "Mude o preço na nota"}[l]); p.keyboard.press("Enter"); a.esperar(500)
+        ok(a.texto(".veredicto .cual b") == ME[l] and p.evaluate("()=>window.__pesado.op.modelTier") == "quick", f"[{l}] lo pesa el modelo más chico y dice cuál basta")
+        sobra_espanol(a, l, "qué modelo basta"); foto(a, f"{l}-modelo"); from urllib.parse import unquote
+        u = unquote(p.get_attribute(".veredicto a.chat", "href")); ok(u.startswith("https://claude.ai/new?q=") and SI[l] in u and "Haiku" in u, f"[{l}] el chat queda listo, con el cerebro, el trabajo y el modelo")
+        ok(p.evaluate("()=>[...Idioma.faltan]") == [] and a.errores == [], f"[{l}] sin errores {a.errores[:2]}"); vista_personalizar(a); sobra_espanol(a, l, "elegir modelo"); a.fin()
+    a = App(pw, "es", datos=semilla(pw, "es"), previo="window.__peso='pesado'"); p = a.p; boton(a, SI["es"], "#vista"); a.esperar(900)
+    p.fill("#tarea", "Una tienda en línea completa"); p.click(".quehacer form button"); a.esperar(500); ok(a.texto(".veredicto .cual b") == "Opus", "lo difícil va al modelo grande")
+    p.locator(".veredicto label:has-text('Medio')").click(); a.esperar(150); ok(a.texto(".veredicto .cual b") == "Sonnet" and "Sonnet" in p.get_attribute(".veredicto a.chat", "href"), "si no está de acuerdo, cambia el peso con un toque")
+    n = a.doc(N); a.claude(N, {**n, "persona": {**n["persona"], "tono": "cercano"}}); a.esperar(700); ok(p.input_value("#tarea") == "Una tienda en línea completa" and a.texto(".veredicto .cual b") == "Sonnet", "lo escrito no se pierde si algo cambia desde un chat")
+    p.fill("#tarea", "Otra cosa"); a.esperar(100); ok(p.locator(".veredicto").is_hidden(), "al escribir otra cosa, el resultado de antes se va")
+    p.evaluate("()=>{delete window.__peso;window.__peso=undefined}"); p.fill("#tarea", "Quiero armar un juego desde cero"); p.keyboard.press("Enter"); a.esperar(500); ok(a.texto(".veredicto .cual b") == "Opus", "sin permiso o sin cuota, lo pesa igual por las palabras")
+    p.evaluate("()=>{window.__peso='<b>raro'}"); p.fill("#tarea", "Cambia una palabra del texto"); p.keyboard.press("Enter"); a.esperar(500); ok(a.texto(".veredicto .cual b") == "Haiku", "una respuesta rara de Claude no se usa")
+    # preguntar
+    p.locator("#irs button:has-text('Preguntar')").click(); a.esperar(400); nivel = lambda: p.evaluate("()=>window.__pedido.op.modelTier")
+    p.fill("#pregunta", "¿Cuánto cuesta el despacho?"); p.keyboard.press("Enter"); a.esperar(500); ok(nivel() == "default" and "todos los días" in a.texto(".tras"), "buscar un dato va al modelo de todos los días, y lo dice")
+    p.click(".piensa"); a.esperar(500); ok(nivel() == "complex" and p.locator(".hilo .yo").count() == 1 and "más capaz" in a.texto(".tras") and p.locator(".piensa").count() == 0, "«Pensarlo más» la vuelve a hacer con el más capaz, sin repetirla en la charla")
+    p.fill("#pregunta", "Compara las dos cajas y dime cuál me conviene"); p.keyboard.press("Enter"); a.esperar(500); ok(nivel() == "complex", "una pregunta que pide pensar va sola al más capaz")
+    # personalizar
+    vista_personalizar(a); p.select_option("#modelo-liviano", "sonnet"); p.locator("#g-modelo label:has-text('Que solo me avise')").click(); a.esperar(900); q = a.doc(N)["persona"]
+    ok(q["modeloLiviano"] == "sonnet" and q["modelo"] == "avisa" and q["nombre"] == n["persona"]["nombre"], "lo elegido se guarda sin tocar lo demás")
+    p.locator("#g-modelo label:has-text('No usarlo')").click(); a.esperar(800); ok(p.locator(".pesos").is_hidden(), "apagado, la tabla se esconde"); p.locator("#cerebros").click(); a.esperar(500); boton(a, SI["es"], "#vista"); a.esperar(800); ok(p.locator("#tarea").count() == 0, "y la caja del inicio también")
+    p.locator("#irs button:has-text('Preguntar')").click(); a.esperar(400); p.fill("#pregunta", "Compara todo"); p.keyboard.press("Enter"); a.esperar(500); ok(nivel() is None and p.locator(".hilo>div:last-child .con").count() == 0, "y las preguntas van como antes")
+    ok(not [k for k in a.docs("proyectos/tienda-de-plantas/versiones/")] and a.errores == [], f"nada de esto toca las notas {a.errores[:3]}"); a.fin()
+    for l, ancho, letra in (("es", 360, 1.3), ("en", 360, 1.3), ("pt", 390, 1), ("pt", 1280, 1)):
+        d = semilla(pw, l); a = App(pw, l, ancho, 760, datos=d, tactil=ancho < 700, previo="window.__peso='medio'"); a.p.evaluate("z=>document.documentElement.style.setProperty('--z',z)", str(letra)); boton(a, SI[l], "#vista"); a.esperar(800)
+        a.p.fill("#tarea", "x " * 70); a.p.locator(".quehacer form button").click(); a.esperar(500); a.p.locator(".quehacer").scroll_into_view_if_needed(); c = a.p.evaluate(CORTADOS); foto(a, f"{l}-{ancho}-modelo")
+        vista_personalizar(a); c2 = a.p.evaluate(CORTADOS); ok(not c and not c2 and a.errores == [], f"[{l}] a {ancho} px, letra ×{letra}: nada se corta {c or c2 or ''} {a.errores[:2]}"); a.fin()
+
+
+PARTES = {"idiomas": idiomas, "nueva": nueva, "notas": notas, "grande": grande, "juntos": juntos, "copias": copias, "versiones": versiones, "medidas": medidas, "red": red, "modelo": modelo}
 if __name__ == "__main__":
     pide = [x for x in sys.argv[1:] if not x.startswith("--")] or list(PARTES)
     with abrir() as pw:

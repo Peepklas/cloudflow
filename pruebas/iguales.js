@@ -31,6 +31,16 @@ let mal = 0, van = 0; const ok = (cumple, dice) => { van++; if (!cumple) { mal++
   const nombres = ['Ana', ' José  Luis (papá) ', 'a|b,c;d:e', '"X" <b>', 'x'.repeat(60), 'Zoë_#1', "O'Higgins", 'María\\José/', '']; igual(nombres.map(Gusto.nombreLimpio), py('print(json.dumps([c.nombre_limpio(x) for x in d]))', nombres), 'nombres limpios');
   const op = py('print(json.dumps({"color":c.COLORES,**{k:list(v[1]) for k,v in c.OPCIONES.items() if v[1] and not isinstance(v[1],str)}}))'), DE = { color: 'COLORES', modo: 'MODOS', fondo: 'FONDOS', letra: 'LETRAS', trato: 'TRATOS', tono: 'TONOS', largo: 'LARGOS' };
   for (const k in DE) igual(orden(Object.keys(Gusto[DE[k]])), orden(op[k]), `opciones de ${k}`);
+  // el modelo que basta: los mismos modelos, pesos y ejemplos en la app y en los chats
+  corre('modelo.js'); const mo = py('print(json.dumps([c.MODELOS, c.MODOS_MODELO, c.PESOS, c.EN_LA_APP]))'), pesos = Object.entries(Modelo.PESOS);
+  igual(Modelo.MODELOS, mo[0], 'modelos'); igual(Object.keys(Modelo.MODOS), mo[1], 'quién elige el modelo'); igual(pesos.map(([k, f]) => [k, f.clave, f.modelo, 'esfuerzo ' + mo[2][k]?.[2], Modelo.EJEMPLO[k]]), pesos.map(([k]) => [k, mo[2][k]?.[0], mo[2][k]?.[1], Modelo.ESFUERZO[k], mo[2][k]?.[3]]), 'pesos'); igual(Object.keys(mo[2]), Object.keys(Modelo.PESOS), 'nombres de los pesos');
+  for (const [k, f] of pesos) { igual(mo[3]['modelo_' + k], f.clave, `clave de ${k}`); igual(Modelo.CASOS[k], Modelo.EJEMPLO[k], `ejemplos de ${k}`); }
+  for (const [peso, ts] of Object.entries({
+    liviano: ['Cambia una palabra del documento', 'corregir la ortografía de este texto', 'Renombra las notas', 'Change the price in the document', 'fix typos in this text', 'Mude o preço do documento', 'Traduce esta frase al inglés'],
+    pesado: ['Crear un videojuego entero', 'Hagamos una página web para mi negocio', 'Quiero armar una app desde cero', 'Build a game from scratch', 'Crie um aplicativo de receitas', 'Diseña la base de datos', 'hay un error raro que no entiendo'],
+    medio: ['Escribe el guion del próximo video', 'Investiga qué anuncios funcionan', 'Write next week\'s script', 'Pesquise os concorrentes', ''] })) for (const t of ts) igual(Modelo.porPalabras(t), peso, `peso de «${t}»`);
+  for (const q of ['Compara las dos ideas', '¿Me conviene subir el precio?', 'Why did it fail?', 'Quais são os riscos?']) ok(Modelo.honda(q), `«${q}» pide pensar`);
+  for (const q of ['¿En qué quedamos y qué sigue?', '¿Cuánto cuesta el despacho?', 'What is the price?', 'Onde fica a nota de envio?', '?']) ok(!Modelo.honda(q), `«${q}» es buscar un dato`);
   // las formas y las líneas del cerebro grande, que el motor también deja elegir
   corre('formas.js'); const fl = py('print(json.dumps([c.FORMAS, c.LINEAS, c.OPCIONES["grande"][1], c.OPCIONES["grande_lineas"][1]]))');
   igual(Object.entries(Formas.FORMAS).map(([k, f]) => [k, f.lineas]), Object.entries(fl[0]), 'formas y sus líneas'); igual(Object.keys(Formas.LINEAS), fl[1], 'tipos de línea'); igual(Object.keys(Formas.FORMAS), fl[2], 'formas que acepta gusto'); igual(Object.keys(Formas.LINEAS), fl[3], 'líneas que acepta gusto');

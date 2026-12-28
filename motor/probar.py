@@ -562,6 +562,15 @@ class ParaCadaPersona(Base):
         self.assertIn("- modo = oscuro  (auto, claro, oscuro)", t); self.assertIn("- Siempre en español.", t); self.assertIn("- mueve = si", t)
         self.assertIn("- grande = cerebro  (red, cerebro, capas, cortes, malla, nube, neurona, arbol, circulo, arcos)", t); self.assertIn("- grande_lineas = curvas  (rectas, curvas, fibras, circuito, punteadas)", t)
 
+    def test_el_modelo_que_basta(self):
+        """Al abrir un cerebro se dice qué modelo va para cada peso, con lo que la persona eligió."""
+        t = c.abrir("videos"); self.assertIn("# El modelo que basta", t); self.assertIn("- Liviano: Haiku, esfuerzo bajo.", t); self.assertIn("- Pesado: Opus, esfuerzo alto.", t); self.assertIn("pásala a un ayudante", t); self.assertLess(len(c.texto_modelos()), 3000)
+        c.gusto(["modelo_pesado=Fable", "modelo=avisa"]); p = c.ficha("nucleo")["persona"]; self.assertEqual((p["modeloPesado"], p["modelo"]), ("fable", "avisa"))
+        t = c.abrir("videos"); self.assertIn("- Pesado: Fable, esfuerzo alto.", t); self.assertIn("No lances ayudantes", t); self.assertNotIn("pásala a un ayudante", t)
+        c.gusto(["modelo=no"]); self.assertNotIn("El modelo que basta", c.abrir("videos")); self.assertIn("- modelo = no", c.gusto([])); self.assertIn("- modelo_medio = sonnet", c.gusto([]))
+        self.falla("puede ser: haiku", c.gusto, ["modelo_medio=gpt"]); self.falla("puede ser: auto", c.gusto, ["modelo=siempre"])
+        self.persona(nombre="Ana", modeloMedio="inventado"); self.assertEqual(c.modelo_de("medio"), "sonnet")
+
     def test_gusto_cambia_la_forma_del_cerebro_grande(self):
         """La forma y las líneas del cerebro grande van con el aspecto: se cambian igual que en la app, y lo demás queda como estaba."""
         c.gusto(["modo=oscuro"]); r = c.gusto(["grande=Árbol"])

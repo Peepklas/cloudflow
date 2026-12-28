@@ -17,7 +17,7 @@ const { h, icono, fecha, pintar, pelar, resaltar } = Md;
 const $ = id => document.getElementById(id);
 const { COLORES, par, quieto } = Gusto;
 const CARPETAS = [['#0d7a68', '#5bdcc0'], ['#a86400', '#f3bd56'], ['#4a7a0c', '#acd95f'], ['#1565b8', '#74b7ff'], ['#6d3bc4', '#bba0ff'], ['#c0332b', '#ff8f85'], ['#ad2a7e', '#f58ccb'], ['#5b6470', '#b3bcc8']];
-const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 13;      // MOTOR es la VERSION de motor/cerebro.txt
+const TOPE = 8000, DIAS_LUZ = 3, MOTOR = 14;      // MOTOR es la VERSION de motor/cerebro.txt
 const PARTEN = ['cerebro', 'malla', 'capas', 'nube', 'cortes', 'neurona'];      // la forma de cada cerebro nuevo, para que no se vean iguales
 
 const st = { pid: null, vista: 'cerebros', nota: null, pila: [], pos: -1, abiertas: null, mapaPor: 'carpeta', hilo: [], yo: null };
@@ -518,7 +518,7 @@ function pintarInicio(v) {
   v.replaceChildren(
     portada,
     h('div.fondo', h('section.tablero',
-      h('div', ds.length > 0 && h('div', h('h2', T('Para que respondas')), ds.map(tarjetaDuda)), bloque(va), caja, !va && !sigue && h('p.nota-chica', T('Este cerebro todavía no tiene resumen. Cuéntale a Claude de qué se trata y lo arma, o escríbelo tú en «Resumen».'))),
+      h('div', cajaTarea(p), ds.length > 0 && h('div', h('h2', T('Para que respondas')), ds.map(tarjetaDuda)), bloque(va), caja, !va && !sigue && h('p.nota-chica', T('Este cerebro todavía no tiene resumen. Cuéntale a Claude de qué se trata y lo arma, o escríbelo tú en «Resumen».'))),
       h('div', h('h2', T('Lo último que cambió')), h('div.ultimo', [...vs, ...(res ? [res] : [])].sort((a, b) => Date.parse(b.act) - Date.parse(a.act) || orden(a.ruta, b.ruta)).slice(0, 7).map(n => h('button', { type: 'button', onclick: () => ir('nota', n.id) }, h('b', mostrar(n)), h('span', cuando(n.act)), n.por && h('span', mio(n.por) ? T('Tú') : n.por)))),
         st.pid !== 'nucleo' && [h('h2', T('Lo que lee Claude al partir')), h('div.medidor', { role: 'img', 'aria-label': T('{0} de {1} caracteres', largo, TOPE) }, h('i')), h('p.nota-chica', T('{0} de {1} caracteres. El resto lo busca cuando lo necesita.', Idioma.numero(largo), Idioma.numero(TOPE)))],
         reglas && h('details.antes', h('summary', reglas.titulo), pintar(reglas.lineas.join('\n'), ctx)),
@@ -527,6 +527,30 @@ function pintarInicio(v) {
           adentro.length > 0 && [h('p.nota-chica', T('Adentro van estos. Lo que se guarda aquí también vale en ellos.')), h('div.adentro', adentro.map(x => h('button', { type: 'button', onclick: () => abrirProyecto(x.id) }, puntoDe(x), nombreDeCerebro(x))))]],
         p.lugares && [h('h2', T('Fuera de aquí')), h('p.nota-chica', Md.enLinea(p.lugares, ctx))]))));
   const barra = v.querySelector('.medidor i'); if (barra) barra.style.width = Math.min(100, largo / TOPE * 100) + '%';
+}
+/** «¿Qué quieres hacer?»: pesa el trabajo, dice qué modelo basta y deja listo el chat. Lo escrito se queda aunque la pantalla se vuelva a pintar. */
+const tareas = new Map();
+function cajaTarea(p) {
+  if (Modelo.modo(persona()) === 'no' || p.id === 'nucleo') return null;
+  const x = tareas.get(p.id) || tareas.set(p.id, { texto: '', peso: '', va: false }).get(p.id), sale = h('div.veredicto', { 'aria-live': 'polite' });
+  const campo = h('textarea', { id: 'tarea', rows: 1, maxlength: 2000, placeholder: T('Cambiar el precio en un documento, armar una app…'), 'aria-label': T('Qué quieres hacer') }), boton = h('button', { type: 'submit' }, T('Elegir modelo'));
+  campo.value = x.texto; const crece = () => { campo.style.height = 'auto'; if (campo.scrollHeight) campo.style.height = Math.min(170, campo.scrollHeight + 3) + 'px'; };
+  const ver = () => {
+    boton.disabled = x.va; boton.textContent = x.va ? T('Pesando…') : T('Elegir modelo'); sale.hidden = !x.peso; if (!x.peso) return sale.replaceChildren();
+    const m = Modelo.MODELOS[Modelo.cual(x.peso, persona())], frase = T('Abre mi cerebro {0} y haz esto: {1}', p.nombre, x.texto.trim()) + '\n\n' + T('Peso según la app: {0}. Este chat debería estar en {1}.', Modelo.NOMBRES[x.peso].toLowerCase(), m);
+    const chat = h('a.chat', { href: 'https://claude.ai/new?q=' + encodeURIComponent(frase), target: '_blank', rel: 'noopener', onclick: e => { if (st.muestra || faltaClaude()) { e.preventDefault(); return st.muestra ? P.quieroLaMia() : P.conectar(); } navigator.clipboard?.writeText(frase).then(() => aviso(T('Si el chat se abre vacío, pega: la frase ya quedó copiada.')), () => {}); } }, icono('hablar', 21), T('Abrir el chat'));
+    sale.replaceChildren(h('p.cual', h('b', m), h('span', Modelo.ESFUERZO[x.peso])), h('p', Modelo.PORQUE[x.peso]),
+      h('div.chips', { role: 'radiogroup', 'aria-label': T('Peso del trabajo') }, Object.keys(Modelo.PESOS).map(k => h('label', h('input', { type: 'radio', name: 'peso', value: k, checked: k === x.peso, onchange: () => { x.peso = k; ver(); sale.querySelector(`input[value=${k}]`).focus(); } }), h('span', Modelo.NOMBRES[k])))),
+      chat, h('p.nota-chica', T('Elige {0} en el selector del chat antes de enviar: la app no puede cambiarlo por ti.', m)));
+  };
+  campo.addEventListener('input', () => { x.texto = campo.value; crece(); if (x.peso) { x.peso = ''; ver(); } });
+  campo.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
+  const f = h('form', { onsubmit: async e => {
+    e.preventDefault(); const t = campo.value.trim(); if (!t) return campo.focus(); if (x.va) return; x.texto = campo.value; x.va = true; x.peso = ''; ver();
+    const r = sample && !st.muestra ? await Modelo.pesar(sample, t, p.que_es) : { peso: Modelo.porPalabras(t) }; x.va = false; if (x.texto.trim() === t) x.peso = r.peso;
+    const ahora = $('tarea'); if (campo.isConnected) ver(); else if (ahora && st.pid === p.id && st.vista === 'inicio') ahora.closest('.quehacer').replaceWith(cajaTarea(p));
+  } }, campo, boton);
+  ver(); requestAnimationFrame(crece); return h('div.quehacer', h('h2', T('¿Qué quieres hacer?')), h('p.nota-chica', T('Escríbelo y te digo qué modelo basta: uno liviano para lo simple, uno grande para lo difícil.')), f, sale);
 }
 function tarjetaDuda(t) {
   const id = 'duda-' + t.nota.id + '-' + t.linea, f = h('form', { onsubmit: async e => {
@@ -734,14 +758,15 @@ function pintarHilo(solo) {
   }
   const uno = t => {
     const r = h('div.resp.cuerpo', t.r ? pintar(t.r, ctx) : h('p.nota-chica', t.error ? '' : t.hace || T('Pensando…')));
-    return h('div', h('div.yo', t.q), r, t.error && h('p', { role: 'alert' }, t.error), t.fin && t.r && h('div.tras', h('button', { type: 'button', onclick: () => guardarRespuesta(t) }, T('Guardar como nota')), h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(t.r); aviso(T('Copiado.')); } catch { aviso(T('No se pudo copiar.')); } } }, T('Copiar')), t === st.hilo.at(-1) && h('button', { type: 'button', onclick: () => { st.hilo = []; st.sobre = null; pintarHilo(); } }, T('Empezar de nuevo'))));
+    return h('div', h('div.yo', t.q), r, t.error && h('p', { role: 'alert' }, t.error), t.fin && t.r && h('div.tras', t.con && h('span.con', t.con === 'complex' ? T('Respondió el modelo más capaz') : T('Respondió el modelo de todos los días')), t.con && t.con !== 'complex' && !t.mas && t === st.hilo.at(-1) && h('button.piensa', { type: 'button', onclick: () => preguntar(t.q, true) }, T('Pensarlo más')), h('button', { type: 'button', onclick: () => guardarRespuesta(t) }, T('Guardar como nota')), h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(t.r); aviso(T('Copiado.')); } catch { aviso(T('No se pudo copiar.')); } } }, T('Copiar')), t === st.hilo.at(-1) && h('button', { type: 'button', onclick: () => { st.hilo = []; st.sobre = null; pintarHilo(); } }, T('Empezar de nuevo'))));
   };
   if (solo && c.hilo.children.length === st.hilo.length) c.hilo.lastChild.replaceWith(uno(st.hilo.at(-1))); else c.hilo.replaceChildren(...st.hilo.map(uno));
   const v = $('vista'); if (v.scrollHeight - v.scrollTop - v.clientHeight < 260 || !solo) v.scrollTop = v.scrollHeight;
 }
-async function preguntar(q) {
-  if (!sample || st.corta) return;
-  const t = { q, r: '' }, p = proyectos.get(st.pid), sobre = st.sobre && notas.get(st.sobre), todas = [...notas.values()]; st.hilo.push(t); st.corta = new AbortController(); pintarHilo();
+/** Pregunta a las notas. Si pide pensar, va al modelo más capaz; si es buscar un dato, al de siempre. «mas» la vuelve a hacer con el más capaz. */
+async function preguntar(q, mas) {
+  if (!sample || st.corta) return; if (mas) st.hilo.pop();
+  const elige = Modelo.modo(persona()) !== 'no', nivel = mas || elige && Modelo.honda(q) ? 'complex' : elige ? 'default' : undefined, t = { q, r: '' }, p = proyectos.get(st.pid), sobre = st.sobre && notas.get(st.sobre), todas = [...notas.values()]; st.hilo.push(t); st.corta = new AbortController(); pintarHilo();
   const res = notaDe('MEMORY'), antes = st.hilo.slice(-4, -1).filter(x => x.r).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.r }]);
   const reglas = [T(`Eres la memoria del proyecto «{0}» de {1}. Responde en {2}, simple y corto, solo con lo que dicen sus notas.
 - Después de cada dato pon de qué nota sale, así: [[Nombre de la nota]]. El nombre va sin la carpeta.
@@ -757,9 +782,9 @@ async function preguntar(q) {
     { name: 'buscar_notas', description: T('Busca en las notas del proyecto y devuelve pedazos con el nombre de su nota. Úsala si los pedazos dados no alcanzan.'), inputSchema: { type: 'object', properties: { pregunta: { type: 'string', description: T('Palabras de lo que se busca, en el idioma de las notas') }, historia: { type: 'boolean', description: T('true para incluir el diario, el archivo y lo que ya no vale') } }, required: ['pregunta'] }, execute: i => { t.hace = T('Buscando en tus notas…'); if (!t.r) pintarHilo(true); return comoTexto(buscar(todas, String(i.pregunta || ''), { max: 12, historia: !!i.historia }), 6000) || T('Nada sobre eso.'); } },
     { name: 'leer_nota', description: T('Devuelve el texto completo de una nota, por su nombre.'), inputSchema: { type: 'object', properties: { nombre: { type: 'string' } }, required: ['nombre'] }, execute: i => { const n = notaDe(String(i.nombre || '').replace(/^\[\[|\]\]$/g, '').split('/').at(-1)); if (!n) throw new Error(T('No hay una nota con ese nombre.')); t.hace = T('Leyendo «{0}»…', mostrar(n)); if (!t.r) pintarHilo(true); return n.texto.slice(0, 20000); } },
   ] : undefined;
-  try { const r = await sample([{ role: 'user', content: reglas }, ...antes, { role: 'user', content: q }], { cache: false, signal: st.corta.signal, onText: ({ text }) => { t.r = text; pintarHilo(true); }, ...(tools && { tools }) }); t.r = r.text + (r.truncated ? '\n\n' + T('(La respuesta quedó cortada: pide algo más corto.)') : ''); }
+  try { const r = await sample([{ role: 'user', content: reglas }, ...antes, { role: 'user', content: q }], { cache: false, ...(nivel && { modelTier: nivel }), signal: st.corta.signal, onText: ({ text }) => { t.r = text; pintarHilo(true); }, ...(tools && { tools }) }); if (nivel) t.con = r.modelTierApplied || nivel; t.r = r.text + (r.truncated ? '\n\n' + T('(La respuesta quedó cortada: pide algo más corto.)') : ''); }
   catch (e) { if (e?.code === 'refused') t.r = ''; else if (e?.text) t.r = e.text; if (e?.code !== 'cancelled') t.error = FALLA[e?.code] || T('Se cortó la respuesta. Prueba de nuevo.'); else if (!t.r) t.error = T('Paraste la respuesta.'); }
-  t.fin = true; st.corta = null; pintarHilo(true);
+  t.mas = !!mas; t.fin = true; st.corta = null; pintarHilo(true);
 }
 const guardarRespuesta = t => dialogoNota(T('Guardar como nota'), { nombre: limpiarNombre(t.q).slice(0, 60) }, T('Guardar'), async ({ ruta }) => { const id = await crearNota(ruta, `# ${nombreDe(ruta)}\n\n${palabra('pregunta', miNombre(), t.q)}\n\n${t.r}\n`); aviso(T('Guardada.'), T('Abrir'), () => ir('nota', id)); });
 

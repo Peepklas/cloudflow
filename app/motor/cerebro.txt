@@ -36,7 +36,7 @@ from urllib.request import Request, urlopen
 RAIZ = Path(os.environ.get("CEREBRO_RAIZ") or Path(__file__).resolve().parent / "cerebro").resolve()
 
 TOPE_BAJADA = 4 * 1024 * 1024      # ningún archivo de la app pesa más que esto
-VERSION = 13            # la app instala este motor sola cuando el suyo es más viejo
+VERSION = 14            # la app instala este motor sola cuando el suyo es más viejo
 FORMATO = 1             # cómo están guardados los datos: es el mismo número de copias.js. Con datos más nuevos que él, el motor no escribe
 REPO = "Peepklas/cloudflow"
 ORIGEN = os.environ.get("CEREBRO_ORIGEN") or f"https://raw.githubusercontent.com/{REPO}"       # para probar sirve una carpeta con {rama}/app/
@@ -60,14 +60,21 @@ TONOS = {"directo": "directo y sin rodeos", "cercano": "cercano y con calidez", 
 LARGOS = {"corto": "Respuestas cortas.", "medio": "", "largo": "Respuestas con detalle."}
 FORMAS = {"red": "rectas", "cerebro": "curvas", "capas": "curvas", "cortes": "curvas", "malla": "rectas", "nube": "curvas", "neurona": "curvas", "arbol": "curvas", "circulo": "fibras", "arcos": "curvas"}        # cada forma y sus líneas de siempre. Las mismas están en formas.js
 LINEAS = ["rectas", "curvas", "fibras", "circuito", "punteadas"]
+MODELOS = {"haiku": "Haiku", "sonnet": "Sonnet", "opus": "Opus", "fable": "Fable"}        # del más liviano al más capaz. Van sin número, porque cambia seguido
+PESOS = {        # peso: (clave en la app, modelo de siempre, esfuerzo, ejemplos). Los mismos están en modelo.js
+    "liviano": ("modeloLiviano", "haiku", "bajo", "Cambiar un texto de un documento, renombrar, pasar de un formato a otro, buscar un dato."),
+    "medio": ("modeloMedio", "sonnet", "medio", "Escribir con material que ya existe, investigar un tema, hacer una función, revisar en busca de errores comunes."),
+    "pesado": ("modeloPesado", "opus", "alto", "Un juego o una app entera, un plan de negocio, un error raro, una decisión que después cuesta deshacer.")}
+MODOS_MODELO = ["auto", "avisa", "no"]
 OPCIONES = {        # clave: (dónde se guarda, valores que acepta)
     "nombre": ("persona", None), "idioma": ("persona", None), "trato": ("persona", list(TRATOS)), "tono": ("persona", list(TONOS)), "largo": ("persona", list(LARGOS)),
     "modo": ("aspecto", ["auto", "claro", "oscuro"]), "fondo": ("aspecto", ["blanco", "crema", "gris", "negro", "color"]),
     "letra": ("aspecto", ["clara", "redonda", "libro", "maquina", "facil", "mano", "sistema"]), "tam_pc": ("aspecto", (.85, 1.5)), "tam_tel": ("aspecto", (.85, 1.5)),
     "inicio": ("aspecto", ["cerebros", "ultimo"]), "mueve": ("aspecto", ["si", "no"]), "titulo": ("aspecto", None), "color": ("", None),
     "lengua": ("", ["es", "en", "pt"]), "avisos": ("persona", ["si", "no"]),
+    "modelo": ("persona", MODOS_MODELO), **{f"modelo_{k}": ("persona", list(MODELOS)) for k in PESOS},        # quién elige el modelo y cuál va para cada peso
     "grande": ("aspecto", list(FORMAS)), "grande_lineas": ("aspecto", LINEAS)}        # la forma y las líneas del cerebro grande
-EN_LA_APP = {"tam_pc": "tamPc", "tam_tel": "tamTel", "grande_lineas": "grandeLineas"}        # cómo se llama cada clave en la app, cuando no se llama igual
+EN_LA_APP = {"tam_pc": "tamPc", "tam_tel": "tamTel", "grande_lineas": "grandeLineas", **{f"modelo_{k}": v[0] for k, v in PESOS.items()}}        # cómo se llama cada clave en la app, cuando no se llama igual
 TOPE_CSS = 6000
 
 # Carpetas que no son "lo vigente": se buscan solo con --historia. Se llaman igual en todos los idiomas; la app las muestra traducidas
@@ -475,6 +482,35 @@ def estilo() -> str:
     return " ".join(x for x in (f"Háblale {t}." if t else "", LARGOS.get(p.get("largo"), "")) if x)
 
 
+def modelo_de(peso: str) -> str:
+    """El modelo que la persona usa para un peso: el que eligió, o el de siempre."""
+    clave, siempre = PESOS[peso][:2]
+    v = persona().get(clave)
+    return v if v in MODELOS else siempre
+
+
+def texto_modelos() -> str:
+    """Cómo se elige el modelo de cada trabajo. Se muestra al abrir un cerebro, así vale aunque la skill guardada sea vieja."""
+    modo = persona().get("modelo")
+    if modo == "no":
+        return ""
+    q = quien()
+    t = ["# El modelo que basta", "",
+         "Antes de cada trabajo, pésalo por cuánto hay que pensar y cuánto cuesta equivocarse, no por lo largo que es. Hazlo solo, sin que te lo pida, y dilo en una línea. Las preguntas rápidas no se pesan.", ""]
+    t += [f"- {k.capitalize()}: {MODELOS[modelo_de(k)]}, esfuerzo {v[2]}. {v[3]}" for k, v in PESOS.items()]
+    t += ["", f"- El modelo de este chat lo elige {q} en el selector: tú no lo cambias ni digas que lo cambiaste.",
+          "- Si el trabajo pide uno mayor que el de este chat, dilo antes de empezar y espera su respuesta. Si te dice que sigas así, sigue."]
+    if modo == "avisa":
+        t.append(f"- No lances ayudantes por esto: {q} prefirió que solo le avises.")
+    else:
+        t += [f"- Si una parte es más liviana que el modelo de este chat y es grande (diez acciones o varias páginas), se entiende sola y se comprueba barato, pásala a un ayudante con el modelo y el esfuerzo de su peso. {quien(True)} lo eligió así en su app: no hace falta preguntarle. Nunca uno más caro que el de este chat. Si aquí no puedes lanzar ayudantes o elegirles modelo, hazla tú.",
+              "- Lo chico hazlo tú: lanzar un ayudante ya cuesta más que la tarea.",
+              "- Nunca se reparte: entender qué quiere, el plan, las decisiones, publicar, enviar, pagar, borrar, guardar en su app, lo que lleva claves y la revisión final. Lo que vuelve se comprueba antes de darlo por bueno."]
+    t += ["- Si todo era liviano y este chat corre en un modelo grande, dile al final, una sola vez, con cuál basta la próxima.",
+          f"- Si {q} corrige qué modelo va para algo, guárdalo: «gusto modelo_medio=opus», o «gusto --regla» si es un caso puntual."]
+    return "\n".join(t)
+
+
 def sin_firma(t: str) -> str:
     """Le saca a un dato quién lo dijo y cuándo."""
     return re.sub(rf"\s*\((?:Claude|prueba|dato|{re.escape(quien())}|[^\s(),][^(),]{{0,39}}, \d{{4}}-\d\d-\d\d)[^()]*\)\s*$", "", t)
@@ -669,7 +705,7 @@ def abrir(nombre: str) -> str:
              "Si pide cambiar cómo le hablas o cómo se ve su app: «gusto».")
     if antes and antes.carpeta != p.carpeta:
         aviso += f"\n\nAntes estaba abierto {antes.nombre}. Lo que leíste de ahí ya no cuenta."
-    return "\n\n".join(x for x in (aviso, t, texto_familia(p), falta_indice(), aviso_version()) if x)
+    return "\n\n".join(x for x in (aviso, t, texto_familia(p), texto_modelos(), falta_indice(), aviso_version()) if x)
 
 
 def del_activo(nombre: str) -> Proyecto:
@@ -1389,11 +1425,13 @@ def gusto(pares: list[str], regla: str | None = None, cambia: str | None = None,
     grande = a.get("grande") if a.get("grande") in FORMAS else "cerebro"
     ahora = {"color": d.get("color", ""), "tam_pc": a.get("tamPc", 1), "tam_tel": a.get("tamTel", 1), "mueve": "no" if a.get("mueve") is False else "si",
              "lengua": d.get("lengua") or "es", "avisos": "no" if p.get("avisos") is False else "si",
+             "modelo": p.get("modelo") if p.get("modelo") in MODOS_MODELO else "auto", **{f"modelo_{k}": modelo_de(k) for k in PESOS},
              "grande": grande, "grande_lineas": a.get("grandeLineas") if a.get("grandeLineas") in LINEAS else FORMAS[grande]}
     fila = lambda k: f"- {k} = {ahora.get(k, p.get(k) or a.get(k) or '') or 'sin elegir'}" + (
         f"  (de {v[0]} a {v[1]})" if isinstance(v := OPCIONES[k][1], tuple) else f"  ({', '.join(v)})" if v else f"  ({', '.join(COLORES)}, o uno como #7a1fa2)" if k == "color" else "")
     return "\n".join([
         f"# Al gusto de {quien()}", "", "Cómo le habla Claude:", *(fila(k) for k in ("nombre", "idioma", "trato", "tono", "largo")), "",
+        "Qué modelo usa («auto» reparte solo, «avisa» solo lo dice, «no» lo apaga):", *(fila(k) for k in ("modelo", *(f"modelo_{x}" for x in PESOS))), "",
         "La app («lengua» es su idioma; «avisos», si quiere saber de versiones nuevas; «grande» y «grande_lineas», la forma y las líneas del cerebro grande de la portada):",
         *(fila(k) for k in ("lengua", "avisos", "modo", "fondo", "letra", "tam_pc", "tam_tel", "color", "titulo", "inicio", "mueve", "grande", "grande_lineas")),
         f"- estilos a medida = {str(len(a['css'])) + ' caracteres' if a.get('css') else 'ninguno'}", "",

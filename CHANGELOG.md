@@ -1,5 +1,28 @@
 # Novedades · What's new · Novidades
 
+## 1.3.0 · 2026-12-28
+
+**Español**
+
+- El modelo que basta: Claude pesa cada trabajo y usa el modelo justo. Uno liviano para cambiar un documento, uno grande para armar una app entera.
+- Al entrar a un cerebro, escribe qué quieres hacer. La app te dice qué modelo conviene y te deja listo el chat; ahí lo eliges tú en el selector.
+- En «Preguntar», las preguntas que piden pensar van solas al modelo más capaz. Si una respuesta quedó corta, toca «Pensarlo más».
+- En «Personalizar» eliges si Claude reparte solo, si solo te avisa o si no lo usa, y qué modelo va para cada peso. También se lo puedes pedir en un chat.
+
+**English**
+
+- The right-sized model: Claude weighs each job and uses the right model. A light one to change a document, a big one to build a whole app.
+- When you open a brain, write what you want to do. The app tells you which model fits and gets the chat ready; there you pick it in the menu.
+- In “Ask”, questions that need thinking go to the most capable model on their own. If an answer falls short, tap “Think harder”.
+- In “Personalize” you choose whether Claude hands work off by itself, just tells you, or doesn't do it, and which model goes with each weight. You can also ask for it in a chat.
+
+**Português**
+
+- O modelo que basta: o Claude pesa cada trabalho e usa o modelo certo. Um leve para mudar um documento, um grande para montar um app inteiro.
+- Ao entrar em um cérebro, escreva o que você quer fazer. O app diz qual modelo convém e deixa o chat pronto; lá você escolhe no seletor.
+- Em «Perguntar», as perguntas que pedem reflexão vão sozinhas para o modelo mais capaz. Se uma resposta ficou curta, toque em «Pensar mais».
+- Em «Personalizar» você escolhe se o Claude reparte sozinho, se só avisa ou se não usa, e qual modelo vai para cada peso. Também dá para pedir em um chat.
+
 ## 1.2.1 · 2026-12-28
 
 **Español**

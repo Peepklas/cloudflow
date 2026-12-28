@@ -1079,4 +1079,72 @@ Idioma.agregar('en', {
     "Sits inside",
   "Sus notas siguen aparte. Lo que diga el de arriba también vale en este.":
     "Its notes stay separate. Whatever the brain above says also applies to this one.",
+  "Cambiar el precio en un documento, armar una app…":
+    "Change a price in a document, build an app…",
+  "Qué quieres hacer":
+    "What you want to do",
+  "Elegir modelo":
+    "Pick a model",
+  "Pesando…":
+    "Weighing it…",
+  "Abre mi cerebro {0} y haz esto: {1}":
+    "Open my {0} brain and do this: {1}",
+  "Peso según la app: {0}. Este chat debería estar en {1}.":
+    "Weight according to the app: {0}. This chat should be on {1}.",
+  "Peso del trabajo":
+    "Weight of the job",
+  "Elige {0} en el selector del chat antes de enviar: la app no puede cambiarlo por ti.":
+    "Pick {0} in the chat's model menu before you send: the app can't switch it for you.",
+  "¿Qué quieres hacer?":
+    "What do you want to do?",
+  "Escríbelo y te digo qué modelo basta: uno liviano para lo simple, uno grande para lo difícil.":
+    "Write it down and I'll tell you which model is enough: a light one for simple things, a big one for hard ones.",
+  "Respondió el modelo más capaz":
+    "Answered by the most capable model",
+  "Respondió el modelo de todos los días":
+    "Answered by the everyday model",
+  "Pensarlo más":
+    "Think harder",
+  "Que lo elija solo":
+    "Let it choose",
+  "Que solo me avise":
+    "Just tell me",
+  "No usarlo":
+    "Don't use it",
+  "esfuerzo bajo":
+    "low effort",
+  "esfuerzo medio":
+    "medium effort",
+  "esfuerzo alto":
+    "high effort",
+  "Liviano":
+    "Light",
+  "Medio":
+    "Medium",
+  "Pesado":
+    "Heavy",
+  "Cambiar un texto de un documento, renombrar, pasar de un formato a otro, buscar un dato.":
+    "Changing some text in a document, renaming, converting from one format to another, finding a fact.",
+  "Escribir con material que ya existe, investigar un tema, hacer una función, revisar en busca de errores comunes.":
+    "Writing from material you already have, researching a topic, coding a function, checking for common mistakes.",
+  "Un juego o una app entera, un plan de negocio, un error raro, una decisión que después cuesta deshacer.":
+    "A whole game or app, a business plan, a strange bug, a decision that is hard to undo later.",
+  "Es mecánico: se comprueba fácil y un error se arregla rápido.":
+    "It's mechanical: easy to check, and a mistake is quick to fix.",
+  "Pide criterio, pero en terreno conocido.":
+    "It takes judgment, but on familiar ground.",
+  "Hay que pensar mucho, y equivocarse al principio sale caro.":
+    "It takes a lot of thinking, and an early mistake is costly.",
+  "El modelo que basta":
+    "The right-sized model",
+  "Claude pesa cada trabajo y usa el modelo justo: uno liviano para lo simple, uno grande para lo difícil. Así gastas menos y lo difícil sale bien.":
+    "Claude weighs each job and uses the right model: a light one for simple things, a big one for hard ones. You spend less, and the hard things come out well.",
+  "En los chats, Claude le pasa las partes grandes y simples a un modelo más liviano, y te avisa si un trabajo pide uno mayor.":
+    "In chats, Claude hands big, simple parts to a lighter model, and tells you when a job needs a bigger one.",
+  "Claude te dice qué modelo conviene, pero no reparte nada.":
+    "Claude tells you which model fits, but doesn't hand anything off.",
+  "Todo se hace con el modelo que tengas puesto en el chat.":
+    "Everything is done with the model you have set in the chat.",
+  "Quién elige el modelo":
+    "Who picks the model",
 });

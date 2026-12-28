@@ -1079,4 +1079,72 @@ Idioma.agregar('pt', {
     "Fica dentro de",
   "Sus notas siguen aparte. Lo que diga el de arriba también vale en este.":
     "As notas dele continuam separadas. O que o de cima disser também vale neste.",
+  "Cambiar el precio en un documento, armar una app…":
+    "Mudar o preço em um documento, montar um app…",
+  "Qué quieres hacer":
+    "O que você quer fazer",
+  "Elegir modelo":
+    "Escolher modelo",
+  "Pesando…":
+    "Pesando a tarefa…",
+  "Abre mi cerebro {0} y haz esto: {1}":
+    "Abra meu cérebro {0} e faça isto: {1}",
+  "Peso según la app: {0}. Este chat debería estar en {1}.":
+    "Peso segundo o app: {0}. Este chat deveria estar no {1}.",
+  "Peso del trabajo":
+    "Peso do trabalho",
+  "Elige {0} en el selector del chat antes de enviar: la app no puede cambiarlo por ti.":
+    "Escolha {0} no seletor do chat antes de enviar: o app não pode trocar por você.",
+  "¿Qué quieres hacer?":
+    "O que você quer fazer?",
+  "Escríbelo y te digo qué modelo basta: uno liviano para lo simple, uno grande para lo difícil.":
+    "Escreva e eu digo qual modelo basta: um leve para o que é simples, um grande para o que é difícil.",
+  "Respondió el modelo más capaz":
+    "Respondeu o modelo mais capaz",
+  "Respondió el modelo de todos los días":
+    "Respondeu o modelo do dia a dia",
+  "Pensarlo más":
+    "Pensar mais",
+  "Que lo elija solo":
+    "Que escolha sozinho",
+  "Que solo me avise":
+    "Que só me avise",
+  "No usarlo":
+    "Não usar",
+  "esfuerzo bajo":
+    "esforço baixo",
+  "esfuerzo medio":
+    "esforço médio",
+  "esfuerzo alto":
+    "esforço alto",
+  "Liviano":
+    "Leve",
+  "Medio":
+    "Médio",
+  "Pesado":
+    "Pesado",
+  "Cambiar un texto de un documento, renombrar, pasar de un formato a otro, buscar un dato.":
+    "Mudar um texto de um documento, renomear, passar de um formato a outro, achar um dado.",
+  "Escribir con material que ya existe, investigar un tema, hacer una función, revisar en busca de errores comunes.":
+    "Escrever com material que já existe, pesquisar um tema, fazer uma função, revisar em busca de erros comuns.",
+  "Un juego o una app entera, un plan de negocio, un error raro, una decisión que después cuesta deshacer.":
+    "Um jogo ou um app inteiro, um plano de negócio, um erro estranho, uma decisão difícil de desfazer depois.",
+  "Es mecánico: se comprueba fácil y un error se arregla rápido.":
+    "É mecânico: fácil de conferir, e um erro se corrige rápido.",
+  "Pide criterio, pero en terreno conocido.":
+    "Pede critério, mas em terreno conhecido.",
+  "Hay que pensar mucho, y equivocarse al principio sale caro.":
+    "É preciso pensar muito, e errar no começo sai caro.",
+  "El modelo que basta":
+    "O modelo que basta",
+  "Claude pesa cada trabajo y usa el modelo justo: uno liviano para lo simple, uno grande para lo difícil. Así gastas menos y lo difícil sale bien.":
+    "O Claude pesa cada trabalho e usa o modelo certo: um leve para o que é simples, um grande para o que é difícil. Assim você gasta menos e o difícil sai bem.",
+  "En los chats, Claude le pasa las partes grandes y simples a un modelo más liviano, y te avisa si un trabajo pide uno mayor.":
+    "Nos chats, o Claude passa as partes grandes e simples para um modelo mais leve e avisa quando um trabalho pede um maior.",
+  "Claude te dice qué modelo conviene, pero no reparte nada.":
+    "O Claude diz qual modelo convém, mas não reparte nada.",
+  "Todo se hace con el modelo que tengas puesto en el chat.":
+    "Tudo é feito com o modelo que você tiver escolhido no chat.",
+  "Quién elige el modelo":
+    "Quem escolhe o modelo",
 });

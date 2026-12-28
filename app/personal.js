@@ -152,6 +152,7 @@ function pintarPersonalizar(v, op = {}) {
       h('div.fila-op.dos', h('div', h('h3', h('label', { for: 'titulo' }, T('Título de la portada'))), titulo), h('div', h('h3', T('Movimiento')), mueve)), medida),
     h('section', { id: 'g-claude' }, h('h2', T('Cómo te habla Claude')), g, h('div.fila-op.dos', h('div', h('h3', h('label', { for: 'minombre' }, T('Te llama'))), yo), h('div', h('h3', h('label', { for: 'idioma' }, T('Te responde en'))), idioma, otro)), conTrato(() => g.poner()),
       fila(T('Tus reglas'), h('p.nota-chica', T('Valen en todos tus cerebros. También puedes decírselas en un chat y él las guarda aquí.')), cajaReglas.e), h('p.nota-chica.cuenta-claude', persona().conectado ? T('Claude ya usa estos cerebros.') : T('Claude todavía no usa estos cerebros.'), ' ', h('button.enlace', { type: 'button', onclick: conectar }, persona().conectado ? T('Conectar otra cuenta') : T('Conectar')))),
+    h('section', { id: 'g-modelo' }, h('h2', T('El modelo que basta')), h('p', T('Claude pesa cada trabajo y usa el modelo justo: uno liviano para lo simple, uno grande para lo difícil. Así gastas menos y lo difícil sale bien.')), quienElige()),
     delProyecto().length > 1 && h('section', h('h2', T('El orden de tus cerebros')), orden),
     !ESTA_ES && !st.muestra && h('section', h('h2', T('Para otra persona')), h('p', T('Cada persona tiene su propia app, con sus notas y a su gusto. Mándale este enlace: abre una versión vacía, sin nada tuyo.')), persona().comparte === 'falta' && h('p.nota-chica', T('Antes, una sola vez: ábrela con «Verla», toca Compartir y elige «Cualquiera con el enlace».'), ' ', h('button.enlace', { type: 'button', onclick: e => { elegir({ persona: { comparte: '' } }); e.target.parentElement.remove(); } }, T('Ya está'))), h('div.botones', h('button', { type: 'button', onclick: () => copiar(VACIA, T('Enlace copiado.')) }, T('Copiar el enlace')), h('a', { href: VACIA, target: '_blank', rel: 'noopener' }, T('Verla')))),
     app.alInstalar(h('section', { id: 'g-pc' }, h('h2', T('En este computador')), h('p', T('Queda como un programa, con su ventana y su ícono.')), h('div.botones', h('button', { type: 'button' }, T('Instalar en este computador'))))),
@@ -163,6 +164,16 @@ function pintarPersonalizar(v, op = {}) {
     const css = !!a.css; medida.replaceChildren(h('p', css ? T('Claude le hizo cambios a tu medida.') : T('¿Quieres algo que no está aquí? Claude puede cambiar cualquier cosa de cómo se ve, solo para ti.')), h('div.botones', css && h('button', { type: 'button', onclick: () => { const era = a.css; cambia({ css: '' }); aviso(T('Quitados.'), T('Deshacer'), () => cambia({ css: era })); } }, T('Quitarlos')), h('button', { type: 'button', onclick: original }, T('Volver al original')), h('a', { href: chat('/cloudflow ' + T('Quiero cambiar cómo se ve mi app:') + ' '), target: '_blank', rel: 'noopener' }, T('Pedírselo a Claude'))));
   };
   vivo = firma(); refrescar(); dibujar(lienzo, app.eleccionGrande()); v.scrollTop = op.y || 0;       // todos los cerebros juntos, con la forma que tiene el cerebro grande
+}
+/** Si Claude elige el modelo solo, y cuál va para cada peso. */
+function quienElige() {
+  const DICE = { auto: T('En los chats, Claude le pasa las partes grandes y simples a un modelo más liviano, y te avisa si un trabajo pide uno mayor.'), avisa: T('Claude te dice qué modelo conviene, pero no reparte nada.'), no: T('Todo se hace con el modelo que tengas puesto en el chat.') };
+  const dice = h('p.nota-chica', { 'aria-live': 'polite' }), tabla = h('div.pesos', Object.entries(Modelo.PESOS).map(([k, f]) => {
+    const s = h('select', { id: 'modelo-' + k, onchange: () => elegir({ persona: { [f.clave]: s.value } }) }, Object.entries(Modelo.MODELOS).map(([m, t]) => h('option', { value: m }, t))); s.value = Modelo.cual(k, persona());
+    return h('div', h('label', { for: s.id }, h('b', Modelo.NOMBRES[k]), h('span', Modelo.CASOS[k])), s);
+  }));
+  const poner = k => { dice.textContent = DICE[k]; tabla.hidden = k === 'no'; }, actual = Modelo.modo(persona()); poner(actual);
+  return [opciones('modelo', Modelo.MODOS, actual, k => { elegir({ persona: { modelo: k } }); poner(k); }, T('Quién elige el modelo')), dice, tabla];
 }
 async function licencia(archivo, titulo) {
   try { const r = await fetch(archivo); if (!r.ok) throw 0; ventana(titulo, (await r.text()).split(/\n{2,}/).slice(1).map(t => h('p', t.replace(/\s*\n\s*/g, ' '))), { ancha: true }); } catch { aviso(T('No pude abrir la licencia. Revisa tu conexión.')); }

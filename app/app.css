@@ -163,6 +163,12 @@ h1,h2,h3,h4{font-family:var(--titulo);line-height:1.12;letter-spacing:-.01em;tex
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.acciones .cambia{display:none}.dicho .ayuda{font-size:calc(14.5px*var(--z));color:#ffffffd2;margin-top:9px;max-width:38ch}
 .tablero{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:8px clamp(26px,4vw,60px);padding:30px clamp(18px,3.4vw,44px) 90px;max-width:1240px}
 .tablero h2{font-size:calc(23px*var(--z));margin:26px 0 8px;display:flex;align-items:center;gap:10px}.tablero>div>:first-child h2,.tablero>div>h2:first-child{margin-top:0}
+.quehacer{margin:0 0 30px}.quehacer form{display:flex;align-items:flex-end;gap:8px;background:var(--suave);border-radius:14px;padding:7px}.quehacer form:focus-within{box-shadow:0 0 0 2px var(--fuerte)}
+.quehacer textarea{flex:1;min-width:0;border:0;background:none;resize:none;outline:0;font-size:max(16px,calc(16px*var(--z)));line-height:1.4;padding:10px 4px 10px 10px;max-height:170px}.quehacer form button{flex:none;min-height:44px;padding:0 17px;border-radius:9px;background:var(--p);color:#fff;font-weight:700}.quehacer form button:disabled{opacity:.65}
+.veredicto{border:1.5px solid var(--raya);border-radius:14px;padding:16px 18px 10px;margin-top:10px}.veredicto p{margin:0 0 12px;line-height:1.45}.veredicto .cual{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0 0 3px}.veredicto .cual b{font:800 calc(25px*var(--z))/1.2 var(--titulo)}.veredicto .cual span{color:var(--gris)}
+.veredicto .chat{margin:16px 0 10px}.tras .con{align-self:center}
+.pesos{display:grid;margin-top:18px}.pesos>div{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:8px 22px;padding:14px 0;border-top:1px solid var(--raya)}.pesos b{display:block}.pesos span{color:var(--gris);font-size:calc(15px*var(--z));line-height:1.45}.ajustes #g-modelo .chips{margin:18px 0 10px}
+@media(max-width:560px){.pesos>div{grid-template-columns:minmax(0,1fr)}.quehacer form{flex-wrap:wrap}.quehacer textarea{flex:1 0 100%}.quehacer form button{flex:1;justify-content:center}}
 .duda{background:var(--a);color:var(--sobre-a);border-radius:14px;padding:16px 18px;margin:0 0 12px}
 .duda p{margin:0 0 10px;font-size:calc(17px*var(--z));line-height:1.45}.duda a{color:inherit!important}.duda code{background:#0000001a}
 .duda form{display:flex;gap:8px;flex-wrap:wrap}.duda input{flex:1 1 180px;height:44px;border:0;border-radius:9px;padding:0 13px;background:#fff;color:#19151f;font-size:calc(16px*var(--z))}

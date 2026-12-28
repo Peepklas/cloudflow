@@ -1,24 +1,25 @@
 {
- "version": "1.2.1",
+ "version": "1.3.0",
  "fecha": "2026-12-28",
  "formato": 1,
- "motor": 13,
+ "motor": 14,
  "archivos": {
-  "app.css": "03c117ccb6effeab44fc02804c7a1875d2c3dbaff565223ad51971f77982baef",
-  "app.js": "e62b6d6a7540666b6d9472b1177b513aca8c1d8e48a119751daf33dcba2fb502",
+  "app.css": "9b0f4835f6345d6ab52c2592f764f7446bbbfaa542572412577671c6f2d0a296",
+  "app.js": "861eb9f7d7cd78685482816f2d095e43c2bf38cbfa2e2fc472f251e80d17b93a",
   "cerebros.js": "458cf11fdc4a5d936405254f66a5630ac40ff86fc5da179b05879582d5a9de65",
-  "copias.js": "93967431f0a6a013a1f2f4bcfdcbfdab93edbf236336a8475a814381505f1550",
+  "copias.js": "c0912043e190361c9fff8f19a404168e12f43aa96e4c7a4038ef7a2bc11e53ea",
   "formas.js": "5f20b96ce682ffcfe9ca194ccc845e10757c26c621e96a5445527c967ad17ab1",
-  "gusto.js": "078f2d1a579d990bd46a03c91c71b187f1c7dd0fe857ba2e470aa2375eddc264",
+  "gusto.js": "7b6acf0ecd158343b8e2d81da184764b614eec613ddde6ee1a47f78b4a53341f",
   "idioma.js": "f528682d8519cfb6619be37dd984b501b6e6531f409cda2a35b9f92701f5a818",
-  "idiomas/en.js": "38b147c6502edfa470824df86c346f3b869a60d1965c4d0fdb12ac6d1c7d13b3",
-  "idiomas/pt.js": "1774935a4a3807a4fdb9f617e231038238484f23474e4bd23a383d1b5aa1a7b4",
-  "index.html": "8018dbf800db7d55458a4285a2bf8df00cc3c0e380602fbdfd8c94d6e0398c77",
+  "idiomas/en.js": "84056477a687d845121c325d0eddf1268e6a77b424ddc5eea50d8febc9d73887",
+  "idiomas/pt.js": "fc65f1f09375a4b9587f3c1beada11b3c73b1939c8386f7e69580c87aadc3e3d",
+  "index.html": "86455bafe375d74a344d15fc9cbd8f34e11ab6ed2e53a10e6249d72fb3f3ba3b",
   "licencia-freesurfer.txt": "cd0c255599ad24a7a6ea0b125f89e2e52c2a4ab7084a9dc33fee71b9f1f17953",
   "licencia.txt": "464fb583d3b9f79d806b4c2b16d8e4eb354a03f273629d98ba91c51975d70cc5",
   "mapa.js": "0f475c65ecbe18579019bbecfc2b168b0e707175d74104bce703bcc9d5b5bbf2",
   "md.js": "063ce0e40a2e95415f59986a8d79531ffa96e720a4b3afe58d7c6e485b7f2fde",
-  "motor/cerebro.txt": "993ece9d19fec1770489cba216dd59efa5064c80dc616255d3e0c5eae9fec1a3",
+  "modelo.js": "e0bb680195dc0c084a4015a5cd15acbf82de0a148e02fba1d7f723f1ca54f246",
+  "motor/cerebro.txt": "8c816b96c245d3277fbb7fc2a3b3ba116b36150808ee314effb800e1de8bd307",
   "motor/skill.en.txt": "e1c4fe7337cae69b370dde47f8f18c0d8e3c9c8e44ebdf074f35484ef0a5f9ac",
   "motor/skill.es.txt": "2dc50b3ef588f8da894ce3a6854b7920eaa6ebc862bcd509044938e707e87636",
   "motor/skill.pt.txt": "ace8541ff1e504f13c7b20ac33cba951633d1b11a1679617b258ba369e158403",
@@ -26,7 +27,7 @@
   "muestras/en.js": "2476915c8da8f2e01d1e0f4d274ca1697a674a99a629189a085d71d8f62d906b",
   "muestras/es.js": "3835dc661b74656d89be15b63e1ea90aa5b6e5e16db514e4f3e23e03deb01b0d",
   "muestras/pt.js": "1dc02a3e08549fe2a62ab1dc7315ec8c02b9f3e06e350f760650c12fa060fcc4",
-  "personal.js": "ecc556652a03d9db216e2bb971b0923ea051af8a262affa76f56680e98e86662",
+  "personal.js": "164a4c2507ca217f1fe0e2dc487140f25077d3c371429a4c41c337736d1a29b6",
   "texto.js": "a29eac4c2148473c31e82cf65f571ec47addd07985f611612894024c66c20684"
  },
  "permisos": {
@@ -52,6 +53,28 @@
   "motor/skill.txt"
  ],
  "historial": [
+  {
+   "version": "1.3.0",
+   "fecha": "2026-12-28",
+   "es": [
+    "El modelo que basta: Claude pesa cada trabajo y usa el modelo justo. Uno liviano para cambiar un documento, uno grande para armar una app entera.",
+    "Al entrar a un cerebro, escribe qué quieres hacer. La app te dice qué modelo conviene y te deja listo el chat; ahí lo eliges tú en el selector.",
+    "En «Preguntar», las preguntas que piden pensar van solas al modelo más capaz. Si una respuesta quedó corta, toca «Pensarlo más».",
+    "En «Personalizar» eliges si Claude reparte solo, si solo te avisa o si no lo usa, y qué modelo va para cada peso. También se lo puedes pedir en un chat."
+   ],
+   "en": [
+    "The right-sized model: Claude weighs each job and uses the right model. A light one to change a document, a big one to build a whole app.",
+    "When you open a brain, write what you want to do. The app tells you which model fits and gets the chat ready; there you pick it in the menu.",
+    "In “Ask”, questions that need thinking go to the most capable model on their own. If an answer falls short, tap “Think harder”.",
+    "In “Personalize” you choose whether Claude hands work off by itself, just tells you, or doesn't do it, and which model goes with each weight. You can also ask for it in a chat."
+   ],
+   "pt": [
+    "O modelo que basta: o Claude pesa cada trabalho e usa o modelo certo. Um leve para mudar um documento, um grande para montar um app inteiro.",
+    "Ao entrar em um cérebro, escreva o que você quer fazer. O app diz qual modelo convém e deixa o chat pronto; lá você escolhe no seletor.",
+    "Em «Perguntar», as perguntas que pedem reflexão vão sozinhas para o modelo mais capaz. Se uma resposta ficou curta, toque em «Pensar mais».",
+    "Em «Personalizar» você escolhe se o Claude reparte sozinho, se só avisa ou se não usa, e qual modelo vai para cada peso. Também dá para pedir em um chat."
+   ]
+  },
   {
    "version": "1.2.1",
    "fecha": "2026-12-28",

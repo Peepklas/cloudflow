@@ -1,7 +1,7 @@
 // Cloudflow. Copyright (C) 2026 Peepklas. SPDX-License-Identifier: GPL-3.0-or-later
 // Gusto: cómo se ve la app y cómo le habla Claude a cada persona. Aquí están las opciones; app.js las guarda y personal.js las muestra.
 //   proyectos/nucleo.lengua   el idioma de la app: es, en o pt (ver idioma.js)
-//   proyectos/nucleo.persona  {nombre, nota, idioma, trato, tono, largo, zona, conectado, avisos}   idioma: en cuál le responde Claude, si no es el de la app
+//   proyectos/nucleo.persona  {nombre, nota, idioma, trato, tono, largo, zona, conectado, avisos, modelo, modeloLiviano, modeloMedio, modeloPesado}   modelo…: ver modelo.js. idioma: en cuál le responde Claude, si no es el de la app
 //   proyectos/nucleo.aspecto  {modo, fondo, letra, tamPc, tamTel, inicio, mueve, titulo, css, grande, grandeLineas}   grande y grandeLineas: la forma y las líneas del cerebro grande (ver formas.js)
 //   proyectos/nucleo.color    el color de la persona: pinta «Tus cerebros», el núcleo y «Personalizar»
 // Las mismas claves están en motor/cerebro.py, para que también se puedan cambiar desde un chat.
